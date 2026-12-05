@@ -27,6 +27,9 @@
      schwarzes Panel mitten im hellen Formular. */
   html { color-scheme: light; }
   html, body { margin: 0; height: 100%; }
+  /* Kein iOS-Gummiband: am Seitenende schob sich sonst das ganze App-Fenster
+     über den Rand hinaus. Oben übernimmt PullToRefresh die Ziehgeste. */
+  html, body { overscroll-behavior-y: none; }
   /* ClassHaven ist eine installierbare PWA und wird großteils am Handy
      benutzt, wo `hover:` wirkungslos ist. iOS legt dort über jede Berührung
      sein graues Standard-Aufblitzen — das nimmt jeder sorgfältig gestalteten
