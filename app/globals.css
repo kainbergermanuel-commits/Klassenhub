@@ -309,5 +309,7 @@ html.winter .home-glass {
     backdrop-filter: blur(10px);
   }
 }
-/* Fächer-Kacheln der Agenda ebenfalls leicht durchsichtig (sonst 85 % Weiß). */
-html.winter .agenda-cell { background-color: rgba(255, 255, 255, .55); }
+/* Wochenansicht: Karte, Tageszeile und Kachel sind drei weiße Schichten
+   übereinander, ergaben zusammen fast Vollweiß. Zeile und Kachel daher dünn. */
+html.winter .agenda-cell { background-color: rgba(255, 255, 255, .38); }
+html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag behält sein Blau */ background-color: rgba(255, 255, 255, .22); }

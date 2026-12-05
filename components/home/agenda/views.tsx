@@ -157,7 +157,7 @@ export function WocheView({
           const isFocus = day === focusWeekday
           const Row = (
             <div
-              className={`grid items-center gap-x-1 rounded-xl px-1 py-2 transition-colors ${
+              className={`agenda-row grid items-center gap-x-1 rounded-xl px-1 py-2 transition-colors ${
                 isFocus ? 'bg-[#3E8DB8]/12 ring-1 ring-[#3E8DB8]/30' : 'bg-white/60'
               } ${tappable ? 'hover:bg-white/90' : ''}`}
               style={gridCols}

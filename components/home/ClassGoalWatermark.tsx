@@ -49,7 +49,9 @@ export default function ClassGoalWatermark() {
         />
         <div
           className="absolute inset-0"
-          style={{ background: 'linear-gradient(to bottom, rgba(255,255,255,.65), rgba(255,255,255,.4) 60%, rgba(255,255,255,0))' }}
+          // Oben reines Weiß: iOS zeigt die Statusleiste als feste weiße Fläche,
+          // ohne diesen Übergang stößt das Bild dort mit harter Kante an.
+          style={{ background: 'linear-gradient(to bottom, #fff 0px, rgba(255,255,255,.65) 48px, rgba(255,255,255,.4) 60%, rgba(255,255,255,0))' }}
         />
       </div>
     )}
