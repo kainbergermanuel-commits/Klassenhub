@@ -261,12 +261,12 @@
 /* ── Weihnachts-Theme (components/layout/WinterTheme.tsx) ───────────────── */
 .winter-frost {
   position: absolute; inset: 0 0 auto 0; height: 220px;
-  background: linear-gradient(to bottom, rgba(186, 214, 228, .38), rgba(186, 214, 228, 0));
+  background: linear-gradient(to bottom, rgba(186, 214, 228, .5), rgba(186, 214, 228, 0));
 }
 .winter-flake {
   position: absolute; top: -10px; border-radius: 9999px;
-  background: radial-gradient(circle, #ffffff 30%, #c9dde8 100%);
-  box-shadow: 0 0 3px rgba(120, 160, 185, .45);
+  background: radial-gradient(circle, #ffffff 25%, #b3cfdf 100%);
+  box-shadow: 0 0 4px rgba(90, 135, 165, .55);
   will-change: transform;
   animation-name: winter-fall; animation-timing-function: linear; animation-iteration-count: infinite;
 }
@@ -275,6 +275,21 @@
   50%  { transform: translate3d(var(--drift), 52vh, 0); }
   100% { transform: translate3d(0, 105vh, 0); }
 }
+/* Kristalle: wie die Flocken, dazu eine langsame Drehung. */
+.winter-crystal {
+  position: absolute; top: -30px; color: #ffffff;
+  /* Kein weißer Lichthof (wirkte wie Glas statt Schnee): reinweiße Linie,
+     nur eine dünne kühle Kontur, damit sie auf hellem Grund sichtbar bleibt. */
+  filter: drop-shadow(0 0 0.6px rgba(70, 110, 140, .55)) drop-shadow(0 1px 1px rgba(70, 110, 140, .18));
+  will-change: transform;
+  animation-name: winter-spin-fall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes winter-spin-fall {
+  0%   { transform: translate3d(0, -30px, 0) rotate(0deg); }
+  50%  { transform: translate3d(var(--drift), 52vh, 0) rotate(120deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(240deg); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .winter-crystal { animation: none; transform: translate3d(0, var(--start), 0); }
   .winter-flake { animation: none; transform: translate3d(0, var(--start), 0); }
 }
