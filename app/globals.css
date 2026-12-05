@@ -313,3 +313,9 @@ html.winter .home-glass {
    übereinander, ergaben zusammen fast Vollweiß. Zeile und Kachel daher dünn. */
 html.winter .agenda-cell { background-color: rgba(255, 255, 255, .38); }
 html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag behält sein Blau */ background-color: rgba(255, 255, 255, .22); }
+
+/* Handy-Startseite im Winter: Frosthauch aus, sonst hellt er den Himmel unter
+   der Statusleiste auf und erzeugt eine Kante (html.winter-home, ClassGoalWatermark). */
+@media (max-width: 767px) {
+  html.winter-home .winter-frost { display: none; }
+}
