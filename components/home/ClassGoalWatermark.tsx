@@ -13,7 +13,7 @@ import { isWinterSeason } from '@/components/layout/WinterTheme'
  *  rechten Spalte), damit Dorf und Christbaum
  *  durch die Glas-Karten sichtbar sind. Ausblenden erst ganz unten, sonst bleibt
  *  die Häuserreihe als blasse waagrechte „Kante“ im Verlauf stehen. */
-/** Durchschnittsfarbe der obersten Bildzeile von season-christmas.webp. */
+/** Durchschnittsfarbe der obersten Bildzeile von season-christmas-evening-1.webp (eigener Dateiname pro Motiv, sonst liefern Caches alte Fassungen). */
 const WINTER_SKY = '#394c6a'
 
 const WINTER_MASK = 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 55%, transparent 100%)'
@@ -55,7 +55,7 @@ export default function ClassGoalWatermark() {
          von „Startseite ohne Deko-Banner“. */
       <div className="md:hidden fixed inset-0 pointer-events-none select-none z-0">
         <img
-          src="/images/season-christmas.webp"
+          src="/images/season-christmas-evening-1.webp"
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"
@@ -65,7 +65,7 @@ export default function ClassGoalWatermark() {
     )}
     <div className={`hidden md:block absolute right-0 pointer-events-none select-none z-0 overflow-hidden ${winter ? '-top-[80px] h-[640px] w-[60%] max-w-[880px]' : 'top-0 h-[360px] w-[46%] max-w-[660px]'}`}>
       <img
-        src={winter ? '/images/season-christmas.webp' : '/images/season-mountain.webp'}
+        src={winter ? '/images/season-christmas-evening-1.webp' : '/images/season-mountain.webp'}
         alt=""
         aria-hidden="true"
         className="w-full h-full object-cover"
