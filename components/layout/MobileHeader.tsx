@@ -75,10 +75,12 @@ export default function MobileHeader({ profile, klass, navItems, teacherClasses 
 
   return (
     <>
-      {/* Schwebender Burger (nur Mobile) */}
+      {/* Schwebender Burger (nur Mobile). Massiv weiß, ohne backdrop-blur:
+          vor einem Bild wirkte er sonst verschwommen (iOS zeichnet Elemente mit
+          Hintergrund-Unschärfe teils unscharf, und das Bild schimmerte durch). */}
       <button
         onClick={() => setOpen(true)}
-        className="md:hidden fixed top-[calc(env(safe-area-inset-top)+0.75rem)] right-4 z-30 w-11 h-11 flex items-center justify-center rounded-2xl bg-white/95 backdrop-blur-sm text-kh-dark shadow-[0_2px_10px_rgba(20,40,45,.12)] active:scale-95 transition-transform"
+        className="md:hidden fixed top-[calc(env(safe-area-inset-top)+0.75rem)] right-4 z-30 w-11 h-11 flex items-center justify-center rounded-2xl bg-white ring-1 ring-kh-border/60 text-kh-dark shadow-[0_1px_3px_rgba(20,40,45,.14)] active:scale-95 transition-transform"
         aria-label="Menü öffnen"
       >
         <span className="msym text-[24px]">menu</span>
