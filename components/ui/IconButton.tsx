@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
 
-/** Einheitlicher Icon-Button für die ganze App: eckig, weiß, dünne Kontur,
+/** Einheitlicher Icon-Button für die ganze App: eckig, leicht glasig (wie der
+ *  Handy-Burger, Klasse .icon-glass in globals.css), dünne Kontur,
  *  beim Hover ein *dezenter* Creme-Verlauf + Teal-Kontur — dieselbe Bildsprache
  *  wie die Umschalter-Kapseln (siehe feedback-toggle-chip-design). Ersetzt die
  *  vormals ~5 verschiedenen Hover-/Füll-/Radius-Varianten für Zurück-Buttons,
@@ -20,7 +21,7 @@ export type IconButtonSize = keyof typeof SIZES
  *  (z.B. wenn der Look auf ein anderes Element übertragen werden muss). Der
  *  Link-Fall ist über die `href`-Prop der Komponente selbst abgedeckt. */
 export function iconButtonClass(size: IconButtonSize = 'md', extra = ''): string {
-  return `${SIZES[size].box} flex-shrink-0 rounded-lg bg-white border border-kh-border/60 flex items-center justify-center text-kh-muted transition-[color,border-color,background-image] duration-150 hover:text-kh-dark hover:border-kh-teal/45 hover:bg-gradient-to-b hover:from-[#FBF7EE] hover:to-white disabled:opacity-40 disabled:pointer-events-none ${extra}`
+  return `${SIZES[size].box} flex-shrink-0 rounded-lg icon-glass border border-kh-border/50 flex items-center justify-center text-kh-muted transition-[color,border-color,background-image] duration-150 hover:text-kh-dark hover:border-kh-teal/45 hover:bg-gradient-to-b hover:from-[#FBF7EE] hover:to-white disabled:opacity-40 disabled:pointer-events-none ${extra}`
 }
 
 type CommonProps = {
