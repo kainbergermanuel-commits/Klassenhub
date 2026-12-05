@@ -257,3 +257,24 @@
     box-shadow: 0 4px 12px rgba(20, 40, 45, 0.07);
   }
 }
+
+/* ── Weihnachts-Theme (components/layout/WinterTheme.tsx) ───────────────── */
+.winter-frost {
+  position: absolute; inset: 0 0 auto 0; height: 220px;
+  background: linear-gradient(to bottom, rgba(186, 214, 228, .38), rgba(186, 214, 228, 0));
+}
+.winter-flake {
+  position: absolute; top: -10px; border-radius: 9999px;
+  background: radial-gradient(circle, #ffffff 30%, #c9dde8 100%);
+  box-shadow: 0 0 3px rgba(120, 160, 185, .45);
+  will-change: transform;
+  animation-name: winter-fall; animation-timing-function: linear; animation-iteration-count: infinite;
+}
+@keyframes winter-fall {
+  0%   { transform: translate3d(0, -10px, 0); }
+  50%  { transform: translate3d(var(--drift), 52vh, 0); }
+  100% { transform: translate3d(0, 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .winter-flake { animation: none; transform: translate3d(0, var(--start), 0); }
+}
