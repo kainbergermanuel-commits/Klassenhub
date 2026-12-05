@@ -113,7 +113,7 @@ export default function ParentHome({
           </AnimateIn>
 
           {/* Child's homework */}
-          <AnimateIn delay={180} className="rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
+          <AnimateIn delay={180} className="home-glass rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark whitespace-nowrap min-w-0">
                 <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>assignment</span>
@@ -178,7 +178,7 @@ export default function ParentHome({
             einspaltigen Grid (Mobile) den Boden fuer die ganze Spur —
             die linke Spalte wird mitgezogen und bricht aus dem Bild. */}
         <div className="relative min-w-0">
-          <div className="flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
+          <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
             <AnimateIn delay={120}>
               <AgendaPanel reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} role="parent" />
             </AnimateIn>

@@ -140,7 +140,7 @@ export function LessonCell({
 }: { subj: Subject; slot: number; classLabel?: string; classColor?: string }) {
   return (
     <span
-      className="h-10 rounded-lg bg-white/85 ring-1 ring-kh-border/50 flex flex-col items-center justify-center gap-0.5 px-0.5 shadow-[0_1px_2px_rgba(20,40,45,.05)]"
+      className="agenda-cell h-10 rounded-lg bg-white/85 ring-1 ring-kh-border/50 flex flex-col items-center justify-center gap-0.5 px-0.5 shadow-[0_1px_2px_rgba(20,40,45,.05)]"
       title={`${slot}. Stunde · ${subj.label}${classLabel ? ` · ${classLabel}` : ''}`}
     >
       <SubjChip subj={subj} size={22} />

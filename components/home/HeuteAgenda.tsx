@@ -133,7 +133,7 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
     .sort((a, b) => a.slot - b.slot)
 
   return (
-    <div className="rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #F4F8FA 0%, #FEFEFC 60%)' }}>
+    <div className="home-glass rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #F4F8FA 0%, #FEFEFC 60%)' }}>
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
           <span className="msym text-[20px] text-[#3E8DB8] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{icon}</span>

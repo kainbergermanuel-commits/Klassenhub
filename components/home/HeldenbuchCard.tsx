@@ -84,7 +84,7 @@ export default function HeldenbuchCard({ streak, confirmedStreak, broken, pendin
   const visibleChronicle = chronicleExpanded ? chronicle : chronicle.slice(0, 5)
 
   return (
-    <div className="kh-card p-5">
+    <div className="home-glass kh-card p-5">
       <div className="flex items-center gap-2 mb-3">
         <span className="msym text-[19px] text-kh-amber" style={{ fontVariationSettings: "'FILL' 1" }}>auto_stories</span>
         <h2 className="font-extrabold text-base text-kh-dark">Dein Heldenbuch</h2>

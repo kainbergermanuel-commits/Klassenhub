@@ -97,7 +97,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
 
   return (
     <>
-    <div className="bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="home-glass bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
       <div className="flex items-center gap-2 mb-4">
         <div className="flex-1 flex gap-0.5 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white">
           <TabButton value="erinnerungen" label="Erinnerungen" count={reminders.length} />
@@ -125,7 +125,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
       {tab === 'erinnerungen' ? (
         reminderGroups.length === 0 ? (
           <div className="text-center py-10 text-kh-muted">
-            <span className="msym text-4xl block mb-2 text-kh-teal-light">push_pin</span>
+            <span className="mx-auto mb-3 flex w-14 h-14 items-center justify-center rounded-full bg-kh-teal/10 ring-1 ring-kh-teal/15"><span className="msym text-[28px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span></span>
             <p className="text-sm font-medium">Keine bevorstehenden Erinnerungen.</p>
           </div>
         ) : (
@@ -185,7 +185,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
       ) : (
         eventGroups.length === 0 ? (
           <div className="text-center py-10 text-kh-muted">
-            <span className="msym text-4xl block mb-2 text-kh-teal-light">calendar_month</span>
+            <span className="mx-auto mb-3 flex w-14 h-14 items-center justify-center rounded-full bg-kh-teal/10 ring-1 ring-kh-teal/15"><span className="msym text-[28px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>calendar_month</span></span>
             <p className="text-sm font-medium">Keine bevorstehenden Termine.</p>
           </div>
         ) : (

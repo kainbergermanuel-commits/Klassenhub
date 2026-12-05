@@ -22,7 +22,7 @@ export default function RiddleList({ riddles }: Props) {
   const allSolved = riddles.every(r => r.solved)
 
   return (
-    <div className="kh-card p-5">
+    <div className="home-glass kh-card p-5">
       <div className="flex items-center gap-2 mb-3">
         <span className="msym text-[19px] text-kh-amber" style={{ fontVariationSettings: "'FILL' 1" }}>extension</span>
         <h2 className="font-extrabold text-base text-kh-dark">{riddles.length > 1 ? 'Rätsel' : 'Rätsel dieser Welt'}</h2>

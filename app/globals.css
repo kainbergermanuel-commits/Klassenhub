@@ -293,3 +293,21 @@
   .winter-crystal { animation: none; transform: translate3d(0, var(--start), 0); }
   .winter-flake { animation: none; transform: translate3d(0, var(--start), 0); }
 }
+
+/* Glas-Karten auf der Startseite, nur in der Weihnachtszeit (html.winter wird
+   von WinterTheme gesetzt). !important, weil die Karten ihren Hintergrund
+   teils inline setzen. Wo kein Bild dahinter liegt, sieht man einfach Weiß. */
+html.winter .home-glass {
+  background: rgba(255, 255, 255, .5) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+@media (min-width: 1024px) {
+  html.winter .home-glass-panel {
+    background-color: rgba(237, 233, 223, .5) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+}
+/* Fächer-Kacheln der Agenda ebenfalls leicht durchsichtig (sonst 85 % Weiß). */
+html.winter .agenda-cell { background-color: rgba(255, 255, 255, .55); }

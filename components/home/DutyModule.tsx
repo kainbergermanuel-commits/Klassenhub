@@ -48,7 +48,7 @@ export default function DutyModule({ duties, confirmableUntil, preview }: Props)
   const shownCount = Math.max(...duties.map(d => counts[d.id] ?? 0))
 
   return (
-    <div className="bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="home-glass bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
       <div className="flex items-center gap-2.5 mb-3">
         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#5965B8] to-[#8791dd] flex items-center justify-center flex-shrink-0 shadow-[0_3px_8px_rgba(89,101,184,.3)]">
           <span className="msym text-[19px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>

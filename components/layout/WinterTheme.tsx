@@ -24,7 +24,12 @@ const CRYSTALS = 18
 
 export default function WinterTheme() {
   const [on, setOn] = useState(false)
-  useEffect(() => { setOn(isWinterSeason()) }, [])
+  useEffect(() => {
+    const w = isWinterSeason()
+    setOn(w)
+    // html.winter schaltet die Glas-Karten der Startseite ein (globals.css).
+    document.documentElement.classList.toggle('winter', w)
+  }, [])
   if (!on) return null
 
   return (

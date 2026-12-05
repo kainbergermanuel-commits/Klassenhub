@@ -149,7 +149,7 @@ export default function WeeklyQuestCard({ quests, weekStart, season, showGuidePo
   }
 
   return (
-    <div className="kh-card p-5">
+    <div className="home-glass kh-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <span className="msym text-[19px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>explore</span>
         <h2 className="font-extrabold text-base text-kh-dark">Wochen-Quests</h2>

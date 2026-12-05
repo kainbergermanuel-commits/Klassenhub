@@ -47,7 +47,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
   const dienstePct = stats.dienste && stats.dienste.weekStarted ? pctOf(stats.dienste.done, stats.dienste.assigned) : 0
 
   return (
-    <div className="bg-white rounded-[20px] p-4 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="home-glass bg-white rounded-[20px] p-4 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
       <div className="flex items-center gap-2 mb-3.5 px-1">
         <span className="msym text-[19px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
         <h2 className="font-extrabold text-base text-kh-dark">Auf einen Blick</h2>

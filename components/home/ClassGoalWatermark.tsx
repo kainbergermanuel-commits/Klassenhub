@@ -8,6 +8,13 @@ import { isWinterSeason } from '@/components/layout/WinterTheme'
  *  App-Fensters anliegt und nach innen (unten/links) ausfadet. Wird auf
  *  Layout-Ebene gerendert, damit es bis an die Fensterkante reicht statt im
  *  Content-Innenabstand zu enden. Nur auf der Startseite, nur Desktop. */
+/** Winterbild: höherer Streifen, 80 px über den Fensterrand hinausgezogen,
+ *  damit der Schlitten über den Karten fliegt (sonst steckt er hinter der
+ *  rechten Spalte), damit Dorf und Christbaum
+ *  durch die Glas-Karten sichtbar sind. Ausblenden erst ganz unten, sonst bleibt
+ *  die Häuserreihe als blasse waagrechte „Kante“ im Verlauf stehen. */
+const WINTER_MASK = 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 55%, transparent 100%)'
+
 export default function ClassGoalWatermark() {
   const pathname = usePathname()
   // In der Weihnachtszeit (gleiche Regel wie der Schnee) das Winterdorf statt
@@ -46,7 +53,7 @@ export default function ClassGoalWatermark() {
         />
       </div>
     )}
-    <div className={`hidden md:block absolute top-0 right-0 h-[360px] pointer-events-none select-none z-0 overflow-hidden ${winter ? 'w-[60%] max-w-[880px]' : 'w-[46%] max-w-[660px]'}`}>
+    <div className={`hidden md:block absolute right-0 pointer-events-none select-none z-0 overflow-hidden ${winter ? '-top-[80px] h-[640px] w-[60%] max-w-[880px]' : 'top-0 h-[360px] w-[46%] max-w-[660px]'}`}>
       <img
         src={winter ? '/images/season-christmas.webp' : '/images/season-mountain.webp'}
         alt=""
@@ -58,8 +65,8 @@ export default function ClassGoalWatermark() {
           objectPosition: winter ? '35% 30%' : '58% calc(100% - 20px)',
           opacity: 0.74,
           filter: 'saturate(1.1)',
-          maskImage: 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
-          WebkitMaskImage: 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
+          maskImage: winter ? WINTER_MASK : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
+          WebkitMaskImage: winter ? WINTER_MASK : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
           maskComposite: 'intersect',
           WebkitMaskComposite: 'source-in',
         }}
