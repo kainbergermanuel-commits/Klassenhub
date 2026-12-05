@@ -149,6 +149,45 @@ export default async function HomePage() {
 
   // ─── TEACHER ────────────────────────────────────────────────────────────────
   if (profile.role === 'teacher') {
+    // ⚡ Kaltstart: alles, was nicht auf die erste Abfragerunde wartet, sofort
+    // losschicken und erst dort abwarten, wo es gebraucht wird. Vorher liefen
+    // hier sechs Runden nacheinander, bevor das erste Byte zum Handy ging.
+    // Promise.resolve() startet die Supabase-Abfrage sofort (die Builder sind
+    // träge und laufen erst beim ersten then()).
+    const agendaWeekStart = getRelevantMondayOfWeek()
+    const allHwIds = homeworkAll.map(h => h.id)
+    const allCompletionsP = allHwIds.length > 0
+      ? Promise.resolve(supabase.from('homework_completions').select('homework_id,student_id,confirmed_by_parent_at').in('homework_id', allHwIds))
+      : Promise.resolve({ data: [] })
+    const lastWeekRiddlesP = Promise.resolve(supabase
+      .from('quest_riddle_solutions').select('solved_at').eq('class_id', activeClassId))
+    const statsReminderIds = upcomingReminders.map(r => r.id)
+    const statsDutyIds = duties.map(d => d.id)
+    const statsReminderViewsP = statsReminderIds.length > 0
+      ? Promise.resolve(supabase.from('reminder_views').select('reminder_id,student_id').in('reminder_id', statsReminderIds))
+      : Promise.resolve({ data: [] })
+    const statsDutyCompletionsP = statsDutyIds.length > 0
+      ? Promise.resolve(supabase.from('duty_completions').select('duty_id,student_id,weekday').in('duty_id', statsDutyIds))
+      : Promise.resolve({ data: [] })
+    const agendaP = Promise.all([
+      // Der EIGENE Plan der Lehrperson (quer über alle Klassen, mit Klassen-
+      // Label), nicht der Klassenplan — die häufigste Frage im Alltag ist
+      // "wann bin ich in welcher Klasse?". Siehe supabase/add-teacher-timetable.sql.
+      supabase.from('teacher_timetable_entries' as never)
+        .select('day,slot,subject,class_label').eq('teacher_id', user.id)
+        .order('day').order('slot') as unknown as Promise<{ data: { day: number; slot: number; subject: string; class_label: string }[] | null }>,
+      // Eigene Planung, klassenunabhängig (siehe
+      // supabase/feature-planung-persoenlich.sql). Vorher hing sie an der
+      // aktiven Klasse und stand damit neben einem Stundenplan, der über alle
+      // Klassen geht — die eigene Planung war nur bei „richtiger" Klasse da.
+      supabase.from('planning_notes' as never)
+        .select('day,subject,content').eq('author_id', user.id)
+        .eq('week_start', agendaWeekStart) as unknown as Promise<{ data: { day: number; subject: string; content: string }[] | null }>,
+      // Gangaufsichten der Lehrperson (siehe supabase/add-teacher-supervisions.sql).
+      // Fehlt die Tabelle noch, liefert Supabase data=null → keine Aufsichten.
+      supabase.from('teacher_supervisions' as never)
+        .select('day,break_slot,location').eq('teacher_id', user.id) as unknown as Promise<{ data: { day: number; break_slot: number; location: string }[] | null }>,
+    ])
     const [
       { count: studentCount },
       { count: submittedCount },
@@ -193,10 +232,7 @@ export default async function HomePage() {
       .filter(h => isOver(h.due_date, today) && !h.group_batch_id)
       .slice(0, 3)
 
-    const allHwIds = allHwForStreaks.map(h => h.id)
-    const { data: allCompletions } = allHwIds.length > 0
-      ? await supabase.from('homework_completions').select('homework_id,student_id,confirmed_by_parent_at').in('homework_id', allHwIds)
-      : { data: [] }
+    const { data: allCompletions } = await allCompletionsP
 
     // ─── WOCHENRÜCKBLICK (letzte Woche, kollektiv, kein Ranking) ─────────────
     // Fenster: der Montag der letzten Woche bis Sonntag. Bewusst kollektive
@@ -211,8 +247,7 @@ export default async function HomePage() {
       const at = (c as { confirmed_by_parent_at?: string | null }).confirmed_by_parent_at
       return at ? inLastWeek(at) : false
     })
-    const { data: lastWeekRiddles } = await supabase
-      .from('quest_riddle_solutions').select('solved_at').eq('class_id', activeClassId)
+    const { data: lastWeekRiddles } = await lastWeekRiddlesP
     const recapHwConfirmed = lastWeekConfirmations.length
     const recapActiveKids = new Set(lastWeekConfirmations.map(c => c.student_id)).size
     const recapRiddles = ((lastWeekRiddles ?? []) as { solved_at: string }[]).filter(r => inLastWeek(r.solved_at)).length
@@ -233,8 +268,6 @@ export default async function HomePage() {
     // Ranking (Prinzip 1/5): Reise (aktive Streaks), HÜ-Abgabequote, gesehene
     // Erinnerungen, bevorstehende Termine, Dienst-Erfüllung dieser Woche.
     const studentIds = students.map(s => s.id)
-    const statsReminderIds = upcomingReminders.map(r => r.id)
-    const statsDutyIds = duties.map(d => d.id)
     const [
       { data: statsFreezes },
       { data: statsExtensions },
@@ -247,12 +280,8 @@ export default async function HomePage() {
       studentIds.length > 0
         ? supabase.from('homework_extensions').select('student_id,homework_id,extra_days,created_at').in('student_id', studentIds)
         : Promise.resolve({ data: [] }),
-      statsReminderIds.length > 0
-        ? supabase.from('reminder_views').select('reminder_id,student_id').in('reminder_id', statsReminderIds)
-        : Promise.resolve({ data: [] }),
-      statsDutyIds.length > 0
-        ? supabase.from('duty_completions').select('duty_id,student_id,weekday').in('duty_id', statsDutyIds)
-        : Promise.resolve({ data: [] }),
+      statsReminderViewsP,
+      statsDutyCompletionsP,
     ])
 
     // Reise: Anzahl Kinder mit aktivem (eltern-bestätigtem) Streak ≥ 1
@@ -342,28 +371,9 @@ export default async function HomePage() {
     // ─── HEUTIGE AGENDA (Header-Card über "Demnächst fällig") ────────────────
     // Eigener Unterricht + Planungs-Notizen der relevanten Woche, umschaltbar
     // Tag/Woche. Bewusst getrennt vom Statistik-Panel (keine Doppelung).
-    const agendaWeekStart = getRelevantMondayOfWeek()
     const jsDay = new Date(`${today}T00:00:00`).getDay() // 0=So … 6=Sa
     const todayWeekday = jsDay === 0 ? 7 : jsDay // 1=Mo … 7=So
-    const [{ data: timetableEntries }, { data: planningNotes }, { data: supervisionRows }] = await Promise.all([
-      // Der EIGENE Plan der Lehrperson (quer über alle Klassen, mit Klassen-
-      // Label), nicht der Klassenplan — die häufigste Frage im Alltag ist
-      // "wann bin ich in welcher Klasse?". Siehe supabase/add-teacher-timetable.sql.
-      supabase.from('teacher_timetable_entries' as never)
-        .select('day,slot,subject,class_label').eq('teacher_id', user.id)
-        .order('day').order('slot') as unknown as Promise<{ data: { day: number; slot: number; subject: string; class_label: string }[] | null }>,
-      // Eigene Planung, klassenunabhängig (siehe
-      // supabase/feature-planung-persoenlich.sql). Vorher hing sie an der
-      // aktiven Klasse und stand damit neben einem Stundenplan, der über alle
-      // Klassen geht — die eigene Planung war nur bei „richtiger" Klasse da.
-      supabase.from('planning_notes' as never)
-        .select('day,subject,content').eq('author_id', user.id)
-        .eq('week_start', agendaWeekStart) as unknown as Promise<{ data: { day: number; subject: string; content: string }[] | null }>,
-      // Gangaufsichten der Lehrperson (siehe supabase/add-teacher-supervisions.sql).
-      // Fehlt die Tabelle noch, liefert Supabase data=null → keine Aufsichten.
-      supabase.from('teacher_supervisions' as never)
-        .select('day,break_slot,location').eq('teacher_id', user.id) as unknown as Promise<{ data: { day: number; break_slot: number; location: string }[] | null }>,
-    ])
+    const [{ data: timetableEntries }, { data: planningNotes }, { data: supervisionRows }] = await agendaP
     const agenda = {
       title: 'Heutige Agenda',
       icon: 'today',

@@ -28,5 +28,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  // Statische Dateien (Schriften, Service Worker, Manifest, Startbilder)
+  // brauchen keine Session-Prüfung: jede kostete sonst eine Rundreise zu
+  // Supabase, beim Kaltstart auch für die 331-KB-Icon-Schrift.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|fonts/|splash/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?)$).*)'],
 }

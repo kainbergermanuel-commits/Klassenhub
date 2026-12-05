@@ -223,14 +223,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // effectiveProfile: aktive Rolle (Schüler/Elternteil während Vorschau)
   const { user, profile, activeClassId } = await getEffectiveAuth()
 
-  const klass = await getClass(activeClassId)
-
-  const teacherClasses = realProfile.role === 'teacher' ? await getTeacherClasses(realProfile.id) : []
+  // Alles Folgende hängt nur noch an profile/activeClassId, nicht aneinander:
+  // gleichzeitig laden statt nacheinander. Das spart beim Kaltstart mehrere
+  // Datenbank-Rundreisen, bevor das erste Byte zum Handy geht.
   // Kinder-Umschalter: nur für echte Elternkonten, und nur wenn mehr als eines.
-  const parentChildren = profile.role === 'parent' ? await getParentChildren(profile.id) : []
-  const activeChildId = profile.role === 'parent' ? await getActiveChildId(profile) : null
-
-  const [hwOpen, reminderUnread, messageUnread, attendancePending] = await Promise.all([
+  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending] = await Promise.all([
+    getClass(activeClassId),
+    realProfile.role === 'teacher' ? getTeacherClasses(realProfile.id) : Promise.resolve([]),
+    profile.role === 'parent' ? getParentChildren(profile.id) : Promise.resolve([]),
+    profile.role === 'parent' ? getActiveChildId(profile) : Promise.resolve(null),
     computeHwBadge(profile, activeClassId),
     computeReminderBadge(profile, user.id, activeClassId),
     computeMessageBadge(profile, user.id, activeClassId),
