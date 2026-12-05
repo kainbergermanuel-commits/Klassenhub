@@ -31,7 +31,8 @@ export default function ClassGoalWatermark() {
   const [winter, setWinter] = useState<boolean | null>(null)
   useEffect(() => { setWinter(isWinterSeason()) }, [])
   useEffect(() => {
-    const active = !!winter && pathname === '/' && window.matchMedia('(max-width: 767px)').matches
+    // Alle Seiten, alle Rollen (nicht nur Startseite).
+    const active = !!winter && window.matchMedia('(max-width: 767px)').matches
     if (!active) return
     const prev = document.body.style.backgroundColor
     document.body.style.backgroundColor = MOBILE_SKY
@@ -40,14 +41,15 @@ export default function ClassGoalWatermark() {
       document.body.style.backgroundColor = prev
       document.documentElement.classList.remove('winter-home')
     }
-  }, [winter, pathname])
+  }, [winter])
   // Solange unklar: nichts zeigen, damit die Berge nicht kurz aufblitzen.
-  if (pathname !== '/' || winter === null) return null
+  if (winter === null) return null
+  const home = pathname === '/'
 
   return (
     <>
     {winter && (
-      /* Handy, nur in der Weihnachtszeit: Bild hinter der Begrüßung, läuft
+      /* Handy, nur in der Weihnachtszeit, auf ALLEN Seiten: Bild hinter dem Seitenkopf, läuft
          nach unten in Weiß aus, die Agenda-Karte schiebt sich darüber.
          Weißer Schleier darüber hält die dunkle Begrüßungsschrift lesbar.
          Bewusste, zeitlich begrenzte Ausnahme von „Startseite ohne Deko-Banner“. */
@@ -72,6 +74,7 @@ export default function ClassGoalWatermark() {
         />
       </div>
     )}
+    {home && (
     <div className={`hidden md:block absolute right-0 pointer-events-none select-none z-0 overflow-hidden ${winter ? '-top-[80px] h-[640px] w-[60%] max-w-[880px]' : 'top-0 h-[360px] w-[46%] max-w-[660px]'}`}>
       <img
         src={winter ? '/images/season-christmas-evening-1.webp' : '/images/season-mountain.webp'}
@@ -91,6 +94,7 @@ export default function ClassGoalWatermark() {
         }}
       />
     </div>
+    )}
     </>
   )
 }
