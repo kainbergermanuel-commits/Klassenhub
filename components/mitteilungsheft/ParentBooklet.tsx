@@ -1,5 +1,6 @@
 'use client'
 
+import FadingScroll from './FadingScroll'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -138,9 +139,9 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
         </button>
       ))}
 
-      <div className="flex-1 overflow-y-auto scrollbar-kh -mx-1 px-1">
+      <FadingScroll>
         <MessageThread messages={messages} side="parent" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} onAcknowledge={acknowledge} />
-      </div>
+      </FadingScroll>
 
       {teachers.length > 0 && (
         <div className="pt-3 border-t border-kh-border/50">

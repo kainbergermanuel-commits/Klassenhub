@@ -1,5 +1,6 @@
 'use client'
 
+import FadingScroll from './FadingScroll'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -266,7 +267,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
             <button
               key={parent.id}
               onClick={() => setOpenParentId(parent.id)}
-              className="flex items-center gap-3 p-3.5 rounded-2xl kh-card-flat hover:-translate-y-[2px] hover:shadow-md transition-all text-left min-w-0"
+              className="flex items-center gap-3 p-3.5 rounded-2xl kh-card-flat booklet-glass hover:-translate-y-[2px] hover:shadow-md transition-all text-left min-w-0"
             >
               {(() => {
                 const kinder = childrenHere[parent.id] ?? []
@@ -402,9 +403,9 @@ function TeacherThread({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto scrollbar-kh -mx-1 px-1">
+      <FadingScroll>
         <MessageThread messages={messages} side="teacher" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} />
-      </div>
+      </FadingScroll>
 
       <div className="flex items-end gap-2 pt-3 border-t border-kh-border/50">
         <textarea
@@ -569,7 +570,7 @@ function BroadcastsView({ broadcasts, classes, activeClassId, onBack }: {
           const pending = b.recipients.filter(r => !(b.requiresAck ? r.acked : r.seen))
           // Erledigtes bleibt sichtbar, tritt aber zurück, damit Offenes auffällt.
           return (
-            <div key={b.id} className={`kh-card-flat rounded-2xl overflow-hidden transition-opacity ${allDone && !open ? 'opacity-[0.62]' : ''}`}>
+            <div key={b.id} className={`kh-card-flat booklet-glass rounded-2xl overflow-hidden transition-opacity ${allDone && !open ? 'opacity-[0.62]' : ''}`}>
               <button
                 onClick={() => setOpenId(open ? null : b.id)}
                 className="w-full flex items-center gap-3 p-4 text-left"
