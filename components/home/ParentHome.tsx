@@ -62,7 +62,7 @@ export default function ParentHome({
           Eltern-Seite handelt von jemand anderem, dessen Gesicht sonst
           nirgends im Rahmen vorkommt. Deshalb hier auf allen Größen, und auf
           Mobile anstelle des Symbols statt zusätzlich. */}
-      <header className="home-header mb-5">
+      <header className="mb-5">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
           <div className="rounded-full flex-shrink-0" style={{ boxShadow: '0 0 0 2px rgba(15,138,130,.18)' }}>
             <Avatar name={childName} color={childColor} seed={childSeed} hairColor={childHairColor} skinColor={childSkinColor} size={42} />
