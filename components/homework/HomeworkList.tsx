@@ -174,7 +174,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
       {canCreate && (
         <button
           onClick={() => setShowModal(true)}
-          className="md:hidden fixed top-[68px] right-4 z-30 w-11 h-11 flex items-center justify-center rounded-2xl gradient-teal text-white shadow-[0_2px_10px_rgba(20,40,45,.18)] active:scale-95 transition-transform"
+          className="md:hidden fixed top-[80px] right-4 z-30 w-11 h-11 flex items-center justify-center rounded-2xl fab-glass-teal text-white active:scale-95 transition-transform"
           aria-label="Neue Hausübung"
         >
           <span className="msym text-[23px]">assignment_add</span>
