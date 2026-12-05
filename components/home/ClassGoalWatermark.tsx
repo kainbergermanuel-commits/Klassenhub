@@ -13,6 +13,9 @@ import { isWinterSeason } from '@/components/layout/WinterTheme'
  *  rechten Spalte), damit Dorf und Christbaum
  *  durch die Glas-Karten sichtbar sind. Ausblenden erst ganz unten, sonst bleibt
  *  die Häuserreihe als blasse waagrechte „Kante“ im Verlauf stehen. */
+/** Durchschnittsfarbe der obersten Bildzeile von season-christmas.webp. */
+const WINTER_SKY = '#394c6a'
+
 const WINTER_MASK = 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 55%, transparent 100%)'
 
 export default function ClassGoalWatermark() {
@@ -24,34 +27,39 @@ export default function ClassGoalWatermark() {
   // (Achtung: dort fliegen die Rentiere nach links, also aus dem Bild heraus).
   const [winter, setWinter] = useState<boolean | null>(null)
   useEffect(() => { setWinter(isWinterSeason()) }, [])
+
+  // Handy-Startseite im Winter: Bild als Vollbild-Hintergrund. iOS färbt die
+  // Statusleiste aus der body-Farbe (siehe BodyTheme), daher dort die Himmels-
+  // farbe der obersten Bildzeile, damit Leiste und Bild eine Fläche ergeben.
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 767px)').matches
+    const active = !!winter && pathname === '/' && mobile
+    document.documentElement.classList.toggle('winter-home', active)
+    if (!active) return
+    const prev = document.body.style.backgroundColor
+    document.body.style.backgroundColor = WINTER_SKY
+    return () => {
+      document.body.style.backgroundColor = prev
+      document.documentElement.classList.remove('winter-home')
+    }
+  }, [winter, pathname])
   // Solange unklar: nichts zeigen, damit die Berge nicht kurz aufblitzen.
   if (pathname !== '/' || winter === null) return null
 
   return (
     <>
     {winter && (
-      /* Handy, nur in der Weihnachtszeit: Bild hinter der Begrüßung, läuft
-         nach unten in Weiß aus, die Agenda-Karte schiebt sich darüber.
-         Weißer Schleier darüber hält die dunkle Begrüßungsschrift lesbar.
-         Bewusste, zeitlich begrenzte Ausnahme von „Startseite ohne Deko-Banner“. */
-      <div className="md:hidden absolute top-0 inset-x-0 h-[230px] pointer-events-none select-none z-0 overflow-hidden">
+      /* Handy, nur in der Weihnachtszeit: Bild als fester Vollbild-Hintergrund
+         hinter den Glas-Karten, ohne Weiß-Übergang. Begrüßung wird dafür weiß
+         (globals.css, html.winter-home). Bewusste, zeitlich begrenzte Ausnahme
+         von „Startseite ohne Deko-Banner“. */
+      <div className="md:hidden fixed inset-0 pointer-events-none select-none z-0">
         <img
           src="/images/season-christmas.webp"
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"
-          style={{
-            objectPosition: '30% 18%',
-            opacity: 0.85,
-            maskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 45%, transparent 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          // Oben reines Weiß: iOS zeigt die Statusleiste als feste weiße Fläche,
-          // ohne diesen Übergang stößt das Bild dort mit harter Kante an.
-          style={{ background: 'linear-gradient(to bottom, #fff 0px, rgba(255,255,255,.65) 48px, rgba(255,255,255,.4) 60%, rgba(255,255,255,0))' }}
+          style={{ objectPosition: '72% center' }}
         />
       </div>
     )}

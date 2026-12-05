@@ -74,7 +74,7 @@ export default function TeacherHome({
 
   return (
     <>
-      <header className="flex items-center gap-3 min-w-0 mb-6 max-md:pr-16">
+      <header className="home-header flex items-center gap-3 min-w-0 mb-6 max-md:pr-16">
         <div className="md:hidden w-10 h-10 rounded-2xl gradient-teal shadow-[0_6px_16px_rgba(20,40,45,.15)] flex items-center justify-center flex-shrink-0">
           <span className="msym text-[22px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
         </div>
