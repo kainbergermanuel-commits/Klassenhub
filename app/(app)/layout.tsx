@@ -12,6 +12,7 @@ import MobileHeader from '@/components/layout/MobileHeader'
 import RolePreviewBar from '@/components/layout/RolePreviewBar'
 import ClassGoalWatermark from '@/components/home/ClassGoalWatermark'
 import WinterTheme from '@/components/layout/WinterTheme'
+import PullToRefresh from '@/components/layout/PullToRefresh'
 import type { Profile, Class } from '@/lib/types'
 
 /** Rollen-Vorschau-Pille für Admins. Vorerst aus (06.11.2026, auf Wunsch:
@@ -280,6 +281,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white overflow-hidden shadow-[0_10px_40px_rgba(20,40,45,.08)]">
         <ClassGoalWatermark />
         <WinterTheme />
+        <PullToRefresh />
         <Sidebar profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} isPreview={!!previewRole} parentChildren={parentChildren} activeChildId={activeChildId} />
         {/* Kein eigener Scroll-Container: der äußere Wrapper hat nur
             min-height (kein Cap), wächst also mit dem Inhalt mit — die
