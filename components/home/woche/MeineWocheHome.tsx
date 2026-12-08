@@ -24,8 +24,7 @@ import { greeting } from '@/lib/date'
 import { eventCategoryMeta } from '@/lib/eventCategories'
 import AnimateIn from '@/components/ui/AnimateIn'
 import type { MyDuty } from '@/components/home/DutyModule'
-import { toggleDutyCompletion } from '@/app/actions/toggleDutyCompletion'
-import { dutyIcon } from '@/lib/dutyIcon'
+import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import {
   planeWoche, valaSatz, stufenTitel, aufgabeHinweis, istOffen, istPruefung,
@@ -59,14 +58,6 @@ const STUFE_TEXT: Record<Stufe, string> = {
   heute: '#9A6716',
   bald: '#0B6E68',
   woche: '#5C6A69',
-}
-
-function tagKurz(iso: string) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })
-}
-
-function tagLang(iso: string) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 // ─── Abhaken ────────────────────────────────────────────────────────────────
@@ -338,107 +329,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   )
 }
 
-// ─── Dienst als schmale Leiste in der Wochen-Karte ───────────────────────────
-// Bewusst unaufdringlich: wichtig, aber nicht dringend. Fünf kleine Punkte
-// Mo–Fr, antippbar bis heute (auch vergessene Tage nachtragen), dieselbe
-// Server-Aktion wie die große Dienst-Karte (toggleDutyCompletion).
-
-const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr']
-
-function DienstLeiste({ duty, confirmableUntil, isPreview }: { duty: MyDuty; confirmableUntil: number; isPreview: boolean }) {
-  const router = useRouter()
-  const [, startTransition] = useTransition()
-  const [done, setDone] = useState(() => new Set(duty.doneWeekdays))
-  const [pending, setPending] = useState(false)
-
-  async function toggle(wd: number) {
-    if (wd > confirmableUntil || pending) return
-    const will = !done.has(wd)
-    const next = new Set(done)
-    if (will) next.add(wd); else next.delete(wd)
-    setDone(next)
-    if (isPreview) return
-    setPending(true)
-    try {
-      await toggleDutyCompletion(duty.id, wd, will)
-      startTransition(() => router.refresh())
-    } catch {
-      setDone(new Set(done))
-    } finally {
-      setPending(false)
-    }
-  }
-
-  const partner = duty.partners.map(p => p.full_name.split(' ')[0]).join(', ')
-  return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-[#EEF0FA] px-3 py-2 mb-2">
-      <span className="msym text-[18px] text-[#5965B8] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{dutyIcon(duty.name)}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-[13px] font-bold text-kh-dark truncate">Dienst: {duty.name}</div>
-        {partner && <div className="text-[11px] font-semibold text-kh-muted truncate">mit {partner}</div>}
-      </div>
-      <div className="flex gap-1 flex-shrink-0" role="group" aria-label="Dienst bestätigen">
-        {WT.map((label, i) => {
-          const wd = i + 1
-          const isDone = done.has(wd)
-          const locked = wd > confirmableUntil
-          const today = wd === confirmableUntil
-          return (
-            <button
-              key={wd}
-              onClick={() => toggle(wd)}
-              disabled={locked}
-              aria-label={`${label}: ${isDone ? 'erledigt' : 'nicht bestätigt'}`}
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-[10.5px] font-extrabold transition-all tap-sm ${locked ? 'opacity-35' : ''}`}
-              style={isDone
-                ? { background: '#5965B8', color: '#fff' }
-                : { background: '#fff', color: today ? '#5965B8' : '#7C8A89', boxShadow: today ? 'inset 0 0 0 2px #5965B8' : 'inset 0 0 0 1.5px #D5D9EC' }}
-            >
-              {isDone ? <span className="msym text-[15px]" style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span> : label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-// ─── 2. Meine Woche ─────────────────────────────────────────────────────────
-
-function TerminChip({ t }: { t: WocheTermin }) {
-  const meta = eventCategoryMeta(t.category)
-  const pruefung = istPruefung(t)
-  return (
-    <div
-      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 ${pruefung ? 'ring-1' : ''}`}
-      style={{ background: `${meta.color}14`, color: meta.color, ...(pruefung ? { ['--tw-ring-color' as string]: `${meta.color}55` } : {}) }}
-    >
-      <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
-      <span className="truncate">{t.title}</span>
-      {!t.all_day && t.start_time && <span className="text-[11px] opacity-80 flex-shrink-0">{t.start_time.slice(0, 5)}</span>}
-    </div>
-  )
-}
-
-function ErinnerungChip({ r }: { r: WocheErinnerung }) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-[#F8ECD6] text-[#9A6716]">
-      <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span>
-      <span className="truncate">{r.title}</span>
-    </div>
-  )
-}
-
-function HueChip({ h }: { h: WocheHue }) {
-  return (
-    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-white" style={{ color: h.done ? '#7C8A89' : '#15363F' }}>
-      <span className="w-5 h-5 rounded-[6px] flex items-center justify-center text-[9.5px] font-extrabold text-white flex-shrink-0" style={{ background: h.subject_color }}>{h.subject_short}</span>
-      <span className="truncate" style={{ textDecoration: h.done ? 'line-through' : 'none' }}>{h.title}</span>
-      <span className="text-[11px] font-semibold text-kh-muted flex-shrink-0">für {tagKurz(h.due).split(',')[0]}</span>
-      {h.done && <span className="msym text-[15px] text-kh-green flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
-    </div>
-  )
-}
+// ─── Heute-Kachel im Wochenblick (Kind) ──────────────────────────────────────
 
 /** Heute stehen die HÜ schon abhakbar in Valas Karte: hier nur eine Zeile,
  *  damit am Handy nichts doppelt untereinander steht. */
@@ -451,100 +342,6 @@ function HeuteHueHinweis({ hue }: { hue: WocheHue[] }) {
         ? <span>{hue.length === 1 ? 'HÜ erledigt' : `Alle ${hue.length} HÜ erledigt`}</span>
         : <span>{offen === 1 ? '1 HÜ' : `${offen} HÜ`} · <span className="text-kh-muted">oben bei Vala</span></span>}
     </div>
-  )
-}
-
-function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }: { tage: Wochenplan['tage']; fortschritt: { erledigt: number; gesamt: number }; duties: MyDuty[]; confirmableUntil: number; isPreview: boolean }) {
-  return (
-    <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark">
-          <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>view_week</span>
-          Meine Woche
-        </h2>
-        {fortschritt.gesamt > 0 && (
-          <span className="text-[12px] font-bold text-kh-muted">{fortschritt.erledigt} von {fortschritt.gesamt} HÜ erledigt</span>
-        )}
-      </div>
-
-      {duties.map(d => <DienstLeiste key={d.id} duty={d} confirmableUntil={confirmableUntil} isPreview={isPreview} />)}
-
-      <div className="flex flex-col gap-2">
-        {tage.map(t => {
-          const leer = t.hue.length + t.termine.length + t.erinnerungen.length === 0
-          const [wt, dm] = tagKurz(t.datum).split(',').map(x => x.trim())
-          return (
-            <div
-              key={t.datum}
-              className={`flex gap-2 rounded-xl px-3 ${leer ? 'py-1.5 items-center' : 'py-2'} ${t.istHeute ? 'bg-kh-teal/[.07] ring-1 ring-kh-teal/20' : 'bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20'}`}
-            >
-              <div className={`w-[76px] flex-shrink-0 flex items-baseline gap-1.5 ${leer ? '' : 'pt-1'}`}>
-                <span className={`text-[12.5px] font-extrabold ${t.istHeute ? 'text-kh-teal' : 'text-kh-dark'}`}>{wt}</span>
-                <span className="text-[11px] font-semibold text-kh-muted">{t.istHeute ? 'heute' : dm}</span>
-              </div>
-              {leer
-                ? <span className="text-[12px] text-kh-muted/70 font-medium">frei</span>
-                : (
-                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                    {t.termine.map(x => <TerminChip key={`t-${x.id}`} t={x} />)}
-                    {t.erinnerungen.map(x => <ErinnerungChip key={`e-${x.id}`} r={x} />)}
-                    {t.istHeute && t.hue.length > 0
-                      ? <HeuteHueHinweis hue={t.hue} />
-                      : t.hue.map(x => <HueChip key={`h-${x.id}`} h={x} />)}
-                  </div>
-                )}
-            </div>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-
-// ─── 4. Später: Termine und Erinnerungen getrennt ───────────────────────────
-
-function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]; erinnerungen: WocheErinnerung[] }) {
-  return (
-    <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
-      <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark mb-3">
-        <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>upcoming</span>
-        Danach
-      </h2>
-
-      <div className="flex items-center justify-between mb-1.5">
-        <h3 className="text-[12.5px] font-extrabold text-kh-muted">Termine</h3>
-        <Link href="/termine" className="text-[12px] font-semibold text-kh-teal hover:underline">Alle</Link>
-      </div>
-      {termine.length === 0
-        ? <p className="text-[12.5px] text-kh-muted/80 font-medium mb-4">Keine weiteren Termine.</p>
-        : (
-          <ul className="flex flex-col gap-1.5 mb-4">
-            {termine.map(t => (
-              <li key={t.id} className="flex items-center gap-2 min-w-0">
-                <span className="text-[11.5px] font-bold text-kh-muted w-[64px] flex-shrink-0">{tagKurz(t.start_date)}</span>
-                <TerminChip t={t} />
-              </li>
-            ))}
-          </ul>
-        )}
-
-      <div className="flex items-center justify-between mb-1.5">
-        <h3 className="text-[12.5px] font-extrabold text-kh-muted">Erinnerungen</h3>
-        <Link href="/erinnerungen" className="text-[12px] font-semibold text-kh-teal hover:underline">Alle</Link>
-      </div>
-      {erinnerungen.length === 0
-        ? <p className="text-[12.5px] text-kh-muted/80 font-medium">Keine weiteren Erinnerungen.</p>
-        : (
-          <ul className="flex flex-col gap-1.5">
-            {erinnerungen.map(r => (
-              <li key={r.id} className="flex items-center gap-2 min-w-0">
-                <span className="text-[11.5px] font-bold text-kh-muted w-[64px] flex-shrink-0">{tagKurz(r.date)}</span>
-                <ErinnerungChip r={r} />
-              </li>
-            ))}
-          </ul>
-        )}
-    </section>
   )
 }
 
@@ -611,7 +408,7 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
             <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} onUeben={toggleUeben} />
           </AnimateIn>
           <AnimateIn delay={60}>
-            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} />
+            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} />
           </AnimateIn>
         </div>
 

@@ -24,6 +24,8 @@ import ParentHome from '@/components/home/ParentHome'
 import MeineWocheHome from '@/components/home/woche/MeineWocheHome'
 import { zeigtMeineWoche } from '@/lib/vorschau'
 import { ladeMeineWoche } from '@/lib/meineWocheDaten'
+import { ladeElternWoche } from '@/lib/elternWocheDaten'
+import ElternWocheHome from '@/components/home/woche/ElternWocheHome'
 import type { HomeworkWithStatus, Reminder, Duty, AgendaEvent } from '@/lib/types'
 import { targetedStudentCount } from '@/lib/targeting'
 import { pushClasses } from '@/lib/push/send'
@@ -879,6 +881,40 @@ export default async function HomePage() {
       .from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').eq('class_id', activeClassId).eq('role', 'student')
     const child = await resolveActiveChild(profile, allStudents ?? [])
       ?? allStudents?.[0] // preview fallback: use first student
+
+    // ─── TESTGELÄNDE Eltern-Woche (nur Klassen aus lib/vorschau.ts) ───────
+    // Gleiche Liste wie bei den Kindern, damit Kinder und Eltern einer Klasse
+    // immer zusammen umgestellt werden. Maßgeblich ist die Klasse des gerade
+    // gewählten Kindes (Geschwister in zwei Klassen sehen je ihre Ansicht).
+    if (child && zeigtMeineWoche(activeClassId)) {
+      const daten = await ladeElternWoche({
+        supabase, childId: child.id, classId: activeClassId, heute: today,
+        homeworkAll, duties, dutyWeekStart,
+      })
+      return (
+        <ElternWocheHome
+          fullName={profile.full_name}
+          child={{
+            name: child.full_name,
+            color: child.avatar_color ?? '#0F8A82',
+            seed: child.avatar_seed ?? null,
+            hairColor: child.avatar_hair_color ?? null,
+            skinColor: child.avatar_skin_color ?? null,
+          }}
+          className={klass?.name ?? ''}
+          heute={today}
+          eingabe={daten.eingabe}
+          myDuties={daten.myDuties}
+          dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
+          pendingConfirmations={daten.pendingConfirmations}
+          nudgedHomeworkIds={daten.nudgedHomeworkIds}
+          absences={daten.absences}
+          agenda={daten.agenda}
+          showPushPrompt={!isPreview && pushClasses().includes(klass?.name ?? '')}
+          isPreview={isPreview}
+        />
+      )
+    }
 
     // Ganzes Schuljahr kommt bereits aus dem rollenübergreifenden Batch oben
     // (homeworkAll) — keine eigene Abfrage nötig. Nur befüllt, wenn ein Kind
