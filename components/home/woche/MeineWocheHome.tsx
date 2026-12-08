@@ -123,7 +123,12 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
   const { done, celebrate, error, toggle } = useHueToggle(a.hue, isPreview)
   const kompakt = done && !celebrate && !error
   return (
-    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${kompakt ? 'py-1' : 'py-2.5'} ${celebrate ? 'animate-hw-row' : ''}`}>
+    // Feiner Rand in der Fachfarbe (innen, verschiebt nichts). Erledigt wird
+    // er blasser, damit offene Zeilen den Blick bekommen.
+    <div
+      className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 transition-opacity duration-300 ${kompakt ? 'py-1 opacity-60' : 'py-2.5'} ${celebrate ? 'animate-hw-row' : ''}`}
+      style={{ boxShadow: `inset 0 0 0 1px ${a.hue.subject_color}${done ? '40' : '99'}` }}
+    >
       <div
         className={`${kompakt ? 'w-7 h-7 text-[11px] opacity-70' : 'w-9 h-9 text-[13px]'} rounded-[10px] flex items-center justify-center font-extrabold text-white flex-shrink-0`}
         style={{ background: `linear-gradient(135deg, ${a.hue.subject_color}ee 0%, ${a.hue.subject_color}99 100%)` }}
@@ -150,7 +155,7 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
 function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung' }>; heute: string; onSeen: (id: string) => void }) {
   const seen = a.erinnerung.seen
   return (
-    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${seen ? 'py-1.5' : 'py-2.5'}`}>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ring-1 ring-inset ring-[#7C8A89]/20 transition-opacity duration-300 ${seen ? 'py-1.5 opacity-60' : 'py-2.5'}`}>
       {/* push_pin wie im Menü „Erinnerungen“: nicht alles ist zum Einpacken
           (Unterschrift, Elternbrief), ein Rucksack passte nur manchmal. */}
       <div className={`${seen ? 'w-7 h-7 opacity-70' : 'w-9 h-9'} rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]`}>
@@ -186,7 +191,7 @@ function UebenZeile({ a, onToggle }: { a: Extract<Aufgabe, { art: 'ueben' }>; on
   const meta = eventCategoryMeta(a.termin.category)
   const done = a.geuebt
   return (
-    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${done ? 'py-1' : 'py-2.5'}`}>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ring-1 ring-inset ring-[#7C8A89]/20 transition-opacity duration-300 ${done ? 'py-1 opacity-60' : 'py-2.5'}`}>
       {/* Offenes Buch statt Schularbeit-Symbol: das hier ist Üben, nicht der
           Termin selbst. Farbe = Übe-Gruppe. */}
       <div className={`${done ? 'w-7 h-7 opacity-70' : 'w-9 h-9'} rounded-[10px] flex items-center justify-center flex-shrink-0`} style={{ background: `${UEBEN_FARBE}1f` }}>
@@ -315,7 +320,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
           die Information und der nächste sinnvolle Schritt. Verschwindet
           nach einer Schulwoche (lib/woche.ts VERSAEUMT_SCHULTAGE). */}
       {plan.versaeumt.length > 0 && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 py-2.5">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 ring-1 ring-inset ring-[#7C8A89]/20 py-2.5">
           <span className="msym text-[18px] text-kh-muted flex-shrink-0 mt-px">history</span>
           <p className="text-[13px] font-medium text-kh-dark/80 leading-snug">
             {plan.versaeumt.length === 1
@@ -471,7 +476,7 @@ function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }:
           return (
             <div
               key={t.datum}
-              className={`flex gap-2 rounded-xl px-3 ${leer ? 'py-1.5 items-center' : 'py-2'} ${t.istHeute ? 'bg-kh-teal/[.07] ring-1 ring-kh-teal/20' : 'bg-[#FAF8F3]'}`}
+              className={`flex gap-2 rounded-xl px-3 ${leer ? 'py-1.5 items-center' : 'py-2'} ${t.istHeute ? 'bg-kh-teal/[.07] ring-1 ring-kh-teal/20' : 'bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20'}`}
             >
               <div className={`w-[76px] flex-shrink-0 flex items-baseline gap-1.5 ${leer ? '' : 'pt-1'}`}>
                 <span className={`text-[12.5px] font-extrabold ${t.istHeute ? 'text-kh-teal' : 'text-kh-dark'}`}>{wt}</span>

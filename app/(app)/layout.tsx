@@ -278,7 +278,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-[100dvh] bg-kh-page p-3 md:p-4 md:px-[26px] md:py-[21px] max-md:p-0">
       {/* iOS: Notch-/Statusbar-Zone auf Mobile weiß färben (Login bleibt beige) */}
       <BodyTheme color="#ffffff" />
-      <div className="relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white overflow-hidden shadow-[0_10px_40px_rgba(20,40,45,.08)]">
+      <div className="relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white app-surface overflow-hidden shadow-[0_10px_40px_rgba(20,40,45,.08)]">
         <ClassGoalWatermark />
         <WinterTheme />
         <PullToRefresh />

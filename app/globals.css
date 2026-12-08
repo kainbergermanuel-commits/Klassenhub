@@ -297,6 +297,13 @@
   .winter-flake { animation: none; transform: translate3d(0, var(--start), 0); }
 }
 
+/* Weihnachtszeit: die weiße App-Fläche wird zu einem kühlen Winterblau
+   (oben heller, unten etwas satter). Das Winterbild blendet oben weich
+   hinein, die Glas-Karten nehmen den Ton auf. Alle Rollen und Seiten. */
+html.winter .app-surface {
+  background: linear-gradient(to bottom, #F0F4F9 0%, #E7EDF5 55%, #DEE6F1 100%);
+}
+
 /* Glas-Karten auf der Startseite, nur in der Weihnachtszeit (html.winter wird
    von WinterTheme gesetzt). !important, weil die Karten ihren Hintergrund
    teils inline setzen. Wo kein Bild dahinter liegt, sieht man einfach Weiß. */
