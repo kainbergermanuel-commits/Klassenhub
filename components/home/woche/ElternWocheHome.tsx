@@ -139,10 +139,20 @@ function GesehenListe({ items, childFirst, nudged, isPreview }: { items: Pending
 
 // ─── 1. Für Sie ─────────────────────────────────────────────────────────────
 
-function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
+function Abschnitt({ titel, farbe, zahl, children }: { titel: string; farbe: string; zahl?: number; children: React.ReactNode }) {
+  // Gleiche Abschnitts-Badge wie auf der Kinderseite: getönte Pille, feine
+  // Linie ab dem Badge-Ende.
   return (
     <div>
-      <h3 className="text-[12px] font-extrabold uppercase tracking-wide text-kh-dark/55 mb-2">{titel}</h3>
+      <div className="flex items-center mb-2">
+        <span className="inline-flex flex-shrink-0 items-center gap-2 rounded-full pl-3 pr-1 py-1" style={{ background: `${farbe}14`, boxShadow: `inset 0 0 0 1px ${farbe}26` }}>
+          <span className="text-[12.5px] font-extrabold tracking-tight" style={{ color: farbe }}>{titel}</span>
+          {zahl !== undefined
+            ? <span className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white" style={{ background: farbe }}>{zahl}</span>
+            : <span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: `${farbe}24` }}><span className="msym text-[13px]" style={{ color: farbe, fontVariationSettings: "'FILL' 1" }}>info</span></span>}
+        </span>
+        <span aria-hidden className="flex-1 h-px origin-left scale-y-50" style={{ background: `linear-gradient(90deg, ${farbe}4d, ${farbe}0d)` }} />
+      </div>
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   )
@@ -175,7 +185,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
       ) : (
         <div className="flex flex-col gap-5">
           {zuTunDa && (
-            <Abschnitt titel="Zu tun">
+            <Abschnitt titel="Zu tun" farbe="#0F8A82" zahl={pending.length + zuTun.erinnerungen.length + zuTun.termine.length}>
               <GesehenListe items={pending} childFirst={childFirst} nudged={nudged} isPreview={isPreview} />
               {zuTun.erinnerungen.map(r => (
                 <div key={r.id} className={KACHEL}>
@@ -208,23 +218,25 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
           )}
 
           {wissenDa && (
-            <Abschnitt titel="Gut zu wissen">
-              {gutZuWissen.pruefungen.map(t => {
-                const meta = eventCategoryMeta(t.category)
-                return (
-                  <div key={t.id} className={`${KACHEL} items-start`}>
-                    <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${meta.color}1f` }}>
-                      <span className="msym text-[20px]" style={{ color: meta.color, fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-[14px] text-kh-dark">{t.title} · {tagKurz(t.start_date)}</div>
-                      <div className="text-[13px] font-medium text-kh-muted mt-0.5 leading-snug">
-                        {childFirst} übt in den Tagen davor täglich kurz. Abfragen hilft, ist aber kein Muss.
-                      </div>
-                    </div>
+            <Abschnitt titel="Gut zu wissen" farbe="#5B7A99">
+              {gutZuWissen.pruefungen.length > 0 && (
+                <div className={`${KACHEL} items-start`}>
+                  <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${eventCategoryMeta(gutZuWissen.pruefungen[0].category).color}1f` }}>
+                    <span className="msym text-[20px]" style={{ color: eventCategoryMeta(gutZuWissen.pruefungen[0].category).color, fontVariationSettings: "'FILL' 1" }}>{eventCategoryMeta(gutZuWissen.pruefungen[0].category).icon}</span>
                   </div>
-                )
-              })}
+                  <div className="flex-1 min-w-0">
+                    {gutZuWissen.pruefungen.map(t => (
+                      <div key={t.id} className="flex items-baseline gap-2 font-semibold text-[14px] text-kh-dark">
+                        <span className="truncate">{t.title}</span>
+                        <span className="flex-shrink-0 text-[13px] text-kh-muted">{tagKurz(t.start_date)}</span>
+                      </div>
+                    ))}
+                    <p className="text-[13px] font-medium text-kh-muted mt-1 leading-snug">
+                      {childFirst} übt in den Tagen davor täglich kurz. Abfragen hilft, ist aber kein Muss.
+                    </p>
+                  </div>
+                </div>
+              )}
               {gutZuWissen.versaeumt.length > 0 && (
                 <div className="flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 py-2.5 ring-1 ring-inset ring-[#7C8A89]/20">
                   <span className="msym text-[18px] text-kh-muted flex-shrink-0 mt-px">history</span>
@@ -269,7 +281,7 @@ export default function ElternWocheHome(p: Props) {
       </header>
 
       <AnnouncementCard />
-      {p.showPushPrompt && <PushPromptCard />}
+      {p.showPushPrompt && <PushPromptCard variante="leiste" />}
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
@@ -279,7 +291,7 @@ export default function ElternWocheHome(p: Props) {
           {/* Anwesenheit am Handy gleich unter „Für Sie“: wer ein krankes Kind
               meldet, tut das morgens in Eile. Am Desktop steht sie rechts. */}
           <div className="lg:hidden">
-            <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} />
+            <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} glas />
           </div>
           <AnimateIn delay={60}>
             <WochenKarte
@@ -300,7 +312,7 @@ export default function ElternWocheHome(p: Props) {
         <div className="relative min-w-0">
           <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
             <div className="max-lg:hidden">
-              <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} />
+              <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} glas />
             </div>
             <AnimateIn delay={130}>
               <SpaeterKarte termine={plan.spaeter.termine} erinnerungen={plan.spaeter.erinnerungen} />

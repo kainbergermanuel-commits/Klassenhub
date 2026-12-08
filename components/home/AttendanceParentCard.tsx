@@ -19,6 +19,8 @@ interface Props {
   /** Heutige + kommende Einträge des Kindes (aufsteigend sortiert) */
   upcomingEntries: ChildAbsenceEntry[]
   today: string
+  /** Glas-Karte wie die übrigen Karten der Wochen-Startseiten (Testgelände). */
+  glas?: boolean
 }
 
 function fmtDate(iso: string, today: string) {
@@ -35,7 +37,7 @@ function fmtDate(iso: string, today: string) {
  *  der häufigste Fall („Kind ist krank aufgewacht") braucht so keine eigene
  *  Seite. Gemeldete/kommende Abwesenheiten sind sofort sichtbar,
  *  unbestätigte direkt zurückziehbar. */
-export default function AttendanceParentCard({ childFirstName, upcomingEntries, today }: Props) {
+export default function AttendanceParentCard({ childFirstName, upcomingEntries, today, glas = false }: Props) {
   const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   // 'sent' überbrückt optimistisch die Zeit bis router.refresh() die Meldung liefert
@@ -77,10 +79,15 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
   }
 
   return (
-    <div className="bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
-      <div className="flex items-center gap-2 mb-4">
-        <span className="msym text-[19px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>event_busy</span>
-        <h2 className="flex-1 font-extrabold text-[15px] text-kh-dark truncate">Anwesenheit</h2>
+    <div
+      className={glas
+        ? 'home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]'
+        : 'bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]'}
+      style={glas ? { background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' } : undefined}
+    >
+      <div className={`flex items-center gap-2 ${glas ? 'mb-3' : 'mb-4'}`}>
+        <span className={`msym ${glas ? 'text-[20px]' : 'text-[19px]'} text-kh-teal flex-shrink-0`} style={{ fontVariationSettings: "'FILL' 1" }}>event_busy</span>
+        <h2 className={`flex-1 font-extrabold ${glas ? 'text-base' : 'text-[15px]'} text-kh-dark truncate`}>Anwesenheit</h2>
         <Link
           href="/anwesenheit"
           className="w-8 h-8 rounded-full gradient-teal text-white flex items-center justify-center hover:brightness-105 transition-[filter,opacity] duration-150 tap flex-shrink-0"
@@ -160,13 +167,13 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
               <span className="msym text-[16px]">event_busy</span>
               {childFirstName} heute abmelden
             </button>
-            <span className="text-[11.5px] text-kh-muted font-medium text-center">Krank? Ein Tap genügt — die Lehrperson sieht es sofort.</span>
+            <span className="text-[11.5px] text-kh-muted font-medium text-center">Krank? Ein Tap genügt, die Lehrperson sieht es sofort.</span>
           </div>
         )
       )}
 
       {upcomingEntries.length === 0 && !sent && !showQuickAction && isWeekend && (
-        <p className="text-[12.5px] text-kh-muted font-medium">Wochenende — abmelden geht ab Montag wieder.</p>
+        <p className="text-[12.5px] text-kh-muted font-medium">Wochenende. Abmelden geht ab Montag wieder.</p>
       )}
     </div>
   )
