@@ -329,6 +329,16 @@ html.winter .home-glass {
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
+  /* Eltern-Woche: die rechte Spalte liegt am Desktop auf dem hellsten Teil
+     des Dorfbilds; grauer Hinweistext hatte dort zu wenig Kontrast. */
+  html.winter .home-glass-panel.glass-spalte {
+    background-color: rgba(240, 237, 230, .72) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.1);
+    backdrop-filter: blur(20px) saturate(1.1);
+  }
+  html.winter .glass-spalte .home-glass {
+    background: rgba(255, 255, 255, .66) !important;
+  }
 }
 /* Wochenansicht: Karte, Tageszeile und Kachel sind drei weiße Schichten
    übereinander, ergaben zusammen fast Vollweiß. Zeile und Kachel daher dünn. */

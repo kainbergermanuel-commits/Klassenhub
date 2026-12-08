@@ -91,26 +91,26 @@ export function DienstLeiste({ duty, confirmableUntil, isPreview, nurLesen = fal
 
 // ─── 2. Meine Woche ─────────────────────────────────────────────────────────
 
-export function TerminChip({ t }: { t: WocheTermin }) {
+export function TerminChip({ t, umbruch = false }: { t: WocheTermin; umbruch?: boolean }) {
   const meta = eventCategoryMeta(t.category)
   const pruefung = istPruefung(t)
   return (
     <div
-      className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 ${pruefung ? 'ring-1' : ''}`}
+      className={`flex ${umbruch ? 'items-start leading-snug' : 'items-center'} gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 ${pruefung ? 'ring-1' : ''}`}
       style={{ background: `${meta.color}14`, color: meta.color, ...(pruefung ? { ['--tw-ring-color' as string]: `${meta.color}55` } : {}) }}
     >
       <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
-      <span className="truncate">{t.title}</span>
+      <span className={umbruch ? 'line-clamp-2' : 'truncate'}>{t.title}</span>
       {!t.all_day && t.start_time && <span className="text-[11px] opacity-80 flex-shrink-0">{t.start_time.slice(0, 5)}</span>}
     </div>
   )
 }
 
-export function ErinnerungChip({ r }: { r: WocheErinnerung }) {
+export function ErinnerungChip({ r, umbruch = false }: { r: WocheErinnerung; umbruch?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-[#F8ECD6] text-[#9A6716]">
+    <div className={`flex ${umbruch ? 'items-start leading-snug' : 'items-center'} gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-[#F8ECD6] text-[#9A6716]`}>
       <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span>
-      <span className="truncate">{r.title}</span>
+      <span className={umbruch ? 'line-clamp-2' : 'truncate'}>{r.title}</span>
     </div>
   )
 }
@@ -206,7 +206,7 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
             {termine.map(t => (
               <li key={t.id} className="flex items-center gap-2 min-w-0">
                 <span className="text-[11.5px] font-bold text-kh-muted w-[64px] flex-shrink-0">{tagKurz(t.start_date)}</span>
-                <TerminChip t={t} />
+                <TerminChip t={t} umbruch />
               </li>
             ))}
           </ul>
@@ -223,7 +223,7 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
             {erinnerungen.map(r => (
               <li key={r.id} className="flex items-center gap-2 min-w-0">
                 <span className="text-[11.5px] font-bold text-kh-muted w-[64px] flex-shrink-0">{tagKurz(r.date)}</span>
-                <ErinnerungChip r={r} />
+                <ErinnerungChip r={r} umbruch />
               </li>
             ))}
           </ul>

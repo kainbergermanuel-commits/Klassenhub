@@ -30,7 +30,7 @@ import AttendanceParentCard, { type ChildAbsenceEntry } from '@/components/home/
 import type { PendingConfirmation } from '@/components/home/ParentHwConfirmList'
 import type { MyDuty } from '@/components/home/DutyModule'
 import { planeWoche, type WocheEingabe } from '@/lib/woche'
-import { elternHinweise, hatHinweise } from '@/lib/elternWoche'
+import { elternHinweise, hatHinweise, elternGrund } from '@/lib/elternWoche'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 
 interface Props {
@@ -106,7 +106,7 @@ function GesehenListe({ items: offen, childFirst, nudged, isPreview, onGesehen }
       {fehler && <p className="text-[12.5px] font-semibold text-[#C95040] mb-2">Nicht gespeichert. Bitte nochmal tippen.</p>}
       <div className="flex flex-col gap-2">
         {offen.map(item => (
-          <div key={item.homework_id} className={KACHEL} style={{ boxShadow: `inset 0 0 0 1px ${item.subject_color}99` }}>
+          <div key={item.homework_id} className={KACHEL}>
             <div
               className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-[13px] text-white flex-shrink-0"
               style={{ background: `linear-gradient(135deg, ${item.subject_color}ee 0%, ${item.subject_color}99 100%)` }}
@@ -171,7 +171,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
   const nichts = offenHue.length === 0 && !hatHinweise(hinweise)
   const zuTunZahl = offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
   const zuTunDa = zuTunZahl > 0
-  const wissenDa = gutZuWissen.pruefungen.length + gutZuWissen.versaeumt.length > 0
+  const wissenDa = gutZuWissen.pruefungen.length + gutZuWissen.ferien.length + gutZuWissen.versaeumt.length > 0
 
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
@@ -197,7 +197,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-[14px] text-kh-dark truncate">{r.title}</div>
-                    <div className="text-[13px] font-semibold text-kh-muted mt-0.5 truncate">Braucht vielleicht Sie · {tagKurz(r.date)}</div>
+                    <div className="text-[13px] font-semibold text-kh-muted mt-0.5 truncate">{elternGrund(r)} · {tagKurz(r.date)}</div>
                   </div>
                 </div>
               ))}
@@ -240,6 +240,20 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
                   </div>
                 </div>
               )}
+              {gutZuWissen.ferien.map(t => {
+                const meta = eventCategoryMeta(t.category)
+                return (
+                  <div key={t.id} className={KACHEL}>
+                    <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${meta.color}1f` }}>
+                      <span className="msym text-[20px]" style={{ color: meta.color, fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-[14px] text-kh-dark truncate">{t.title}</div>
+                      <div className="text-[13px] font-semibold text-kh-muted mt-0.5 truncate">ab {tagLang(t.start_date)}</div>
+                    </div>
+                  </div>
+                )
+              })}
               {gutZuWissen.versaeumt.length > 0 && (
                 <div className="flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 py-2.5 ring-1 ring-inset ring-[#7C8A89]/20">
                   <span className="msym text-[18px] text-kh-muted flex-shrink-0 mt-px">history</span>
@@ -275,7 +289,7 @@ export default function ElternWocheHome(p: Props) {
     <>
       <header className="mb-5">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
-          <div className="rounded-full flex-shrink-0" style={{ boxShadow: '0 0 0 2px rgba(15,138,130,.18)' }}>
+          <div className="rounded-full flex-shrink-0 bg-white" style={{ boxShadow: '0 0 0 2px rgba(255,255,255,.9), 0 2px 8px rgba(20,40,45,.18)' }}>
             <Avatar name={p.child.name} color={p.child.color} seed={p.child.seed} hairColor={p.child.hairColor} skinColor={p.child.skinColor} size={42} />
           </div>
           <h1 className="text-[26px] max-md:text-[22px] font-extrabold text-kh-dark tracking-tight min-w-0">{greeting()}, Familie {familie}!</h1>
@@ -313,7 +327,7 @@ export default function ElternWocheHome(p: Props) {
         </div>
 
         <div className="relative min-w-0">
-          <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
+          <div className="home-glass-panel glass-spalte flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
             <div className="max-lg:hidden">
               <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} glas />
             </div>
