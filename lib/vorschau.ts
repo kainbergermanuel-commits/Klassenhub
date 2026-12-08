@@ -1,0 +1,21 @@
+/**
+ * Testgelände: Klassen, in denen neue Ansichten zuerst laufen.
+ *
+ * Bewusst eine Liste im Code statt einer Datenbank-Spalte: kein
+ * Migrationsschritt, im Git nachvollziehbar, wann welche Klasse etwas Neues
+ * bekommen hat, und für echte Klassen ändert sich nichts, solange ihre ID
+ * hier nicht steht.
+ *
+ * 1t ist die Testklasse (siehe Memo „Klassen in der Live-DB“). Die echten
+ * Klassen (1b, 4a, 2a, 2b) kommen erst dazu, wenn eine Ansicht dort
+ * freigegeben wird. Für die 1b gilt dann: Datum der Umstellung festhalten,
+ * weil dort Erhebung 1 der Masterarbeit läuft.
+ */
+const TESTKLASSEN = new Set<string>([
+  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t
+])
+
+/** „Meine Woche“ statt der bisherigen Kinder-Startseite (ohne Abenteuer). */
+export function zeigtMeineWoche(classId: string | null | undefined): boolean {
+  return !!classId && TESTKLASSEN.has(classId)
+}
