@@ -33,15 +33,18 @@ const PFADE = [
   'M50 70C53 77 55 81 55 87C55 95 53 99 50 99C47 99 45 95 45 87C45 81 47 77 50 70Z',
 ]
 
-export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, auflodern = false }: {
+export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, auflodern = false, symbol = false }: {
   stufe: number
   glimmt?: boolean
   size: number
   funken?: boolean
   auflodern?: boolean
+  /** Als Symbol: immer volle Größe, eng beschnitten (die Größe der Stufe
+   *  zeigt das Popup; im Kopf muss die Flamme lesbar bleiben). */
+  symbol?: boolean
 }) {
   const farben = glimmt ? GEDAEMPFT : FARBEN[stufe]
-  const sc = glimmt ? Math.max(0.35, GROESSE[stufe] * 0.62) : GROESSE[stufe]
+  const sc = symbol ? (glimmt ? 0.8 : 1) : glimmt ? Math.max(0.35, GROESSE[stufe] * 0.62) : GROESSE[stufe]
   const aus = stufe === 0
   // Feste Funkenpositionen (kein Math.random im Render: Hydration).
   const funkenListe = useMemo(() => Array.from({ length: funken && !glimmt ? FUNKEN[stufe] : 0 }, (_, i) => ({
@@ -53,7 +56,7 @@ export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, aufl
   })), [funken, glimmt, stufe, sc])
 
   return (
-    <svg viewBox="0 -20 100 125" width={size} height={size} aria-hidden="true" className={`flamme ${glimmt ? 'flamme-glimmt' : ''} ${aus ? 'flamme-aus' : ''} ${auflodern ? 'flamme-auflodern' : ''}`}>
+    <svg viewBox={symbol ? '14 2 72 100' : '0 -20 100 125'} width={symbol ? size * 0.72 : size} height={size} aria-hidden="true" className={`flamme ${glimmt ? 'flamme-glimmt' : ''} ${aus ? 'flamme-aus' : ''} ${auflodern ? 'flamme-auflodern' : ''}`}>
       <g transform={`translate(${50 - 50 * sc} ${100 - 100 * sc}) scale(${sc})`}>
         {PFADE.map((d, i) => (
           <path key={i} d={d} fill={farben[i]} className={`flamme-schicht flamme-schicht-${i}`} />
@@ -115,10 +118,26 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
       <button
         onClick={() => setOffen(true)}
         aria-label={`Deine Flamme: ${chipText(flamme)}`}
-        className={`tap inline-flex items-center gap-1 rounded-full pl-1 pr-3 h-9 flex-shrink-0 ring-1 ring-inset ${aus ? 'bg-white/70 ring-[#7C8A89]/25' : 'bg-[#FFF4E2]/90 ring-[#EF9F27]/35'}`}
+        className="tap flex items-center gap-2 flex-shrink-0 -my-1"
       >
-        <FlammenGrafik stufe={aus ? 0 : flamme.stufe} glimmt={glimmt} size={30} funken={false} auflodern={auflodern} />
-        <span className={`text-[13px] font-extrabold tracking-tight ${aus ? 'text-kh-muted' : glimmt ? 'text-[#9A6716]' : 'text-[#B4501E]'}`}>{chipText(flamme)}</span>
+        <span
+          className="w-11 h-11 rounded-2xl flex items-center justify-center backdrop-blur-md shadow-[0_6px_16px_rgba(20,40,45,.14)] ring-1 ring-inset"
+          style={aus
+            ? { background: 'rgba(255,255,255,.6)', ['--tw-ring-color' as string]: 'rgba(124,138,137,.25)' }
+            : flamme.stufe === 5
+              ? { background: 'linear-gradient(160deg, rgba(230,241,251,.92) 0%, rgba(255,244,226,.9) 100%)', ['--tw-ring-color' as string]: 'rgba(133,183,235,.55)' }
+              : { background: 'linear-gradient(160deg, rgba(255,248,236,.92) 0%, rgba(255,228,196,.88) 100%)', ['--tw-ring-color' as string]: 'rgba(239,159,39,.45)' }}
+        >
+          <FlammenGrafik stufe={aus ? 0 : flamme.stufe} glimmt={glimmt} size={32} funken={false} auflodern={auflodern} symbol />
+        </span>
+        {aus ? (
+          <span className="text-[12.5px] font-extrabold text-kh-muted leading-tight text-left">{chipText(flamme)}</span>
+        ) : (
+          <span className="flex flex-col items-start leading-none">
+            <span className={`text-[20px] font-extrabold tracking-tight ${glimmt ? 'text-[#9A6716]' : 'text-[#B4501E]'}`}>{flamme.wochen}</span>
+            <span className="text-[11px] font-bold text-kh-muted mt-0.5">{glimmt ? 'glimmt' : flamme.wochen === 1 ? 'Woche' : 'Wochen'}</span>
+          </span>
+        )}
       </button>
 
       {mounted && offen && createPortal(
