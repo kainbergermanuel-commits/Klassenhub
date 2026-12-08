@@ -50,6 +50,17 @@ const STUFE_FARBE: Record<Stufe, string> = {
   woche: '#7C8A89',
 }
 
+const UEBEN_FARBE = '#8A5BB8'
+const UEBEN_TEXT = '#6B3F98'
+
+/** Schrift auf der getönten Marke: eine Spur dunkler als die Stufenfarbe,
+ *  sonst reicht der Kontrast beim Bernstein nicht. */
+const STUFE_TEXT: Record<Stufe, string> = {
+  heute: '#9A6716',
+  bald: '#0B6E68',
+  woche: '#5C6A69',
+}
+
 function tagKurz(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })
 }
@@ -169,6 +180,46 @@ function UebenZeile({ a, onToggle }: { a: Extract<Aufgabe, { art: 'ueben' }>; on
   )
 }
 
+function Gruppe({ g, offenAnfang, children }: {
+  g: { label: string; farbe: string; text: string; items: Aufgabe[]; klappbar?: boolean }
+  offenAnfang: boolean
+  children: React.ReactNode
+}) {
+  const [offen, setOffen] = useState(offenAnfang)
+  const zahl = g.items.filter(istOffen).length
+  const Marke = (
+    <span
+      className="inline-flex flex-shrink-0 items-center gap-2 rounded-full pl-3 pr-1 py-1"
+      style={{ background: `${g.farbe}1f`, boxShadow: `inset 0 0 0 1px ${g.farbe}33` }}
+    >
+      <span className="text-[12.5px] font-extrabold tracking-tight" style={{ color: g.text }}>{g.label}</span>
+      {zahl > 0
+        ? <span className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white" style={{ background: g.farbe }} aria-label={`${zahl} offen`}>{zahl}</span>
+        : <span className="w-5 h-5 rounded-full flex items-center justify-center bg-kh-green" aria-label="alles erledigt"><span className="msym text-[14px] text-white" style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span></span>}
+    </span>
+  )
+  return (
+    <div>
+      {g.klappbar ? (
+        <button onClick={() => setOffen(o => !o)} aria-expanded={offen} className="w-full flex items-center mb-2 text-left">
+          {Marke}
+          <span aria-hidden className="flex-1 h-px origin-left scale-y-50" style={{ background: `linear-gradient(90deg, ${g.farbe}4d, ${g.farbe}0d)` }} />
+          <span className="ml-2 flex items-center gap-0.5 text-[12px] font-bold text-kh-muted">
+            {offen ? 'zuklappen' : `${g.items.length} anzeigen`}
+            <span className={`msym text-[18px] transition-transform ${offen ? 'rotate-180' : ''}`}>expand_more</span>
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center mb-2">
+          {Marke}
+          <span aria-hidden className="flex-1 h-px origin-left scale-y-50" style={{ background: `linear-gradient(90deg, ${g.farbe}4d, ${g.farbe}0d)` }} />
+        </div>
+      )}
+      {offen && <div className="flex flex-col gap-2">{children}</div>}
+    </div>
+  )
+}
+
 // ─── 1. Valas Karte ─────────────────────────────────────────────────────────
 
 function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
@@ -181,7 +232,16 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   const { stufen } = plan
   const satz = valaSatz(plan, heute)
   const titel = stufenTitel(heute)
-  const reihen: Stufe[] = ['heute', 'bald', 'woche']
+  // Gruppen in Valas Karte. Üben steht als eigene Gruppe unter „heute“:
+  // gleiche Dringlichkeit, aber keine Pflicht, und so stimmt die Zahl in der
+  // Marke mit Valas Satz überein. „Diese Woche“ ist zugeklappt, weil die
+  // Wochen-Karte darunter dasselbe zeigt.
+  const gruppen: { key: string; label: string; farbe: string; text: string; items: Aufgabe[]; klappbar?: boolean }[] = [
+    { key: 'heute', label: titel.heute, farbe: STUFE_FARBE.heute, text: STUFE_TEXT.heute, items: stufen.heute.filter(a => a.art !== 'ueben') },
+    { key: 'ueben', label: titel.heute === 'Heute dran' ? 'Heute üben' : 'Üben', farbe: UEBEN_FARBE, text: UEBEN_TEXT, items: stufen.heute.filter(a => a.art === 'ueben') },
+    { key: 'bald', label: titel.bald, farbe: STUFE_FARBE.bald, text: STUFE_TEXT.bald, items: stufen.bald },
+    { key: 'woche', label: titel.woche, farbe: STUFE_FARBE.woche, text: STUFE_TEXT.woche, items: stufen.woche, klappbar: true },
+  ]
 
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
@@ -197,25 +257,16 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
       </div>
 
       <div className="flex flex-col gap-4">
-        {reihen.map(s => stufen[s].length > 0 && (
-          <div key={s}>
-            <div className="inline-flex items-center gap-2 mb-2 rounded-full bg-white/85 pl-2 pr-2.5 py-0.5 shadow-[0_1px_3px_rgba(20,40,45,.08)]">
-              <span className="w-2 h-2 rounded-full" style={{ background: STUFE_FARBE[s] }} />
-              <h3 className="text-[12.5px] font-extrabold" style={{ color: STUFE_FARBE[s] }}>{titel[s]}</h3>
-              <span className="text-[11px] font-bold text-kh-muted">
-                {stufen[s].filter(istOffen).length} offen
-              </span>
-            </div>
-            <div className="flex flex-col gap-2">
-              {stufen[s].map(a => {
-                switch (a.art) {
-                  case 'hue': return <HueZeile key={a.key} a={a} isPreview={isPreview} />
-                  case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} onSeen={onSeen} />
-                  case 'ueben': return <UebenZeile key={a.key} a={a} onToggle={onUeben} />
-                }
-              })}
-            </div>
-          </div>
+        {gruppen.map(g => g.items.length > 0 && (
+          <Gruppe key={g.key} g={g} offenAnfang={!g.klappbar}>
+            {g.items.map(a => {
+              switch (a.art) {
+                case 'hue': return <HueZeile key={a.key} a={a} isPreview={isPreview} />
+                case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} onSeen={onSeen} />
+                case 'ueben': return <UebenZeile key={a.key} a={a} onToggle={onUeben} />
+              }
+            })}
+          </Gruppe>
         ))}
       </div>
 
@@ -322,6 +373,7 @@ function HueChip({ h }: { h: WocheHue }) {
     <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-white" style={{ color: h.done ? '#7C8A89' : '#15363F' }}>
       <span className="w-5 h-5 rounded-[6px] flex items-center justify-center text-[9.5px] font-extrabold text-white flex-shrink-0" style={{ background: h.subject_color }}>{h.subject_short}</span>
       <span className="truncate" style={{ textDecoration: h.done ? 'line-through' : 'none' }}>{h.title}</span>
+      <span className="text-[11px] font-semibold text-kh-muted flex-shrink-0">für {tagKurz(h.due).split(',')[0]}</span>
       {h.done && <span className="msym text-[15px] text-kh-green flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
     </div>
   )
@@ -368,9 +420,6 @@ function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }:
           )
         })}
       </div>
-      {tage.some(t => t.hue.length > 0) && (
-        <p className="mt-2 text-[11.5px] text-kh-muted font-medium">HÜ: erledigen bis zum Abend davor.</p>
-      )}
     </section>
   )
 }

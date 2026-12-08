@@ -97,6 +97,9 @@ export type Aufgabe =
 export interface Wochentag {
   datum: string
   istHeute: boolean
+  /** HÜ, die an DIESEM Tag zu machen sind (Abend vor der Fälligkeit),
+   *  nicht die, die an diesem Tag fällig sind. Sonst stünde „heute frei“
+   *  im Wochenblick, während Vala „2 Sachen sind heute dran“ sagt. */
   hue: WocheHue[]
   erinnerungen: WocheErinnerung[]
   termine: WocheTermin[]
@@ -133,6 +136,23 @@ function plusTage(iso: string, n: number): string {
   const d = toDate(iso)
   d.setDate(d.getDate() + n)
   return toISO(d)
+}
+
+/** Letzter Schultag VOR diesem Datum. */
+export function vorherigerSchultag(iso: string): string {
+  let d = plusTage(iso, -1)
+  while (!istSchultag(d)) d = plusTage(d, -1)
+  return d
+}
+
+/**
+ * An welchem Tag des Fensters eine HÜ zu machen ist: am Schultag vor der
+ * Fälligkeit. Liegt der vor dem Fenster (Wochenende: HÜ für Montag, Vortag
+ * war Freitag), landet sie am ersten Tag des Fensters.
+ */
+export function machTag(due: string, fenster: string[]): string {
+  const vortag = vorherigerSchultag(due)
+  return vortag < fenster[0] ? fenster[0] : vortag
 }
 
 /** Nächster Schultag NACH diesem Datum. */
@@ -260,7 +280,7 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
   const tage: Wochentag[] = fenster.map(datum => ({
     datum,
     istHeute: datum === e.heute,
-    hue: e.hue.filter(h => h.due === datum),
+    hue: e.hue.filter(h => h.due > e.heute && machTag(h.due, fenster) === datum),
     erinnerungen: e.erinnerungen.filter(r => r.date === datum),
     // Mehrtägige Termine stehen an jedem Tag, den sie berühren.
     termine: e.termine.filter(t => t.start_date <= datum && t.end_date >= datum),

@@ -53,7 +53,7 @@ export default function ClassGoalWatermark() {
          nach unten in Weiß aus, die Agenda-Karte schiebt sich darüber.
          Weißer Schleier darüber hält die dunkle Begrüßungsschrift lesbar.
          Bewusste, zeitlich begrenzte Ausnahme von „Startseite ohne Deko-Banner“. */
-      <div className="md:hidden absolute top-0 inset-x-0 h-[320px] pointer-events-none select-none z-0 overflow-hidden">
+      <div className="md:hidden absolute top-0 inset-x-0 h-[560px] pointer-events-none select-none z-0 overflow-hidden">
         <img
           src="/images/season-christmas-evening-1.webp"
           alt=""
@@ -62,8 +62,8 @@ export default function ClassGoalWatermark() {
           style={{
             objectPosition: '30% 18%',
             opacity: 1,
-            maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+            maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
           }}
         />
         <div
