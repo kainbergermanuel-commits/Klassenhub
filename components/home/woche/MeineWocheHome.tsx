@@ -156,7 +156,7 @@ function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'eri
         <span className={`msym ${seen ? 'text-[16px]' : 'text-[20px]'} text-kh-amber`} style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span>
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-[14px] text-kh-dark truncate" style={{ color: seen ? '#7C8A89' : undefined }}>{a.erinnerung.title}</div>
+        <div className={`font-semibold text-[14px] text-kh-dark leading-snug ${seen ? 'truncate' : 'line-clamp-2'}`} style={{ color: seen ? '#7C8A89' : undefined }}>{a.erinnerung.title}</div>
         {!seen && (
           <div className="text-[13px] font-semibold text-kh-muted mt-0.5 truncate">
             {aufgabeHinweis(a, heute)}
