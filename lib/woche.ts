@@ -331,10 +331,16 @@ export function stufenTitel(heute: string): Record<Stufe, string> {
 }
 
 /** Was eine Aufgabe in der Liste konkret von dir will. */
-export function aufgabeHinweis(a: Aufgabe): string {
+export function aufgabeHinweis(a: Aufgabe, heute?: string): string {
   switch (a.art) {
     case 'hue': return a.hue.subject
-    case 'erinnerung': return a.abstand === 1 ? 'Heute einpacken oder vorbereiten' : 'Denk dran'
+    case 'erinnerung': {
+      // Kurz, ohne Datum: die Gruppe sagt schon, wann. „morgen“ nur, wenn
+      // morgen wirklich der Tag ist (am Freitag heißt es „für Montag“).
+      const morgen = heute ? plusTage(heute, 1) === a.erinnerung.date : false
+      const tag = morgen ? 'morgen' : wochentagName(a.erinnerung.date)
+      return a.abstand === 1 ? `Für ${tag} einpacken` : `Für ${tag}`
+    }
     case 'ueben': return a.abstand === 1 ? 'Heute noch einmal wiederholen' : `Kurz üben · noch ${a.abstand} Schultage`
   }
 }
@@ -363,7 +369,7 @@ function valaGrundsatz(plan: Wochenplan, heute: string): { titel: string; text: 
     return {
       titel: n === 1 ? `Eine Sache ist ${wann} dran.` : `${n} Sachen sind ${wann} dran.`,
       text: bald > 0
-        ? 'Fang oben an. Was darunter steht, hat noch einen Tag Zeit.'
+        ? `Fang mit „${titel.heute}“ an. Der Rest hat noch Zeit.`
         : 'Wenn die erledigt sind, hast du frei.',
     }
   }

@@ -143,7 +143,7 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
   )
 }
 
-function ErinnerungZeile({ a, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung' }>; onSeen: (id: string) => void }) {
+function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung' }>; heute: string; onSeen: (id: string) => void }) {
   const seen = a.erinnerung.seen
   return (
     <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
@@ -153,10 +153,23 @@ function ErinnerungZeile({ a, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-[14px] text-kh-dark truncate" style={{ color: seen ? '#7C8A89' : undefined }}>{a.erinnerung.title}</div>
         <div className="text-xs font-semibold text-kh-muted mt-0.5 truncate">
-          {aufgabeHinweis(a)} · {tagKurz(a.erinnerung.date)}
+          {aufgabeHinweis(a, heute)}
         </div>
       </div>
-      <Haken done={seen} onClick={() => !seen && onSeen(a.erinnerung.id)} label={seen ? 'Gesehen' : 'Als gesehen markieren'} />
+      {/* Erinnerungen werden nicht erledigt, sondern zur Kenntnis genommen:
+          deshalb kein runder To-do-Kreis, sondern eine „Gesehen“-Kapsel
+          (dieselbe Sprache wie im Agenda-Panel). Einmal gesehen bleibt es. */}
+      <button
+        onClick={() => !seen && onSeen(a.erinnerung.id)}
+        disabled={seen}
+        aria-label={seen ? 'Gesehen' : 'Als gesehen markieren'}
+        className={`flex-shrink-0 flex items-center gap-1 rounded-full px-2.5 h-8 text-[12px] font-bold transition-colors tap-sm ${
+          seen ? 'bg-kh-teal/10 text-kh-teal cursor-default' : 'bg-white text-kh-muted ring-1 ring-kh-border hover:text-kh-teal'
+        }`}
+      >
+        <span className="msym text-[16px]" style={{ fontVariationSettings: seen ? "'FILL' 1" : "'FILL' 0" }}>{seen ? 'check_circle' : 'visibility'}</span>
+        {seen ? 'Gesehen' : 'Gesehen?'}
+      </button>
     </div>
   )
 }
@@ -259,10 +272,12 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
       <div className="flex flex-col gap-4">
         {gruppen.map(g => g.items.length > 0 && (
           <Gruppe key={g.key} g={g} offenAnfang={!g.klappbar}>
-            {g.items.map(a => {
+            {/* Offenes zuerst, Erledigtes/Gesehenes rutscht ans Ende der Gruppe
+                (stabil: sonst bleibt die Reihenfolge aus lib/woche.ts). */}
+            {[...g.items].sort((x, y) => Number(!istOffen(x)) - Number(!istOffen(y))).map(a => {
               switch (a.art) {
                 case 'hue': return <HueZeile key={a.key} a={a} isPreview={isPreview} />
-                case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} onSeen={onSeen} />
+                case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} heute={heute} onSeen={onSeen} />
                 case 'ueben': return <UebenZeile key={a.key} a={a} onToggle={onUeben} />
               }
             })}
