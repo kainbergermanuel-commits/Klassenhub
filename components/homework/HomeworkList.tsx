@@ -1,5 +1,6 @@
 'use client'
 
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import HomeworkCard from './HomeworkCard'
@@ -212,10 +213,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
           {/* Pending — nur für Lehrer */}
           {role === 'teacher' && pending.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-kh-amber uppercase tracking-[.6px] mb-3 flex items-center gap-1.5">
-                <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 0" }}>pending</span>
-                Ausstehend · Bestätigung erforderlich ({pending.length})
-              </div>
+              <AbschnittsBadge titel="Bestätigung erforderlich" farbe={ABSCHNITT_FARBE.achtung} icon="pending" zahl={pending.length} />
               <div className="flex flex-col gap-3">
                 {pending.map(hw => (
                   <PendingHomeworkCard key={hw.id} hw={hw} onConfirm={confirmHomework} onReject={rejectHomework} />
@@ -226,10 +224,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
           {/* Eigene Einreichung, wartet auf die Lehrperson */}
           {ownPending.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-kh-amber uppercase tracking-[.6px] mb-3 flex items-center gap-1.5">
-                <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 0" }}>hourglass_top</span>
-                Von dir eingetragen · wartet auf Freigabe ({ownPending.length})
-              </div>
+              <AbschnittsBadge titel="Wartet auf Freigabe" farbe={ABSCHNITT_FARBE.achtung} icon="hourglass_top" zahl={ownPending.length} />
               <div className="flex flex-col gap-3">
                 {ownPending.map(hw => (
                   <OwnPendingCard key={hw.id} hw={hw} />
@@ -245,9 +240,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
            *  erledigte HÜ darunter steht. */}
           {open.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px] mb-3">
-                Anstehend · {open.length}
-              </div>
+              <AbschnittsBadge titel="Anstehend" zahl={open.length} />
               <div className="flex flex-col gap-3">
                 {open.map(hw => (
                   <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} />
@@ -259,9 +252,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
           {/* Past grouped by month */}
           {pastGroups.map(group => (
             <div key={group.label}>
-              <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px] mb-3">
-                {group.label}
-              </div>
+              <AbschnittsBadge titel={group.label} farbe={ABSCHNITT_FARBE.vergangen} />
               <div className="flex flex-col gap-3">
                 {group.items.map(hw => (
                   <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} />

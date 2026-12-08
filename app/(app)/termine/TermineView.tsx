@@ -1,5 +1,6 @@
 'use client'
 
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { monthLabel, addDaysISO, getMondayOfWeek } from '@/lib/date'
@@ -495,9 +496,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
             braucht kein Aufklappen. */}
         {nextSchularbeiten.length > 0 && (
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-kh-muted mb-2">
-              Nächste Schularbeiten
-            </p>
+            <AbschnittsBadge titel="Nächste Schularbeiten" farbe={ABSCHNITT_FARBE.info} className="mb-2" />
             <div className="flex gap-2.5 flex-wrap">
               {nextSchularbeiten.map(e => {
                 const m = eventAccent(e, subjects)
@@ -608,7 +607,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
         ) : (
           <>
             <div>
-              <h2 className="text-[12px] font-bold text-kh-muted uppercase tracking-wide mb-2.5">Bevorstehend</h2>
+              <AbschnittsBadge titel="Bevorstehend" zahl={upcoming.length} className="mb-2.5" />
               {upcoming.length === 0 ? (
                 <div className="kh-card-flat p-8 text-center">
                   <span className="msym text-4xl block mb-2 text-kh-teal-light">calendar_month</span>
@@ -655,7 +654,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
                   <div className="flex flex-col gap-4">
                     {pastGroups.map(g => (
                       <div key={g.label}>
-                        <div className="text-[11px] font-bold text-kh-muted uppercase tracking-wide mb-2 opacity-70">{g.label}</div>
+                        <AbschnittsBadge titel={g.label} farbe={ABSCHNITT_FARBE.vergangen} className="mb-2" />
                         <div className="flex flex-col gap-2.5 opacity-70">
                           {g.items.map(e => <EventRow key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)}
                         </div>

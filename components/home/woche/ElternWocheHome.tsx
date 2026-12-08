@@ -22,6 +22,7 @@ import { greeting } from '@/lib/date'
 import { eventCategoryMeta } from '@/lib/eventCategories'
 import { confirmHomeworkCompletion, confirmAllHomeworkCompletions } from '@/app/actions/confirmHomeworkCompletion'
 import AnimateIn from '@/components/ui/AnimateIn'
+import { AbschnittsBadge, Hinweis } from '@/components/ui/Abschnitt'
 import Avatar from '@/components/ui/Avatar'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import PushPromptCard from '@/components/home/PushPromptCard'
@@ -138,19 +139,9 @@ function GesehenListe({ items: offen, childFirst, nudged, isPreview, onGesehen }
 // ─── 1. Für Sie ─────────────────────────────────────────────────────────────
 
 function Abschnitt({ titel, farbe, zahl, children }: { titel: string; farbe: string; zahl?: number; children: React.ReactNode }) {
-  // Gleiche Abschnitts-Badge wie auf der Kinderseite: getönte Pille, feine
-  // Linie ab dem Badge-Ende.
   return (
     <div>
-      <div className="flex items-center mb-2">
-        <span className="inline-flex flex-shrink-0 items-center gap-2 rounded-full pl-3 pr-1 py-1" style={{ background: `${farbe}14`, boxShadow: `inset 0 0 0 1px ${farbe}26` }}>
-          <span className="text-[12.5px] font-extrabold tracking-tight" style={{ color: farbe }}>{titel}</span>
-          {zahl !== undefined
-            ? <span className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white" style={{ background: farbe }}>{zahl}</span>
-            : <span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: `${farbe}24` }}><span className="msym text-[13px]" style={{ color: farbe, fontVariationSettings: "'FILL' 1" }}>info</span></span>}
-        </span>
-        <span aria-hidden className="flex-1 h-px origin-left scale-y-50" style={{ background: `linear-gradient(90deg, ${farbe}4d, ${farbe}0d)` }} />
-      </div>
+      <AbschnittsBadge titel={titel} farbe={farbe} zahl={zahl} icon={zahl === undefined ? 'info' : undefined} className="mb-2" />
       <div className="flex flex-col gap-2">{children}</div>
     </div>
   )
@@ -255,15 +246,14 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
                 )
               })}
               {gutZuWissen.versaeumt.length > 0 && (
-                <div className="flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 py-2.5 ring-1 ring-inset ring-[#7C8A89]/20">
-                  <span className="msym text-[18px] text-kh-muted flex-shrink-0 mt-px">history</span>
-                  <p className="text-[13px] font-medium text-kh-dark/80 leading-snug">
+                <Hinweis icon="history">
+                  <p>
                     {gutZuWissen.versaeumt.length === 1
                       ? <>Eine Hausübung ist offen geblieben („{gutZuWissen.versaeumt[0].title}“).</>
                       : <>{gutZuWissen.versaeumt.length} Hausübungen sind offen geblieben.</>}
                     {' '}Bei Fragen hilft das <Link href="/mitteilungsheft" className="font-semibold text-kh-teal hover:underline active:opacity-60">Mitteilungsheft</Link>.
                   </p>
-                </div>
+                </Hinweis>
               )}
             </Abschnitt>
           )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -104,10 +105,7 @@ export default function ReminderList({ reminders, role, specialRole, userId, cla
           {/* Pending — nur für Lehrer sichtbar */}
           {role === 'teacher' && pending.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-kh-amber uppercase tracking-[.6px] mb-3 flex items-center gap-1.5">
-                <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 0" }}>pending</span>
-                Ausstehend · Bestätigung erforderlich ({pending.length})
-              </div>
+              <AbschnittsBadge titel="Bestätigung erforderlich" farbe={ABSCHNITT_FARBE.achtung} icon="pending" zahl={pending.length} />
               <div className="flex flex-col gap-3">
                 {pending.map(r => (
                   <ReminderCard
@@ -128,7 +126,7 @@ export default function ReminderList({ reminders, role, specialRole, userId, cla
           )}
           {upcoming.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px] mb-3">Bevorstehend</div>
+              <AbschnittsBadge titel="Bevorstehend" zahl={upcoming.length} />
               <div className="flex flex-col gap-3">
                 {upcoming.map(r => (
                   <ReminderCard
@@ -149,7 +147,7 @@ export default function ReminderList({ reminders, role, specialRole, userId, cla
           )}
           {past.length > 0 && (
             <div>
-              <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px] mb-3">Vergangen</div>
+              <AbschnittsBadge titel="Vergangen" farbe={ABSCHNITT_FARBE.vergangen} />
               <div className="flex flex-col gap-3 opacity-50">
                 {past.slice(0, 5).map(r => (
                   <ReminderCard

@@ -1,5 +1,6 @@
 'use client'
 
+import { Hinweis } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -152,10 +153,9 @@ export default function DutyWeek({
         </p>
       )}
 
-      <div className="flex items-start gap-2.5 mb-5 px-3.5 py-3 rounded-xl karte-glas bg-white/50 ring-1 ring-inset ring-[#7C8A89]/15 text-[12.5px] text-kh-muted leading-relaxed">
-        <span className="msym text-[18px] text-kh-teal flex-shrink-0 mt-px" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
-        <span>Die Dienste werden in der Regel nach dem Zufallsprinzip vergeben. Gerne darf sich ein nicht-zugeteiltes Kind anbieten, um mit jemandem den Dienst zu tauschen. Mithelfen ist in jedem Fall erlaubt und gerne gesehen.</span>
-      </div>
+      <Hinweis className="mb-5">
+        Die Dienste werden in der Regel nach dem Zufallsprinzip vergeben. Gerne darf sich ein nicht-zugeteiltes Kind anbieten, um mit jemandem den Dienst zu tauschen. Mithelfen ist in jedem Fall erlaubt und gerne gesehen.
+      </Hinweis>
 
       {duties.length === 0 ? (
         <div className="text-center py-16 text-kh-muted">

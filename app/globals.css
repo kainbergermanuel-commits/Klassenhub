@@ -348,6 +348,15 @@ html.winter .kh-card-flat {
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
   backdrop-filter: blur(14px) saturate(1.15);
 }
+/* Handy: oben liegen Unterseiten-Karten auf dem Winterbild; mit 50 % war
+   Text über Kirche und Christbaum unruhig. Wie Valas Karte dichter. */
+@media (max-width: 1023px) {
+  html.winter .kh-card, html.winter .kh-card-flat {
+    background: rgba(255, 255, 255, .62) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(1.1);
+    backdrop-filter: blur(24px) saturate(1.1);
+  }
+}
 html.winter .karte-glas {
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
   backdrop-filter: blur(14px) saturate(1.15);
