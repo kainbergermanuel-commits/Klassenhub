@@ -253,7 +253,10 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
   for (const h of e.hue) {
     if (h.due <= e.heute) continue
     const abstand = schultageBis(e.heute, h.due)
-    const stufe = stufeFuerHue(abstand, imFenster(h.due))
+    // Fenster nach MACHTAG, nicht nach Fälligkeit: eine HÜ für Dienstag in
+    // einer Woche steht im Wochenblick schon am Montag davor und muss dann
+    // auch in Valas Liste stehen (vorher fiel sie zwischen beide Karten).
+    const stufe = stufeFuerHue(abstand, imFenster(machTag(h.due, fenster)))
     if (stufe) stufen[stufe].push({ art: 'hue', key: `hue-${h.id}`, stufe, abstand, hue: h })
   }
 
@@ -286,7 +289,7 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
     termine: e.termine.filter(t => t.start_date <= datum && t.end_date >= datum),
   }))
 
-  const hueImFenster = e.hue.filter(h => h.due > e.heute && imFenster(h.due))
+  const hueImFenster = e.hue.filter(h => h.due > e.heute && imFenster(machTag(h.due, fenster)))
 
   return {
     stufen,

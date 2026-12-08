@@ -105,13 +105,14 @@ function useHueToggle(hue: WocheHue, isPreview: boolean) {
 
 function Haken({ done, celebrate, onClick, label }: { done: boolean; celebrate?: boolean; onClick: () => void; label: string }) {
   return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all tap-sm ${celebrate ? 'animate-hw-check' : ''}`}
-      style={done ? { background: '#2E9C6E' } : { border: '2.5px solid #CBD5D3', background: 'rgba(255,255,255,.6)' }}
-    >
-      {done && <span className={`msym text-white text-[18px] ${celebrate ? 'animate-hw-check-icon' : ''}`} style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span>}
+    // Tippfläche 44 px (Kinderhände), der sichtbare Kreis bleibt 32 px.
+    <button onClick={onClick} aria-label={label} className="-m-1.5 w-11 h-11 flex items-center justify-center flex-shrink-0 tap-sm">
+      <span
+        className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${celebrate ? 'animate-hw-check' : ''}`}
+        style={done ? { background: '#2E9C6E' } : { border: '2.5px solid #CBD5D3', background: 'rgba(255,255,255,.6)' }}
+      >
+        {done && <span className={`msym text-white text-[18px] ${celebrate ? 'animate-hw-check-icon' : ''}`} style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span>}
+      </span>
     </button>
   )
 }
@@ -120,10 +121,11 @@ function Haken({ done, celebrate, onClick, label }: { done: boolean; celebrate?:
 
 function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPreview: boolean }) {
   const { done, celebrate, error, toggle } = useHueToggle(a.hue, isPreview)
+  const kompakt = done && !celebrate && !error
   return (
-    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5 ${celebrate ? 'animate-hw-row' : ''}`}>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${kompakt ? 'py-1' : 'py-2.5'} ${celebrate ? 'animate-hw-row' : ''}`}>
       <div
-        className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-[13px] text-white flex-shrink-0"
+        className={`${kompakt ? 'w-7 h-7 text-[11px] opacity-70' : 'w-9 h-9 text-[13px]'} rounded-[10px] flex items-center justify-center font-extrabold text-white flex-shrink-0`}
         style={{ background: `linear-gradient(135deg, ${a.hue.subject_color}ee 0%, ${a.hue.subject_color}99 100%)` }}
       >
         {a.hue.subject_short}
@@ -134,9 +136,11 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
             {a.hue.title}
           </span>
         </div>
-        <div className="text-xs font-semibold mt-0.5" style={{ color: error ? '#C95040' : '#7C8A89' }}>
-          {error ? 'Nicht gespeichert. Nochmal tippen.' : `${aufgabeHinweis(a)} · fällig ${tagKurz(a.hue.due)}`}
-        </div>
+        {!kompakt && (
+          <div className="text-xs font-semibold mt-0.5" style={{ color: error ? '#C95040' : '#7C8A89' }}>
+            {error ? 'Nicht gespeichert. Nochmal tippen.' : `${aufgabeHinweis(a)} · fällig ${tagKurz(a.hue.due)}`}
+          </div>
+        )}
       </div>
       <Haken done={done} celebrate={celebrate} onClick={toggle} label={done ? 'Als offen markieren' : 'Als erledigt markieren'} />
     </div>
@@ -146,15 +150,19 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
 function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung' }>; heute: string; onSeen: (id: string) => void }) {
   const seen = a.erinnerung.seen
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
-      <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]">
-        <span className="msym text-[20px] text-kh-amber" style={{ fontVariationSettings: "'FILL' 1" }}>backpack</span>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${seen ? 'py-1.5' : 'py-2.5'}`}>
+      {/* push_pin wie im Menü „Erinnerungen“: nicht alles ist zum Einpacken
+          (Unterschrift, Elternbrief), ein Rucksack passte nur manchmal. */}
+      <div className={`${seen ? 'w-7 h-7 opacity-70' : 'w-9 h-9'} rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]`}>
+        <span className={`msym ${seen ? 'text-[16px]' : 'text-[20px]'} text-kh-amber`} style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span>
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-[14px] text-kh-dark truncate" style={{ color: seen ? '#7C8A89' : undefined }}>{a.erinnerung.title}</div>
-        <div className="text-xs font-semibold text-kh-muted mt-0.5 truncate">
-          {aufgabeHinweis(a, heute)}
-        </div>
+        {!seen && (
+          <div className="text-xs font-semibold text-kh-muted mt-0.5 truncate">
+            {aufgabeHinweis(a, heute)}
+          </div>
+        )}
       </div>
       {/* Erinnerungen werden nicht erledigt, sondern zur Kenntnis genommen:
           deshalb kein runder To-do-Kreis, sondern eine „Gesehen“-Kapsel
@@ -163,7 +171,7 @@ function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'eri
         onClick={() => !seen && onSeen(a.erinnerung.id)}
         disabled={seen}
         aria-label={seen ? 'Gesehen' : 'Als gesehen markieren'}
-        className={`flex-shrink-0 flex items-center gap-1 rounded-full px-2.5 h-8 text-[12px] font-bold transition-colors tap-sm ${
+        className={`flex-shrink-0 flex items-center gap-1 rounded-full px-3 h-9 text-[12px] font-bold transition-colors tap-sm ${
           seen ? 'bg-kh-teal/10 text-kh-teal cursor-default' : 'bg-white text-kh-muted ring-1 ring-kh-border hover:text-kh-teal'
         }`}
       >
@@ -178,15 +186,17 @@ function UebenZeile({ a, onToggle }: { a: Extract<Aufgabe, { art: 'ueben' }>; on
   const meta = eventCategoryMeta(a.termin.category)
   const done = a.geuebt
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
-      <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${meta.color}1f` }}>
-        <span className="msym text-[20px]" style={{ color: meta.color, fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 ${done ? 'py-1' : 'py-2.5'}`}>
+      {/* Offenes Buch statt Schularbeit-Symbol: das hier ist Üben, nicht der
+          Termin selbst. Farbe = Übe-Gruppe. */}
+      <div className={`${done ? 'w-7 h-7 opacity-70' : 'w-9 h-9'} rounded-[10px] flex items-center justify-center flex-shrink-0`} style={{ background: `${UEBEN_FARBE}1f` }}>
+        <span className={`msym ${done ? 'text-[16px]' : 'text-[20px]'}`} style={{ color: UEBEN_FARBE, fontVariationSettings: "'FILL' 1" }}>auto_stories</span>
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-[14px] truncate" style={{ color: done ? '#7C8A89' : '#15363F', textDecoration: done ? 'line-through' : 'none' }}>
           Üben: {a.termin.title}
         </div>
-        <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · {meta.label} am {tagKurz(a.termin.start_date)}</div>
+        {!done && <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · {meta.label} am {tagKurz(a.termin.start_date)}</div>}
       </div>
       <Haken done={done} onClick={() => onToggle(a.termin.id)} label={done ? 'Heute doch nicht geübt' : 'Heute geübt'} />
     </div>
@@ -343,7 +353,7 @@ function DienstLeiste({ duty, confirmableUntil, isPreview }: { duty: MyDuty; con
               onClick={() => toggle(wd)}
               disabled={locked}
               aria-label={`${label}: ${isDone ? 'erledigt' : 'nicht bestätigt'}`}
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold transition-all tap-sm ${locked ? 'opacity-35' : ''}`}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-[10.5px] font-extrabold transition-all tap-sm ${locked ? 'opacity-35' : ''}`}
               style={isDone
                 ? { background: '#5965B8', color: '#fff' }
                 : { background: '#fff', color: today ? '#5965B8' : '#7C8A89', boxShadow: today ? 'inset 0 0 0 2px #5965B8' : 'inset 0 0 0 1.5px #D5D9EC' }}
@@ -377,7 +387,7 @@ function TerminChip({ t }: { t: WocheTermin }) {
 function ErinnerungChip({ r }: { r: WocheErinnerung }) {
   return (
     <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-[#F8ECD6] text-[#9A6716]">
-      <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>backpack</span>
+      <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span>
       <span className="truncate">{r.title}</span>
     </div>
   )
@@ -497,7 +507,13 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
     setGesehen(prev => new Set([...prev, id]))
     if (isPreview) return
     const supabase = createClient()
-    await supabase.from('reminder_views').upsert({ reminder_id: id, student_id: userId })
+    const { error } = await supabase.from('reminder_views').upsert({ reminder_id: id, student_id: userId })
+    if (error) {
+      // Zurücknehmen statt still zu lügen: sonst steht „Gesehen“, obwohl die
+      // Lehrperson es nie erfährt.
+      setGesehen(prev => { const n = new Set(prev); n.delete(id); return n })
+      return
+    }
     router.refresh()
   }
 
