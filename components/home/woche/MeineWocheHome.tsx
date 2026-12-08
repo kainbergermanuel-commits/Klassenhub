@@ -7,9 +7,9 @@
  * schauen. Auf dem Handy liegen die Karten untereinander:
  *   1. Vala: was jetzt dran ist (Stufen aus lib/woche.ts, abhakbar)
  *   2. Meine Woche: die nächsten fünf Schultage, Tag für Tag
- *   3. Dienst (nur wenn das Kind einen hat)
- *   4. Später: Termine und Erinnerungen danach, getrennt
- * Am Desktop stehen 1+2 links, 3+4 rechts.
+ *      (mit dem Dienst als schmaler Leiste, nur wenn das Kind einen hat)
+ *   3. Danach: Termine und Erinnerungen, getrennt
+ * Am Desktop stehen 1+2 links, 3 rechts.
  *
  * Kein Abenteuer hier: das lebt auf /streaks.
  */
@@ -23,7 +23,9 @@ import { toggleHomeworkCompletion } from '@/app/actions/toggleHomeworkCompletion
 import { greeting } from '@/lib/date'
 import { eventCategoryMeta } from '@/lib/eventCategories'
 import AnimateIn from '@/components/ui/AnimateIn'
-import DutyModule, { type MyDuty } from '@/components/home/DutyModule'
+import type { MyDuty } from '@/components/home/DutyModule'
+import { toggleDutyCompletion } from '@/app/actions/toggleDutyCompletion'
+import { dutyIcon } from '@/lib/dutyIcon'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import {
   planeWoche, valaSatz, stufenTitel, aufgabeHinweis, istOffen, istPruefung,
@@ -148,43 +150,33 @@ function ErinnerungZeile({ a, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung
   )
 }
 
-function PruefungZeile({ a }: { a: Extract<Aufgabe, { art: 'schularbeit' }> }) {
+function UebenZeile({ a, onToggle }: { a: Extract<Aufgabe, { art: 'ueben' }>; onToggle: (id: string) => void }) {
   const meta = eventCategoryMeta(a.termin.category)
+  const done = a.geuebt
   return (
     <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
       <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${meta.color}1f` }}>
         <span className="msym text-[20px]" style={{ color: meta.color, fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
       </div>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-[14px] text-kh-dark truncate">{a.termin.title}</div>
+        <div className="font-semibold text-[14px] truncate" style={{ color: done ? '#7C8A89' : '#15363F', textDecoration: done ? 'line-through' : 'none' }}>
+          Üben: {a.termin.title}
+        </div>
         <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · {meta.label} am {tagKurz(a.termin.start_date)}</div>
       </div>
+      <Haken done={done} onClick={() => onToggle(a.termin.id)} label={done ? 'Heute doch nicht geübt' : 'Heute geübt'} />
     </div>
-  )
-}
-
-function DienstZeile({ a }: { a: Extract<Aufgabe, { art: 'dienst' }> }) {
-  return (
-    <a href="#dienst" className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
-      <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-[#5965B8] to-[#8791dd]">
-        <span className="msym text-[19px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>cleaning_services</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="font-semibold text-[14px] text-kh-dark truncate">{a.dienst.name}</div>
-        <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · <span className="lg:hidden">unten</span><span className="hidden lg:inline">rechts</span> bestätigen</div>
-      </div>
-      <span className="msym text-[20px] text-kh-muted lg:-rotate-90">arrow_downward</span>
-    </a>
   )
 }
 
 // ─── 1. Valas Karte ─────────────────────────────────────────────────────────
 
-function JetztDranKarte({ heute, plan, isPreview, onSeen }: {
+function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   heute: string
   plan: Wochenplan
   isPreview: boolean
   onSeen: (id: string) => void
+  onUeben: (id: string) => void
 }) {
   const { stufen } = plan
   const satz = valaSatz(plan, heute)
@@ -198,16 +190,16 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen }: {
           <Image src={VALA} alt="Vala" fill sizes="56px" className="object-cover object-top" />
         </div>
         <div className="min-w-0 pt-0.5">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-kh-muted">Vala sagt</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-kh-dark/60">Vala sagt</p>
           <h2 className="font-extrabold text-[17px] text-kh-dark leading-snug">{satz.titel}</h2>
-          <p className="text-[13px] text-kh-muted font-medium mt-0.5">{satz.text}</p>
+          <p className="text-[13px] text-kh-dark/75 font-medium mt-0.5">{satz.text}</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-4">
         {reihen.map(s => stufen[s].length > 0 && (
           <div key={s}>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="inline-flex items-center gap-2 mb-2 rounded-full bg-white/85 pl-2 pr-2.5 py-0.5 shadow-[0_1px_3px_rgba(20,40,45,.08)]">
               <span className="w-2 h-2 rounded-full" style={{ background: STUFE_FARBE[s] }} />
               <h3 className="text-[12.5px] font-extrabold" style={{ color: STUFE_FARBE[s] }}>{titel[s]}</h3>
               <span className="text-[11px] font-bold text-kh-muted">
@@ -219,8 +211,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen }: {
                 switch (a.art) {
                   case 'hue': return <HueZeile key={a.key} a={a} isPreview={isPreview} />
                   case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} onSeen={onSeen} />
-                  case 'schularbeit': return <PruefungZeile key={a.key} a={a} />
-                  case 'dienst': return <DienstZeile key={a.key} a={a} />
+                  case 'ueben': return <UebenZeile key={a.key} a={a} onToggle={onUeben} />
                 }
               })}
             </div>
@@ -232,6 +223,71 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen }: {
         <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline">Alle Hausübungen</Link>
       </div>
     </section>
+  )
+}
+
+// ─── Dienst als schmale Leiste in der Wochen-Karte ───────────────────────────
+// Bewusst unaufdringlich: wichtig, aber nicht dringend. Fünf kleine Punkte
+// Mo–Fr, antippbar bis heute (auch vergessene Tage nachtragen), dieselbe
+// Server-Aktion wie die große Dienst-Karte (toggleDutyCompletion).
+
+const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr']
+
+function DienstLeiste({ duty, confirmableUntil, isPreview }: { duty: MyDuty; confirmableUntil: number; isPreview: boolean }) {
+  const router = useRouter()
+  const [, startTransition] = useTransition()
+  const [done, setDone] = useState(() => new Set(duty.doneWeekdays))
+  const [pending, setPending] = useState(false)
+
+  async function toggle(wd: number) {
+    if (wd > confirmableUntil || pending) return
+    const will = !done.has(wd)
+    const next = new Set(done)
+    if (will) next.add(wd); else next.delete(wd)
+    setDone(next)
+    if (isPreview) return
+    setPending(true)
+    try {
+      await toggleDutyCompletion(duty.id, wd, will)
+      startTransition(() => router.refresh())
+    } catch {
+      setDone(new Set(done))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const partner = duty.partners.map(p => p.full_name.split(' ')[0]).join(', ')
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl bg-[#EEF0FA] px-3 py-2 mb-2">
+      <span className="msym text-[18px] text-[#5965B8] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{dutyIcon(duty.name)}</span>
+      <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-bold text-kh-dark truncate">Dienst: {duty.name}</div>
+        {partner && <div className="text-[11px] font-semibold text-kh-muted truncate">mit {partner}</div>}
+      </div>
+      <div className="flex gap-1 flex-shrink-0" role="group" aria-label="Dienst bestätigen">
+        {WT.map((label, i) => {
+          const wd = i + 1
+          const isDone = done.has(wd)
+          const locked = wd > confirmableUntil
+          const today = wd === confirmableUntil
+          return (
+            <button
+              key={wd}
+              onClick={() => toggle(wd)}
+              disabled={locked}
+              aria-label={`${label}: ${isDone ? 'erledigt' : 'nicht bestätigt'}`}
+              className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold transition-all tap-sm ${locked ? 'opacity-35' : ''}`}
+              style={isDone
+                ? { background: '#5965B8', color: '#fff' }
+                : { background: '#fff', color: today ? '#5965B8' : '#7C8A89', boxShadow: today ? 'inset 0 0 0 2px #5965B8' : 'inset 0 0 0 1.5px #D5D9EC' }}
+            >
+              {isDone ? <span className="msym text-[15px]" style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span> : label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -271,7 +327,7 @@ function HueChip({ h }: { h: WocheHue }) {
   )
 }
 
-function WochenKarte({ tage, fortschritt }: { tage: Wochenplan['tage']; fortschritt: { erledigt: number; gesamt: number } }) {
+function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }: { tage: Wochenplan['tage']; fortschritt: { erledigt: number; gesamt: number }; duties: MyDuty[]; confirmableUntil: number; isPreview: boolean }) {
   return (
     <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       <div className="flex items-center justify-between gap-2 mb-3">
@@ -283,6 +339,8 @@ function WochenKarte({ tage, fortschritt }: { tage: Wochenplan['tage']; fortschr
           <span className="text-[12px] font-bold text-kh-muted">{fortschritt.erledigt} von {fortschritt.gesamt} HÜ erledigt</span>
         )}
       </div>
+
+      {duties.map(d => <DienstLeiste key={d.id} duty={d} confirmableUntil={confirmableUntil} isPreview={isPreview} />)}
 
       <div className="flex flex-col gap-2">
         {tage.map(t => {
@@ -379,11 +437,27 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
     router.refresh()
   }
 
+  // Übe-Haken: in der Testphase nur auf diesem Gerät gespeichert (keine
+  // Migration). Schlüssel pro Kind und Tag, damit jeder Tag frisch beginnt.
+  const uebenKey = `meine-woche:geuebt:${userId}:${heute}`
+  const [geuebt, setGeuebt] = useState<string[]>([])
+  useEffect(() => {
+    try { setGeuebt(JSON.parse(localStorage.getItem(uebenKey) ?? '[]')) } catch { /* leer lassen */ }
+  }, [uebenKey])
+  function toggleUeben(id: string) {
+    setGeuebt(prev => {
+      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+      try { localStorage.setItem(uebenKey, JSON.stringify(next)) } catch { /* privat-Modus */ }
+      return next
+    })
+  }
+
   const plan = useMemo(() => planeWoche({
     ...eingabe,
     heute,
+    geuebt,
     erinnerungen: eingabe.erinnerungen.map(r => ({ ...r, seen: gesehen.has(r.id) })),
-  }), [eingabe, heute, gesehen])
+  }), [eingabe, heute, gesehen, geuebt])
 
   return (
     <>
@@ -402,22 +476,15 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
           <AnimateIn delay={20}>
-            <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} />
+            <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} onUeben={toggleUeben} />
           </AnimateIn>
           <AnimateIn delay={60}>
-            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} />
+            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} />
           </AnimateIn>
         </div>
 
         <div className="relative min-w-0">
           <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
-            {myDuties.length > 0 && (
-              <AnimateIn delay={100}>
-                <div id="dienst" className="scroll-mt-24">
-                  <DutyModule duties={myDuties} confirmableUntil={dutyConfirmableUntil} preview={isPreview} />
-                </div>
-              </AnimateIn>
-            )}
             <AnimateIn delay={130}>
               <SpaeterKarte termine={plan.spaeter.termine} erinnerungen={plan.spaeter.erinnerungen} />
             </AnimateIn>

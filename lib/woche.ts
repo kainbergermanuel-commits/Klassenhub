@@ -14,10 +14,21 @@
  * Abstand = Anzahl Schultage nach heute bis einschließlich zum Datum
  * (morgen Schultag → 1, Freitag→Montag → 1).
  *
- *   Stufe      HÜ             Erinnerung     Schularbeit/Prüfung   Dienst
- *   heute      Abstand ≤ 1    Abstand 1      Abstand 1             heute, nicht bestätigt
- *   bald       Abstand 2      Abstand 2      Abstand 2–3           ·
- *   woche      im Fenster     im Fenster     im Fenster            ·
+ *   Stufe      HÜ             Erinnerung     Üben für Schularbeit/Prüfung
+ *   heute      Abstand ≤ 1    Abstand 1      Abstand 1–5, jeden Tag neu
+ *   bald       Abstand 2      Abstand 2      ·
+ *   woche      im Fenster     im Fenster     ·
+ *
+ * Üben: verteiltes Lernen statt alles am Vorabend. Ab fünf Schultagen vor
+ * einer Schularbeit steht jeden Schultag EIN Übe-Punkt pro Schularbeit unter
+ * „heute“. Er zählt NICHT in Valas „x Sachen sind dran“ (sonst bläht er die
+ * Zahl auf), Vala erwähnt ihn mit einem eigenen ruhigen Satz. Ob heute geübt
+ * wurde, kommt als `geuebt` (Termin-IDs) herein; gespeichert wird das in der
+ * Testphase nur auf dem Gerät (MeineWocheHome, localStorage).
+ *
+ * Der Dienst ist bewusst KEINE Stufen-Aufgabe: er ist wichtig, aber nicht
+ * dringend, und stand oben zu aufdringlich. Er lebt als schmale Leiste in
+ * der Wochen-Karte (MeineWocheHome).
  *
  * „Fenster“ = heute (falls Schultag) und die folgenden Schultage, zusammen
  * fünf. Am Wochenende sind es Montag bis Freitag der kommenden Woche.
@@ -65,19 +76,13 @@ export interface WocheTermin {
   start_time: string | null
 }
 
-export interface WocheDienst {
-  id: string
-  name: string
-  /** Heute schon bestätigt? */
-  doneToday: boolean
-}
-
 export interface WocheEingabe {
   heute: string
   hue: WocheHue[]
   erinnerungen: WocheErinnerung[]
   termine: WocheTermin[]
-  dienste: WocheDienst[]
+  /** Termin-IDs, für die HEUTE schon geübt wurde. */
+  geuebt?: string[]
 }
 
 // ─── Ergebnis ───────────────────────────────────────────────────────────────
@@ -87,8 +92,7 @@ export type Stufe = 'heute' | 'bald' | 'woche'
 export type Aufgabe =
   | { art: 'hue'; key: string; stufe: Stufe; abstand: number; hue: WocheHue }
   | { art: 'erinnerung'; key: string; stufe: Stufe; abstand: number; erinnerung: WocheErinnerung }
-  | { art: 'schularbeit'; key: string; stufe: Stufe; abstand: number; termin: WocheTermin }
-  | { art: 'dienst'; key: string; stufe: 'heute'; abstand: 0; dienst: WocheDienst }
+  | { art: 'ueben'; key: string; stufe: 'heute'; abstand: number; termin: WocheTermin; geuebt: boolean }
 
 export interface Wochentag {
   datum: string
@@ -185,28 +189,27 @@ export function stufeFuerErinnerung(abstand: number, imFenster: boolean): Stufe 
   return imFenster ? 'woche' : null
 }
 
-export function stufeFuerPruefung(abstand: number, imFenster: boolean): Stufe | null {
-  if (abstand === 0) return null
-  if (abstand === 1) return 'heute'
-  if (abstand <= 3) return 'bald'
-  return imFenster ? 'woche' : null
+/** Üben ab fünf Schultagen vorher, bis zum Vortag. */
+export const UEBEN_AB_SCHULTAGEN = 5
+
+export function uebenFaellig(abstand: number): boolean {
+  return abstand >= 1 && abstand <= UEBEN_AB_SCHULTAGEN
 }
 
 /** Noch zu tun? Abgehakte HÜ und gesehene Erinnerungen zählen nicht mehr. */
 export function istOffen(a: Aufgabe): boolean {
   if (a.art === 'hue') return !a.hue.done
   if (a.art === 'erinnerung') return !a.erinnerung.seen
-  return true
+  return !a.geuebt
 }
 
-const ART_REIHENFOLGE: Record<Aufgabe['art'], number> = { dienst: 0, schularbeit: 1, hue: 2, erinnerung: 3 }
+const ART_REIHENFOLGE: Record<Aufgabe['art'], number> = { hue: 0, erinnerung: 1, ueben: 2 }
 
 function datumVon(a: Aufgabe): string {
   switch (a.art) {
     case 'hue': return a.hue.due
     case 'erinnerung': return a.erinnerung.date
-    case 'schularbeit': return a.termin.start_date
-    case 'dienst': return ''
+    case 'ueben': return a.termin.start_date
   }
 }
 
@@ -219,6 +222,7 @@ function sortiere(a: Aufgabe, b: Aufgabe): number {
 
 export function planeWoche(e: WocheEingabe): Wochenplan {
   const fenster = wochenFenster(e.heute)
+  const geuebt = new Set(e.geuebt ?? [])
   const fensterEnde = fenster[fenster.length - 1]
   const imFenster = (iso: string) => iso <= fensterEnde
   const stufen: Record<Stufe, Aufgabe[]> = { heute: [], bald: [], woche: [] }
@@ -243,15 +247,11 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
   for (const t of e.termine) {
     if (!istPruefung(t) || t.start_date <= e.heute) continue
     const abstand = schultageBis(e.heute, t.start_date)
-    const stufe = stufeFuerPruefung(abstand, imFenster(t.start_date))
-    if (stufe) stufen[stufe].push({ art: 'schularbeit', key: `sa-${t.id}`, stufe, abstand, termin: t })
-  }
-
-  if (istSchultag(e.heute)) {
-    for (const d of e.dienste) {
-      if (!d.doneToday) stufen.heute.push({ art: 'dienst', key: `di-${d.id}`, stufe: 'heute', abstand: 0, dienst: d })
+    if (uebenFaellig(abstand)) {
+      stufen.heute.push({ art: 'ueben', key: `ue-${t.id}`, stufe: 'heute', abstand, termin: t, geuebt: geuebt.has(t.id) })
     }
   }
+
 
   stufen.heute.sort(sortiere)
   stufen.bald.sort(sortiere)
@@ -315,8 +315,7 @@ export function aufgabeHinweis(a: Aufgabe): string {
   switch (a.art) {
     case 'hue': return a.hue.subject
     case 'erinnerung': return a.abstand === 1 ? 'Heute einpacken oder vorbereiten' : 'Denk dran'
-    case 'schularbeit': return a.abstand === 1 ? 'Heute noch einmal lernen' : 'Mit dem Lernen anfangen'
-    case 'dienst': return 'Dein Dienst heute'
+    case 'ueben': return a.abstand === 1 ? 'Heute noch einmal wiederholen' : `Kurz üben · noch ${a.abstand} Schultage`
   }
 }
 
@@ -325,10 +324,18 @@ export function aufgabeHinweis(a: Aufgabe): string {
  * Kind soll ihn nach drei Tagen wiedererkennen und wissen, was er bedeutet.
  */
 export function valaSatz(plan: Wochenplan, heute: string): { titel: string; text: string } {
-  const n = plan.stufen.heute.filter(istOffen).length
+  const satz = valaGrundsatz(plan, heute)
+  const uebenOffen = plan.stufen.heute.some(a => a.art === 'ueben' && !a.geuebt)
+  return uebenOffen ? { ...satz, text: `${satz.text} Und: ein paar Minuten für die Schularbeit üben.` } : satz
+}
+
+function valaGrundsatz(plan: Wochenplan, heute: string): { titel: string; text: string } {
+  const zaehlt = (a: Aufgabe) => a.art !== 'ueben' && istOffen(a)
+  const n = plan.stufen.heute.filter(zaehlt).length
+  const uebenOffen = plan.stufen.heute.some(a => a.art === 'ueben' && !a.geuebt)
   const bald = plan.stufen.bald.filter(istOffen).length
   const woche = plan.stufen.woche.filter(istOffen).length
-  const heuteGeschafft = plan.stufen.heute.length > 0
+  const heuteGeschafft = plan.stufen.heute.some(a => a.art !== 'ueben')
   const titel = stufenTitel(heute)
 
   if (n > 0) {

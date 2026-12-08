@@ -559,7 +559,6 @@ export default async function HomePage() {
     if (zeigtMeineWoche(activeClassId)) {
       const fuerMich = (ids: string[] | null) => !ids || ids.length === 0 || ids.includes(user.id)
       const seenSet = new Set(myViewedIds)
-      const heuteWochentag = new Date(`${today}T00:00:00`).getDay()
       return (
         <MeineWocheHome
           fullName={profile.full_name}
@@ -577,7 +576,6 @@ export default async function HomePage() {
               id: e.id, title: e.title, category: e.category, start_date: e.start_date, end_date: e.end_date,
               all_day: e.all_day, start_time: e.start_time,
             })),
-            dienste: myDuties.map(d => ({ id: d.id, name: d.name, doneToday: d.doneWeekdays.includes(heuteWochentag) })),
           }}
           myDuties={myDuties}
           dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
