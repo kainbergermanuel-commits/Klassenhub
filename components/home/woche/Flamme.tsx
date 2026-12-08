@@ -77,11 +77,12 @@ export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, aufl
 
 function Regel({ bild, titel, children }: { bild: React.ReactNode; titel: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2.5">
-      <span className="w-8 h-8 rounded-[10px] bg-white ring-1 ring-inset ring-[#7C8A89]/15 flex items-center justify-center flex-shrink-0">{bild}</span>
-      <p className="text-[13px] font-medium text-kh-dark/80 leading-snug">
-        <span className="font-extrabold text-kh-dark">{titel}. </span>{children}
-      </p>
+    <li className="rounded-xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/15 p-2">
+      <div className="flex items-center gap-1.5">
+        <span className="w-6 h-6 flex items-center justify-center flex-shrink-0">{bild}</span>
+        <span className="text-[12.5px] font-extrabold text-kh-dark">{titel}</span>
+      </div>
+      <p className="mt-0.5 text-[11.5px] font-medium text-kh-dark/75 leading-snug">{children}</p>
     </li>
   )
 }
@@ -173,11 +174,11 @@ export default function FlammenChip({ flamme, userId, kompakt = false }: {
             role="dialog"
             aria-modal="true"
             aria-label="Deine Flamme"
-            className="modal-panel w-full sm:max-w-sm max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl text-center"
+            className="modal-panel w-full sm:max-w-sm max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl text-center"
             onClick={e => e.stopPropagation()}
           >
-            <div className="mx-auto w-[168px] h-[168px] rounded-full flex items-center justify-center" style={{ background: aus ? '#F4F3EF' : flamme.stufe === 5 ? 'radial-gradient(circle, #EAF2FB 0%, #FFF7EA 70%)' : 'radial-gradient(circle, #FFF1DA 0%, #FFF9F0 70%)' }}>
-              <FlammenGrafik stufe={aus ? 0 : flamme.stufe} glimmt={glimmt} size={150} auflodern={auflodern} />
+            <div className="mx-auto w-[124px] h-[124px] sm:w-[168px] sm:h-[168px] rounded-full flex items-center justify-center" style={{ background: aus ? '#F4F3EF' : flamme.stufe === 5 ? 'radial-gradient(circle, #EAF2FB 0%, #FFF7EA 70%)' : 'radial-gradient(circle, #FFF1DA 0%, #FFF9F0 70%)' }}>
+              <FlammenGrafik stufe={aus ? 0 : flamme.stufe} glimmt={glimmt} size={112} auflodern={auflodern} />
             </div>
             <h3 className="mt-3 font-extrabold text-[20px] text-kh-dark tracking-tight">
               {aus ? (flamme.laengste > 0 ? 'Ausgegangen' : 'Noch keine Flamme') : glimmt ? 'Glimmt' : STUFEN[flamme.stufe].name}
@@ -190,7 +191,7 @@ export default function FlammenChip({ flamme, userId, kompakt = false }: {
             <p className="mt-3 text-[14px] font-medium text-kh-dark/85 leading-relaxed">{flammeSatz(flamme)}</p>
 
             {/* Stufenleiter: wo die Flamme steht, was als Nächstes kommt */}
-            <div className="mt-5 flex items-end justify-between gap-1">
+            <div className="mt-4 flex items-end justify-between gap-1">
               {STUFEN.slice(1).map((s, i) => {
                 const n = i + 1
                 const erreicht = !aus && flamme.stufe >= n
@@ -206,26 +207,18 @@ export default function FlammenChip({ flamme, userId, kompakt = false }: {
               })}
             </div>
 
-            <div className="mt-5 text-left rounded-2xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 p-3.5">
-              <h4 className="text-[13px] font-extrabold text-kh-dark mb-2.5">So funktioniert deine Flamme</h4>
-              <ul className="flex flex-col gap-2.5">
-                <Regel bild={<FlammenGrafik stufe={3} size={26} funken={false} />} titel="Wachsen">
-                  Mach in einer Woche <b>alle</b> deine HÜ. Am Montag zählt die Woche, und deine Flamme wird größer.
-                </Regel>
-                <Regel bild={<FlammenGrafik stufe={3} glimmt size={26} funken={false} />} titel="Glimmen">
-                  Bleibt eine HÜ offen, glimmt sie nur noch. Schaffst du in der nächsten Woche alle, wird sie wieder groß.
-                </Regel>
-                <Regel bild={<FlammenGrafik stufe={0} size={26} funken={false} />} titel="Ausgehen">
-                  Erst wenn zwei Wochen hintereinander etwas offen bleibt, geht sie aus. Dein Rekord bleibt, und du kannst neu anfangen.
-                </Regel>
-                <Regel bild={<span className="msym text-[20px] text-[#2E9C6E]" style={{ fontVariationSettings: "'FILL' 1" }}>beach_access</span>} titel="Pause">
-                  Krank, Ferien oder eine Woche ohne HÜ? Dann wartet deine Flamme einfach. Sie verliert nichts.
-                </Regel>
+            <div className="mt-4 text-left">
+              <h4 className="text-[12.5px] font-extrabold text-kh-dark mb-2">So funktioniert deine Flamme</h4>
+              <ul className="grid grid-cols-2 gap-1.5">
+                <Regel bild={<FlammenGrafik stufe={3} size={22} funken={false} />} titel="Wachsen">Alle HÜ der Woche erledigt: am Montag wächst sie.</Regel>
+                <Regel bild={<FlammenGrafik stufe={3} glimmt size={22} funken={false} />} titel="Glimmen">Eine HÜ offen: sie wird klein. Nächste Woche alle, dann wieder groß.</Regel>
+                <Regel bild={<FlammenGrafik stufe={0} size={22} funken={false} />} titel="Ausgehen">Zwei Wochen hintereinander etwas offen. Dein Rekord bleibt.</Regel>
+                <Regel bild={<span className="msym text-[17px] text-[#2E9C6E]" style={{ fontVariationSettings: "'FILL' 1" }}>beach_access</span>} titel="Pause">Krank, Ferien oder keine HÜ: sie wartet einfach.</Regel>
               </ul>
             </div>
             <button
               onClick={() => setOffen(false)}
-              className="tap mt-5 w-full rounded-full gradient-teal px-4 py-2.5 text-[13.5px] font-bold text-white"
+              className="tap mt-4 w-full rounded-full gradient-teal px-4 py-2.5 text-[13.5px] font-bold text-white"
             >
               Alles klar
             </button>
