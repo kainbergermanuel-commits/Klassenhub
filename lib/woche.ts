@@ -336,7 +336,7 @@ export function valaSatz(plan: Wochenplan, heute: string): { titel: string; text
     return {
       titel: n === 1 ? `Eine Sache ist ${wann} dran.` : `${n} Sachen sind ${wann} dran.`,
       text: bald > 0
-        ? 'Mach zuerst die oberen. Was darunter steht, hat noch einen Tag Zeit.'
+        ? 'Fang oben an. Was darunter steht, hat noch einen Tag Zeit.'
         : 'Wenn die erledigt sind, hast du frei.',
     }
   }

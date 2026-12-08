@@ -305,6 +305,14 @@ html.winter .home-glass {
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
   backdrop-filter: blur(14px) saturate(1.15);
 }
+/* Karten mit Lesetext über dem Bild (Valas Karte in „Meine Woche“): am
+   Handy liegt sie halb auf dem Winterbild, bei 50 % war die Schrift dort
+   kaum lesbar. Dichter, das Bild schimmert nur noch durch. */
+@media (max-width: 1023px) {
+  html.winter .home-glass.glass-dicht {
+    background: rgba(255, 255, 255, .86) !important;
+  }
+}
 @media (min-width: 1024px) {
   html.winter .home-glass-panel {
     background-color: rgba(237, 233, 223, .5) !important;

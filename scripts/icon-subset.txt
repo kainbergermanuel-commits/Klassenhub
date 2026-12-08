@@ -103,6 +103,7 @@ image
 info
 insights
 ios_share
+iso
 key
 label
 landscape
@@ -197,7 +198,9 @@ transform
 travel_explore
 trending_up
 tune
+upcoming
 verified
+view_week
 visibility
 visibility_off
 volunteer_activism

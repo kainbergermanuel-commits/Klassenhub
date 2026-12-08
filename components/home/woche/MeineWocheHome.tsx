@@ -108,7 +108,7 @@ function Haken({ done, celebrate, onClick, label }: { done: boolean; celebrate?:
 function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPreview: boolean }) {
   const { done, celebrate, error, toggle } = useHueToggle(a.hue, isPreview)
   return (
-    <div className={`flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2.5 ${celebrate ? 'animate-hw-row' : ''}`}>
+    <div className={`flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5 ${celebrate ? 'animate-hw-row' : ''}`}>
       <div
         className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-[13px] text-white flex-shrink-0"
         style={{ background: `linear-gradient(135deg, ${a.hue.subject_color}ee 0%, ${a.hue.subject_color}99 100%)` }}
@@ -133,7 +133,7 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
 function ErinnerungZeile({ a, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung' }>; onSeen: (id: string) => void }) {
   const seen = a.erinnerung.seen
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
       <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]">
         <span className="msym text-[20px] text-kh-amber" style={{ fontVariationSettings: "'FILL' 1" }}>backpack</span>
       </div>
@@ -151,7 +151,7 @@ function ErinnerungZeile({ a, onSeen }: { a: Extract<Aufgabe, { art: 'erinnerung
 function PruefungZeile({ a }: { a: Extract<Aufgabe, { art: 'schularbeit' }> }) {
   const meta = eventCategoryMeta(a.termin.category)
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
       <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${meta.color}1f` }}>
         <span className="msym text-[20px]" style={{ color: meta.color, fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
       </div>
@@ -165,15 +165,15 @@ function PruefungZeile({ a }: { a: Extract<Aufgabe, { art: 'schularbeit' }> }) {
 
 function DienstZeile({ a }: { a: Extract<Aufgabe, { art: 'dienst' }> }) {
   return (
-    <a href="#dienst" className="flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2.5">
+    <a href="#dienst" className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5">
       <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-[#5965B8] to-[#8791dd]">
         <span className="msym text-[19px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>cleaning_services</span>
       </div>
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-[14px] text-kh-dark truncate">{a.dienst.name}</div>
-        <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · unten bestätigen</div>
+        <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · <span className="lg:hidden">unten</span><span className="hidden lg:inline">rechts</span> bestätigen</div>
       </div>
-      <span className="msym text-[20px] text-kh-muted">arrow_downward</span>
+      <span className="msym text-[20px] text-kh-muted lg:-rotate-90">arrow_downward</span>
     </a>
   )
 }
@@ -192,7 +192,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen }: {
   const reihen: Stufe[] = ['heute', 'bald', 'woche']
 
   return (
-    <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
+    <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       <div className="flex items-start gap-3 mb-4">
         <div className="relative w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 ring-2 ring-white shadow-[0_4px_12px_rgba(20,40,45,.15)] bg-[#E0F0EE]">
           <Image src={VALA} alt="Vala" fill sizes="56px" className="object-cover object-top" />
@@ -263,7 +263,7 @@ function ErinnerungChip({ r }: { r: WocheErinnerung }) {
 
 function HueChip({ h }: { h: WocheHue }) {
   return (
-    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-white/70" style={{ color: h.done ? '#7C8A89' : '#15363F' }}>
+    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold min-w-0 bg-white" style={{ color: h.done ? '#7C8A89' : '#15363F' }}>
       <span className="w-5 h-5 rounded-[6px] flex items-center justify-center text-[9.5px] font-extrabold text-white flex-shrink-0" style={{ background: h.subject_color }}>{h.subject_short}</span>
       <span className="truncate" style={{ textDecoration: h.done ? 'line-through' : 'none' }}>{h.title}</span>
       {h.done && <span className="msym text-[15px] text-kh-green flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
@@ -273,7 +273,7 @@ function HueChip({ h }: { h: WocheHue }) {
 
 function WochenKarte({ tage, fortschritt }: { tage: Wochenplan['tage']; fortschritt: { erledigt: number; gesamt: number } }) {
   return (
-    <section className="home-glass bg-white rounded-2xl p-5 shadow-sm border border-kh-border/50 max-md:border-0">
+    <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark">
           <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>view_week</span>
@@ -284,28 +284,35 @@ function WochenKarte({ tage, fortschritt }: { tage: Wochenplan['tage']; fortschr
         )}
       </div>
 
-      <div className="flex flex-col">
-        {tage.map((t, i) => {
+      <div className="flex flex-col gap-2">
+        {tage.map(t => {
           const leer = t.hue.length + t.termine.length + t.erinnerungen.length === 0
+          const [wt, dm] = tagKurz(t.datum).split(',').map(x => x.trim())
           return (
-            <div key={t.datum} className={`flex gap-3 py-2.5 ${i > 0 ? 'border-t border-kh-border/40' : ''}`}>
-              <div className="w-[58px] flex-shrink-0 pt-1">
-                <div className={`text-[12.5px] font-extrabold ${t.istHeute ? 'text-kh-teal' : 'text-kh-dark'}`}>{tagKurz(t.datum).split(',')[0]}</div>
-                <div className="text-[11px] font-semibold text-kh-muted">{t.istHeute ? 'heute' : tagKurz(t.datum).split(',')[1]?.trim()}</div>
+            <div
+              key={t.datum}
+              className={`flex gap-2 rounded-xl px-3 ${leer ? 'py-1.5 items-center' : 'py-2'} ${t.istHeute ? 'bg-kh-teal/[.07] ring-1 ring-kh-teal/20' : 'bg-[#FAF8F3]'}`}
+            >
+              <div className={`w-[76px] flex-shrink-0 flex items-baseline gap-1.5 ${leer ? '' : 'pt-1'}`}>
+                <span className={`text-[12.5px] font-extrabold ${t.istHeute ? 'text-kh-teal' : 'text-kh-dark'}`}>{wt}</span>
+                <span className="text-[11px] font-semibold text-kh-muted">{t.istHeute ? 'heute' : dm}</span>
               </div>
-              <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                {leer && <span className="text-[12.5px] text-kh-muted/70 font-medium pt-1">Nichts eingetragen</span>}
-                {t.termine.map(x => <TerminChip key={`t-${x.id}`} t={x} />)}
-                {t.erinnerungen.map(x => <ErinnerungChip key={`e-${x.id}`} r={x} />)}
-                {t.hue.map(x => <HueChip key={`h-${x.id}`} h={x} />)}
-              </div>
+              {leer
+                ? <span className="text-[12px] text-kh-muted/70 font-medium">frei</span>
+                : (
+                  <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                    {t.termine.map(x => <TerminChip key={`t-${x.id}`} t={x} />)}
+                    {t.erinnerungen.map(x => <ErinnerungChip key={`e-${x.id}`} r={x} />)}
+                    {t.hue.map(x => <HueChip key={`h-${x.id}`} h={x} />)}
+                  </div>
+                )}
             </div>
           )
         })}
       </div>
-      <p className="mt-2 text-[11.5px] text-kh-muted font-medium">
-        Bei einer HÜ steht der Tag, an dem sie fällig ist. Erledigen musst du sie am Abend davor.
-      </p>
+      {tage.some(t => t.hue.length > 0) && (
+        <p className="mt-2 text-[11.5px] text-kh-muted font-medium">HÜ: erledigen bis zum Abend davor.</p>
+      )}
     </section>
   )
 }
@@ -314,7 +321,7 @@ function WochenKarte({ tage, fortschritt }: { tage: Wochenplan['tage']; fortschr
 
 function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]; erinnerungen: WocheErinnerung[] }) {
   return (
-    <section className="home-glass bg-white rounded-2xl p-5 shadow-sm border border-kh-border/50 max-md:border-0">
+    <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark mb-3">
         <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>upcoming</span>
         Danach
