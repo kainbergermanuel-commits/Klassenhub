@@ -174,6 +174,36 @@
      Über die `scale`-Eigenschaft statt `transform` — `transform` würde
      Tailwinds hover:-translate-y überschreiben, `scale` liegt daneben und
      komponiert sauber mit. */
+  /* Flamme in „Meine Woche“ (components/home/woche/Flamme.tsx): vier
+     Schichten flackern versetzt, Funken steigen; „glimmt“ flackert träge. */
+  .flamme-schicht { transform-box: view-box; transform-origin: 50px 100px; animation: flamme-flacker 1.6s ease-in-out infinite; }
+  .flamme-schicht-1 { animation-duration: 1.15s; animation-delay: -.4s; }
+  .flamme-schicht-2, .flamme-schicht-3 { animation-duration: .9s; animation-delay: -.2s; }
+  .flamme-glimmt .flamme-schicht { animation-duration: 2.8s; }
+  .flamme-aus .flamme-schicht { animation: none; }
+  @keyframes flamme-flacker {
+    0%, 100% { transform: scale(1, 1) skewX(0deg); }
+    30% { transform: scale(.97, 1.05) skewX(2deg); }
+    60% { transform: scale(1.03, .96) skewX(-2deg); }
+  }
+  .flamme-funke { transform-box: view-box; animation: flamme-funke 1.8s ease-out infinite; }
+  @keyframes flamme-funke {
+    0% { transform: translateY(0); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translateY(-46px); opacity: 0; }
+  }
+  .flamme-auflodern { animation: flamme-auf 1.5s cubic-bezier(.22,1,.36,1); transform-origin: 50% 85%; }
+  @keyframes flamme-auf {
+    0% { scale: 1; }
+    25% { scale: 1.45; filter: brightness(1.25) saturate(1.2); }
+    55% { scale: .94; }
+    100% { scale: 1; filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flamme-schicht, .flamme-funke, .flamme-auflodern { animation: none; }
+    .flamme-funke { opacity: 0; }
+  }
+
   .tap { transition: scale .2s cubic-bezier(.22,1,.36,1); }
   .tap:active { scale: .96; transition-duration: .05s; }
   /* Für Flächen, die schon klein sind (Wochentage, Kalendertage): mehr Weg,

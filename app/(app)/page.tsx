@@ -426,7 +426,7 @@ export default async function HomePage() {
     // (lib/meineWocheDaten.ts). Die echten Klassen laufen unverändert
     // weiter unten in StudentHome.
     if (zeigtMeineWoche(activeClassId)) {
-      const { eingabe, myDuties } = await ladeMeineWoche({
+      const { eingabe, myDuties, flamme } = await ladeMeineWoche({
         supabase, userId: user.id, classId: activeClassId, heute: today,
         homeworkAll, duties, dutyWeekStart,
       })
@@ -437,6 +437,7 @@ export default async function HomePage() {
           heute={today}
           eingabe={eingabe}
           myDuties={myDuties}
+          flamme={flamme}
           dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
           isPreview={isPreview}
         />

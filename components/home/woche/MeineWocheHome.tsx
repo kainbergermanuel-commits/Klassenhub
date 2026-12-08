@@ -26,6 +26,8 @@ import AnimateIn from '@/components/ui/AnimateIn'
 import type { MyDuty } from '@/components/home/DutyModule'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
+import FlammenChip from './Flamme'
+import type { Flamme } from '@/lib/flamme'
 import {
   planeWoche, valaSatz, stufenTitel, aufgabeHinweis, istOffen, istPruefung,
   type Aufgabe, type Stufe, type Wochenplan, type WocheEingabe, type WocheErinnerung, type WocheTermin, type WocheHue,
@@ -37,6 +39,7 @@ interface Props {
   heute: string
   eingabe: Omit<WocheEingabe, 'heute'>
   myDuties: MyDuty[]
+  flamme: Flamme
   dutyConfirmableUntil: number
   isPreview: boolean
 }
@@ -347,7 +350,7 @@ function HeuteHueHinweis({ hue }: { hue: WocheHue[] }) {
 
 // ─── Seite ──────────────────────────────────────────────────────────────────
 
-export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, dutyConfirmableUntil, isPreview }: Props) {
+export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, flamme, dutyConfirmableUntil, isPreview }: Props) {
   const router = useRouter()
   const firstName = fullName.split(' ')[0]
   const [gesehen, setGesehen] = useState<Set<string>>(() => new Set(eingabe.erinnerungen.filter(r => r.seen).map(r => r.id)))
@@ -397,7 +400,10 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
           </div>
           <h1 className="text-[26px] max-md:text-[22px] font-extrabold text-kh-dark tracking-tight min-w-0">{greeting()}, {firstName}!</h1>
         </div>
-        <p className="text-sm text-kh-muted font-medium mt-1">{tagLang(heute)}</p>
+        <div className="flex items-center justify-between gap-3 mt-1">
+          <p className="text-sm text-kh-muted font-medium truncate">{tagLang(heute)}</p>
+          <FlammenChip flamme={flamme} userId={userId} />
+        </div>
       </header>
 
       <AnnouncementCard />

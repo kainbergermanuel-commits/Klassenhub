@@ -13,7 +13,8 @@ import type { createClient } from '@/lib/supabase/server'
 import { hwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
 import { buildDutyDone, dutyDoneWeekdays } from '@/lib/duty'
-import { addDaysISO } from '@/lib/date'
+import { addDaysISO, schoolYearStartISO } from '@/lib/date'
+import { berechneFlamme, type Flamme } from '@/lib/flamme'
 import type { Duty, Homework } from '@/lib/types'
 import type { MyDuty } from '@/components/home/DutyModule'
 import type { WocheEingabe, WocheHue } from '@/lib/woche'
@@ -34,7 +35,7 @@ export async function ladeMeineWoche(opts: {
   homeworkAll: Homework[]
   duties: Duty[]
   dutyWeekStart: string
-}): Promise<{ eingabe: Omit<WocheEingabe, 'heute'>; myDuties: MyDuty[] }> {
+}): Promise<{ eingabe: Omit<WocheEingabe, 'heute'>; myDuties: MyDuty[]; flamme: Flamme }> {
   const { supabase, userId, classId, heute, homeworkAll, duties, dutyWeekStart } = opts
   const fuerMich = (ids: string[] | null) => !ids || ids.length === 0 || ids.includes(userId)
 
@@ -44,6 +45,7 @@ export async function ladeMeineWoche(opts: {
   const ab = addDaysISO(-VERSAEUMT_SUCHE_TAGE, new Date(`${heute}T00:00:00`))
   const relevant = meineHue.filter(h => h.due_date >= ab)
   const myDutyRows = duties.filter(d => d.assignee_ids.includes(userId))
+  const jahrStart = schoolYearStartISO(new Date(`${heute}T00:00:00`))
 
   const [
     { data: completions },
@@ -52,6 +54,7 @@ export async function ladeMeineWoche(opts: {
     { data: events },
     { data: dutyCompletions },
     { data: partnerProfiles },
+    { data: fehlRows },
   ] = await Promise.all([
     supabase.from('homework_completions').select('homework_id').eq('student_id', userId),
     supabase.from('homework_extensions').select('homework_id,extra_days').eq('student_id', userId),
@@ -66,6 +69,10 @@ export async function ladeMeineWoche(opts: {
       ? supabase.from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color')
           .in('id', [...new Set(myDutyRows.flatMap(d => d.assignee_ids))].filter(id => id !== userId))
       : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_color: string | null; avatar_seed: string | null; avatar_hair_color: string | null; avatar_skin_color: string | null }[] }),
+    // Entschuldigte Fehltage pausieren die Flamme (lib/flamme.ts).
+    supabase.from('attendance' as never)
+      .select('date').eq('student_id', userId).eq('status', 'entschuldigt')
+      .gte('date', jahrStart) as unknown as Promise<{ data: { date: string }[] | null }>,
   ])
 
   const doneIds = new Set((completions ?? []).map(c => c.homework_id))
@@ -82,6 +89,13 @@ export async function ladeMeineWoche(opts: {
     done: doneIds.has(h.id),
     details: h.details ?? null,
   }))
+
+  const flamme = berechneFlamme({
+    heute,
+    start: jahrStart,
+    hue: meineHue.filter(h => h.due_date >= jahrStart).map(h => ({ due: effectiveDueDate(h.due_date, h.id, extMap), done: doneIds.has(h.id) })),
+    fehltage: (fehlRows ?? []).map(r => r.date),
+  })
 
   const meineReminder = (reminders ?? []).filter(r => fuerMich(r.target_student_ids))
   const { data: views } = meineReminder.length > 0
@@ -120,5 +134,6 @@ export async function ladeMeineWoche(opts: {
       })),
     },
     myDuties,
+    flamme,
   }
 }
