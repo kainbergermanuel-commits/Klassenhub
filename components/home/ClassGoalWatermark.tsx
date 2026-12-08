@@ -60,7 +60,11 @@ export default function ClassGoalWatermark() {
           aria-hidden="true"
           className="w-full h-full object-cover"
           style={{
-            objectPosition: '30% 18%',
+            // Seit der Streifen 560 px hoch ist, wird das Bild am Handy auf
+            // die Höhe skaliert und links/rechts stark beschnitten. Schlitten
+            // liegt bei 65–84 % der Bildbreite: 72 % hält ihn ganz im Bild
+            // (Kirche und Christbaum bleiben drin, der Gipfel links fällt raus).
+            objectPosition: '72% 18%',
             opacity: 1,
             maskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
             WebkitMaskImage: 'linear-gradient(to bottom, black 78%, transparent 100%)',
