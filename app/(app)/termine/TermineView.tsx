@@ -505,7 +505,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
                   <button
                     key={e.id}
                     onClick={() => { setCategoryFilter('schularbeit'); setSelectedDate(null) }}
-                    className="flex-1 min-w-[170px] text-left bg-white rounded-2xl px-3.5 py-3 flex items-center gap-3 shadow-[0_4px_12px_rgba(20,40,45,.07)] hover:-translate-y-0.5 transition-transform"
+                    className="kh-card-flat flex-1 min-w-[170px] text-left px-3.5 py-3 flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
                     style={{ borderLeft: `4px solid ${m.color}` }}
                     aria-label={`${m.subjectLabel ?? m.short ?? 'Schularbeit'} am ${new Date(`${e.start_date}T00:00:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long' })}`}
                   >

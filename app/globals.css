@@ -337,6 +337,21 @@ html.winter .app-surface {
 /* Glas-Karten auf der Startseite, nur in der Weihnachtszeit (html.winter wird
    von WinterTheme gesetzt). !important, weil die Karten ihren Hintergrund
    teils inline setzen. Wo kein Bild dahinter liegt, sieht man einfach Weiß. */
+/* Karten überall gleich (08.12.): im Winter sind auch die Karten der
+   Unterseiten Glas wie auf der Startseite. --karte-weiss ist das Weiß in
+   Karten mit Verlauf (HÜ-Karte, Dienst-Karte): außerhalb des Winters Vollweiß. */
+:root { --karte-weiss: #ffffff; }
+html.winter { --karte-weiss: rgba(255, 255, 255, .5); }
+html.winter .kh-card,
+html.winter .kh-card-flat {
+  background: rgba(255, 255, 255, .5) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+html.winter .karte-glas {
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
 html.winter .home-glass {
   background: rgba(255, 255, 255, .5) !important;
   -webkit-backdrop-filter: blur(14px) saturate(1.15);

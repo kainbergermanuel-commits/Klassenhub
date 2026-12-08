@@ -172,10 +172,10 @@ export default function DutyWeek({
             return (
               <div
                 key={duty.id}
-                className="rounded-2xl p-4 shadow-[0_8px_16px_rgba(20,40,45,.10)] flex items-start gap-4 group min-w-0"
+                className="karte-glas rounded-2xl p-4 shadow-[0_8px_16px_rgba(20,40,45,.10)] flex items-start gap-4 group min-w-0"
                 style={onTeal
                   ? { background: 'linear-gradient(135deg, #0F8A82 0%, #3DB5AC 100%)' }
-                  : { background: 'linear-gradient(135deg, #ffffff 0%, #ffffff 55%, #EFEAE0 100%)' }}
+                  : { background: 'linear-gradient(135deg, var(--karte-weiss) 0%, var(--karte-weiss) 55%, #EFEAE080 100%)' }}
               >
                 <div className="w-12 h-12 rounded-[14px] flex items-center justify-center flex-shrink-0"
                   style={onTeal

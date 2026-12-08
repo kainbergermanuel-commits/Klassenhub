@@ -198,7 +198,7 @@ function ReminderCard({
   const isPast = days < 0
 
   return (
-    <div className={`rounded-2xl p-5 flex gap-4 items-start group ${isPending ? 'shadow-sm bg-[#FFFBF2] border border-kh-amber/30' : 'kh-card-flat'}`}>
+    <div className={`rounded-2xl p-5 flex gap-4 items-start group ${isPending ? 'karte-glas shadow-sm bg-[#FFFBF2]/80 border border-kh-amber/30' : 'kh-card-flat'}`}>
       <div className="w-12 h-12 rounded-[14px] gradient-teal flex flex-col items-center justify-center text-white flex-shrink-0">
         <span className="text-[10px] font-bold uppercase opacity-80">
           {new Date(r.event_date).toLocaleDateString('de-AT', { month: 'short' })}
