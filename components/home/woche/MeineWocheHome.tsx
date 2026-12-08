@@ -395,14 +395,17 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
     <>
       <header className="mb-6">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
-          <div className="md:hidden w-10 h-10 rounded-2xl gradient-teal shadow-[0_6px_16px_rgba(20,40,45,.15)] flex items-center justify-center flex-shrink-0">
-            <span className="msym text-[22px] text-white" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
+          {/* Handy: die Flamme ersetzt das Schul-Symbol links (rechts oben sitzt der Menüknopf). */}
+          <div className="md:hidden">
+            <FlammenChip flamme={flamme} userId={userId} kompakt />
           </div>
           <h1 className="text-[26px] max-md:text-[22px] font-extrabold text-kh-dark tracking-tight min-w-0">{greeting()}, {firstName}!</h1>
         </div>
         <div className="flex items-center justify-between gap-3 mt-1">
           <p className="text-sm text-kh-muted font-medium truncate">{tagLang(heute)}</p>
-          <FlammenChip flamme={flamme} userId={userId} />
+          <div className="max-md:hidden">
+            <FlammenChip flamme={flamme} userId={userId} />
+          </div>
         </div>
       </header>
 

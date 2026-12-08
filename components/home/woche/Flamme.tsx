@@ -10,7 +10,7 @@
  * wieder großer Flamme lodert sie einmal auf (pro Woche einmal pro Gerät).
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STUFEN, flammeSatz, type Flamme } from '@/lib/flamme'
 
@@ -75,16 +75,34 @@ export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, aufl
   )
 }
 
+function Regel({ bild, titel, children }: { bild: React.ReactNode; titel: string; children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5">
+      <span className="w-8 h-8 rounded-[10px] bg-white ring-1 ring-inset ring-[#7C8A89]/15 flex items-center justify-center flex-shrink-0">{bild}</span>
+      <p className="text-[13px] font-medium text-kh-dark/80 leading-snug">
+        <span className="font-extrabold text-kh-dark">{titel}. </span>{children}
+      </p>
+    </li>
+  )
+}
+
 function chipText(f: Flamme): string {
   if (f.zustand === 'aus') return f.laengste > 0 ? 'Neu entzünden' : 'Erster Funke'
   const w = `${f.wochen} ${f.wochen === 1 ? 'Woche' : 'Wochen'}`
   return f.zustand === 'glimmt' ? `glimmt · ${w}` : w
 }
 
-export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId: string }) {
+export default function FlammenChip({ flamme, userId, kompakt = false }: {
+  flamme: Flamme
+  userId: string
+  /** Handy: nur die Kachel mit Zahl-Badge, links neben der Begrüßung
+   *  (rechts oben sitzt dort der Menüknopf). */
+  kompakt?: boolean
+}) {
   const [offen, setOffen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [auflodern, setAuflodern] = useState(false)
+  const knopf = useRef<HTMLButtonElement>(null)
   const glimmt = flamme.zustand === 'glimmt'
   const feiern = flamme.neueStufe || flamme.wiederGross
   const letzte = flamme.verlauf[flamme.verlauf.length - 1]?.montag ?? ''
@@ -94,6 +112,8 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
   // Einmal pro abgeschlossener Woche und Gerät auflodern lassen.
   useEffect(() => {
     if (!feiern) return
+    // Die Seite hat zwei Instanzen (Handy/Desktop); nur die sichtbare feiert.
+    if (!knopf.current || knopf.current.offsetParent === null) return
     const key = `meine-woche:flamme-gefeiert:${userId}`
     try {
       if (localStorage.getItem(key) === letzte) return
@@ -116,12 +136,13 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
   return (
     <>
       <button
+        ref={knopf}
         onClick={() => setOffen(true)}
         aria-label={`Deine Flamme: ${chipText(flamme)}`}
-        className="tap flex items-center gap-2 flex-shrink-0 -my-1"
+        className={`tap flex items-center gap-2 flex-shrink-0 ${kompakt ? '' : '-my-1'}`}
       >
         <span
-          className="w-11 h-11 rounded-2xl flex items-center justify-center backdrop-blur-md shadow-[0_6px_16px_rgba(20,40,45,.14)] ring-1 ring-inset"
+          className="relative w-11 h-11 rounded-2xl flex items-center justify-center backdrop-blur-md shadow-[0_6px_16px_rgba(20,40,45,.14)] ring-1 ring-inset"
           style={aus
             ? { background: 'rgba(255,255,255,.6)', ['--tw-ring-color' as string]: 'rgba(124,138,137,.25)' }
             : flamme.stufe === 5
@@ -129,8 +150,11 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
               : { background: 'linear-gradient(160deg, rgba(255,248,236,.92) 0%, rgba(255,228,196,.88) 100%)', ['--tw-ring-color' as string]: 'rgba(239,159,39,.45)' }}
         >
           <FlammenGrafik stufe={aus ? 0 : flamme.stufe} glimmt={glimmt} size={32} funken={false} auflodern={auflodern} symbol />
+          {kompakt && !aus && (
+            <span className={`absolute -bottom-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white ring-2 ring-white ${glimmt ? 'bg-[#BA7517]' : 'bg-[#D85A30]'}`}>{flamme.wochen}</span>
+          )}
         </span>
-        {aus ? (
+        {kompakt ? null : aus ? (
           <span className="text-[12.5px] font-extrabold text-kh-muted leading-tight text-left">{chipText(flamme)}</span>
         ) : (
           <span className="flex flex-col items-start leading-none">
@@ -149,7 +173,7 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
             role="dialog"
             aria-modal="true"
             aria-label="Deine Flamme"
-            className="modal-panel w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl text-center"
+            className="modal-panel w-full sm:max-w-sm max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl text-center"
             onClick={e => e.stopPropagation()}
           >
             <div className="mx-auto w-[168px] h-[168px] rounded-full flex items-center justify-center" style={{ background: aus ? '#F4F3EF' : flamme.stufe === 5 ? 'radial-gradient(circle, #EAF2FB 0%, #FFF7EA 70%)' : 'radial-gradient(circle, #FFF1DA 0%, #FFF9F0 70%)' }}>
@@ -182,9 +206,23 @@ export default function FlammenChip({ flamme, userId }: { flamme: Flamme; userId
               })}
             </div>
 
-            <p className="mt-4 text-[12px] font-medium text-kh-muted leading-snug">
-              Krank oder Ferien? Dann pausiert die Flamme. Erst zwei schwache Wochen hintereinander löschen sie.
-            </p>
+            <div className="mt-5 text-left rounded-2xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 p-3.5">
+              <h4 className="text-[13px] font-extrabold text-kh-dark mb-2.5">So funktioniert deine Flamme</h4>
+              <ul className="flex flex-col gap-2.5">
+                <Regel bild={<FlammenGrafik stufe={3} size={26} funken={false} />} titel="Wachsen">
+                  Mach in einer Woche <b>alle</b> deine HÜ. Am Montag zählt die Woche, und deine Flamme wird größer.
+                </Regel>
+                <Regel bild={<FlammenGrafik stufe={3} glimmt size={26} funken={false} />} titel="Glimmen">
+                  Bleibt eine HÜ offen, glimmt sie nur noch. Schaffst du in der nächsten Woche alle, wird sie wieder groß.
+                </Regel>
+                <Regel bild={<FlammenGrafik stufe={0} size={26} funken={false} />} titel="Ausgehen">
+                  Erst wenn zwei Wochen hintereinander etwas offen bleibt, geht sie aus. Dein Rekord bleibt, und du kannst neu anfangen.
+                </Regel>
+                <Regel bild={<span className="msym text-[20px] text-[#2E9C6E]" style={{ fontVariationSettings: "'FILL' 1" }}>beach_access</span>} titel="Pause">
+                  Krank, Ferien oder eine Woche ohne HÜ? Dann wartet deine Flamme einfach. Sie verliert nichts.
+                </Regel>
+              </ul>
+            </div>
             <button
               onClick={() => setOffen(false)}
               className="tap mt-5 w-full rounded-full gradient-teal px-4 py-2.5 text-[13.5px] font-bold text-white"
