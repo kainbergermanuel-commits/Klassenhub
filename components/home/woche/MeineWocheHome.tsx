@@ -137,7 +137,7 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
           </span>
         </div>
         {!kompakt && (
-          <div className="text-xs font-semibold mt-0.5" style={{ color: error ? '#C95040' : '#7C8A89' }}>
+          <div className="text-[13px] font-semibold mt-0.5" style={{ color: error ? '#C95040' : '#7C8A89' }}>
             {error ? 'Nicht gespeichert. Nochmal tippen.' : `${aufgabeHinweis(a)} · fällig ${tagKurz(a.hue.due)}`}
           </div>
         )}
@@ -159,7 +159,7 @@ function ErinnerungZeile({ a, heute, onSeen }: { a: Extract<Aufgabe, { art: 'eri
       <div className="flex-1 min-w-0">
         <div className="font-semibold text-[14px] text-kh-dark truncate" style={{ color: seen ? '#7C8A89' : undefined }}>{a.erinnerung.title}</div>
         {!seen && (
-          <div className="text-xs font-semibold text-kh-muted mt-0.5 truncate">
+          <div className="text-[13px] font-semibold text-kh-muted mt-0.5 truncate">
             {aufgabeHinweis(a, heute)}
           </div>
         )}
@@ -196,7 +196,7 @@ function UebenZeile({ a, onToggle }: { a: Extract<Aufgabe, { art: 'ueben' }>; on
         <div className="font-semibold text-[14px] truncate" style={{ color: done ? '#7C8A89' : '#15363F', textDecoration: done ? 'line-through' : 'none' }}>
           Üben: {a.termin.title}
         </div>
-        {!done && <div className="text-xs font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · {meta.label} am {tagKurz(a.termin.start_date)}</div>}
+        {!done && <div className="text-[13px] font-semibold text-kh-muted mt-0.5">{aufgabeHinweis(a)} · {meta.label} am {tagKurz(a.termin.start_date)}</div>}
       </div>
       <Haken done={done} onClick={() => onToggle(a.termin.id)} label={done ? 'Heute doch nicht geübt' : 'Heute geübt'} />
     </div>
@@ -276,6 +276,22 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
           <p className="text-[11px] font-bold uppercase tracking-wide text-kh-dark/60">Vala sagt</p>
           <h2 className="font-extrabold text-[17px] text-kh-dark leading-snug">{satz.titel}</h2>
           <p className="text-[13px] text-kh-dark/75 font-medium mt-0.5">{satz.text}</p>
+          {/* Info, keine Aufgabe: was am nächsten Schultag ansteht (Ausflug,
+              schulfrei …). Schularbeiten fehlen hier absichtlich, die stehen
+              unten als Üben-Punkt. */}
+          {plan.morgen.termine.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {plan.morgen.termine.map(t => {
+                const meta = eventCategoryMeta(t.category)
+                return (
+                  <span key={t.id} className="inline-flex items-center gap-1.5 rounded-full pl-2 pr-2.5 py-1 text-[12.5px] font-bold max-w-full" style={{ background: `${meta.color}17`, color: meta.color }}>
+                    <span className="msym text-[15px] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{meta.icon}</span>
+                    <span className="truncate">{plan.morgen.label}: {t.title}{!t.all_day && t.start_time ? ` · ${t.start_time.slice(0, 5)}` : ''}</span>
+                  </span>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -294,6 +310,21 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
           </Gruppe>
         ))}
       </div>
+
+      {/* Versäumtes sanft: kein Rot, keine Zahl im Titel, kein Vorwurf. Nur
+          die Information und der nächste sinnvolle Schritt. Verschwindet
+          nach einer Schulwoche (lib/woche.ts VERSAEUMT_SCHULTAGE). */}
+      {plan.versaeumt.length > 0 && (
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-[#F1EEE7] px-3 py-2.5">
+          <span className="msym text-[18px] text-kh-muted flex-shrink-0 mt-px">history</span>
+          <p className="text-[13px] font-medium text-kh-dark/80 leading-snug">
+            {plan.versaeumt.length === 1
+              ? <>„{plan.versaeumt[0].title}“ ({plan.versaeumt[0].subject}) ist offen geblieben.</>
+              : <>{plan.versaeumt.length} Hausübungen sind offen geblieben.</>}
+            {' '}Frag in der Schule nach, wie du das nachholen kannst.
+          </p>
+        </div>
+      )}
 
       <div className="mt-4 flex justify-end">
         <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline">Alle Hausübungen</Link>
@@ -404,6 +435,20 @@ function HueChip({ h }: { h: WocheHue }) {
   )
 }
 
+/** Heute stehen die HÜ schon abhakbar in Valas Karte: hier nur eine Zeile,
+ *  damit am Handy nichts doppelt untereinander steht. */
+function HeuteHueHinweis({ hue }: { hue: WocheHue[] }) {
+  const offen = hue.filter(h => !h.done).length
+  return (
+    <div className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold bg-white text-kh-dark">
+      <span className="msym text-[15px] flex-shrink-0" style={{ color: offen ? '#0F8A82' : '#2E9C6E', fontVariationSettings: "'FILL' 1" }}>{offen ? 'assignment' : 'task_alt'}</span>
+      {offen === 0
+        ? <span>{hue.length === 1 ? 'HÜ erledigt' : `Alle ${hue.length} HÜ erledigt`}</span>
+        : <span>{offen === 1 ? '1 HÜ' : `${offen} HÜ`} · <span className="text-kh-muted">oben bei Vala</span></span>}
+    </div>
+  )
+}
+
 function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }: { tage: Wochenplan['tage']; fortschritt: { erledigt: number; gesamt: number }; duties: MyDuty[]; confirmableUntil: number; isPreview: boolean }) {
   return (
     <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
@@ -438,7 +483,9 @@ function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview }:
                   <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     {t.termine.map(x => <TerminChip key={`t-${x.id}`} t={x} />)}
                     {t.erinnerungen.map(x => <ErinnerungChip key={`e-${x.id}`} r={x} />)}
-                    {t.hue.map(x => <HueChip key={`h-${x.id}`} h={x} />)}
+                    {t.istHeute && t.hue.length > 0
+                      ? <HeuteHueHinweis hue={t.hue} />
+                      : t.hue.map(x => <HueChip key={`h-${x.id}`} h={x} />)}
                   </div>
                 )}
             </div>

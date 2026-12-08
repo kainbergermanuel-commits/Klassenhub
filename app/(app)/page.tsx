@@ -23,7 +23,7 @@ import StudentHome from '@/components/home/StudentHome'
 import ParentHome from '@/components/home/ParentHome'
 import MeineWocheHome from '@/components/home/woche/MeineWocheHome'
 import { zeigtMeineWoche } from '@/lib/vorschau'
-import { dueDateFor } from '@/lib/homework'
+import { ladeMeineWoche } from '@/lib/meineWocheDaten'
 import type { HomeworkWithStatus, Reminder, Duty, AgendaEvent } from '@/lib/types'
 import { targetedStudentCount } from '@/lib/targeting'
 import { pushClasses } from '@/lib/push/send'
@@ -419,6 +419,28 @@ export default async function HomePage() {
 
   // ─── STUDENT ────────────────────────────────────────────────────────────────
   if (profile.role === 'student') {
+    // ─── TESTGELÄNDE „Meine Woche“ (nur Klassen aus lib/vorschau.ts) ──────
+    // Eigene Seite und eigener schlanker Ladepfad ohne Abenteuer
+    // (lib/meineWocheDaten.ts). Die echten Klassen laufen unverändert
+    // weiter unten in StudentHome.
+    if (zeigtMeineWoche(activeClassId)) {
+      const { eingabe, myDuties } = await ladeMeineWoche({
+        supabase, userId: user.id, classId: activeClassId, heute: today,
+        homeworkAll, duties, dutyWeekStart,
+      })
+      return (
+        <MeineWocheHome
+          fullName={profile.full_name}
+          userId={user.id}
+          heute={today}
+          eingabe={eingabe}
+          myDuties={myDuties}
+          dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
+          isPreview={isPreview}
+        />
+      )
+    }
+
     const [
       { data: completions },
       { data: allStudents },
@@ -549,40 +571,6 @@ export default async function HomePage() {
     // Bei mehreren Diensten zählt der beste — dieselbe Schwelle wie bei der
     // Gilden-Dienstquest (dutyDayCounts), damit Solo und Gilde nicht abweichen.
     const dutyDoneCount = myDuties.length > 0 ? Math.max(...myDuties.map(d => d.doneWeekdays.length)) : 0
-
-    // ─── TESTGELÄNDE „Meine Woche“ (nur Klassen aus lib/vorschau.ts) ──────
-    // Eigene Seite ohne Abenteuer. Die echten Klassen laufen unverändert
-    // weiter unten in StudentHome. Was hier gebraucht wird, ist oben schon
-    // geladen; die Abenteuer-Abfragen laufen zwar mit, werden aber nicht
-    // gezeigt (bewusst: kein Umbau am gemeinsamen Ladepfad, solange das
-    // nur ein Test ist).
-    if (zeigtMeineWoche(activeClassId)) {
-      const fuerMich = (ids: string[] | null) => !ids || ids.length === 0 || ids.includes(user.id)
-      const seenSet = new Set(myViewedIds)
-      return (
-        <MeineWocheHome
-          fullName={profile.full_name}
-          userId={user.id}
-          heute={today}
-          eingabe={{
-            hue: homeworkWithStatus.map(h => ({
-              id: h.id, title: h.title, subject: h.subject, subject_short: h.subject_short,
-              subject_color: h.subject_color, due: dueDateFor(h), done: h.done, details: h.details ?? null,
-            })),
-            erinnerungen: upcomingReminders.filter(r => fuerMich(r.target_student_ids)).map(r => ({
-              id: r.id, title: r.title, description: r.description, date: r.event_date, time: r.event_time, seen: seenSet.has(r.id),
-            })),
-            termine: upcomingEvents.filter(e => fuerMich(e.target_student_ids)).map(e => ({
-              id: e.id, title: e.title, category: e.category, start_date: e.start_date, end_date: e.end_date,
-              all_day: e.all_day, start_time: e.start_time,
-            })),
-          }}
-          myDuties={myDuties}
-          dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
-          isPreview={isPreview}
-        />
-      )
-    }
 
     // Eigener Streak: sofort sichtbar (auch unbestätigt)
     const streak = computeStreak(doneIds, allHwForStreak, today, frozenByStudentS.get(user.id), extensionsByStudentS.get(user.id))

@@ -110,6 +110,12 @@ export interface Wochenplan {
   tage: Wochentag[]
   /** Was nach dem Fenster kommt (nur Erinnerungen und Termine). */
   spaeter: { erinnerungen: WocheErinnerung[]; termine: WocheTermin[] }
+  /** Versäumte HÜ der letzten Schultage (nicht abgehakt, Fälligkeit vorbei).
+   *  Sanft gezeigt, ohne Rot und ohne Zahl im Titel. */
+  versaeumt: WocheHue[]
+  /** Termine, die am nächsten Schultag beginnen (ohne Schularbeit/Prüfung,
+   *  die stehen schon als Üben-Punkt da). Info für Valas Kopf, keine Aufgabe. */
+  morgen: { datum: string; label: string; termine: WocheTermin[] }
   /** HÜ im Fenster: erledigt / gesamt. Für den ruhigen Fortschritt im Kopf. */
   hueImFenster: { erledigt: number; gesamt: number }
 }
@@ -209,6 +215,15 @@ export function stufeFuerErinnerung(abstand: number, imFenster: boolean): Stufe 
   return imFenster ? 'woche' : null
 }
 
+/** Wie lange eine versäumte HÜ sichtbar bleibt: Fälligkeit heute oder an
+ *  einem der letzten vier Schultage, also höchstens eine Schulwoche. Danach
+ *  verschwindet sie von der Startseite (auf /hausaufgaben bleibt sie). */
+export const VERSAEUMT_SCHULTAGE = 4
+
+export function istVersaeumt(h: WocheHue, heute: string): boolean {
+  return !h.done && h.due <= heute && schultageBis(h.due, heute) <= VERSAEUMT_SCHULTAGE
+}
+
 /** Üben ab fünf Schultagen vorher, bis zum Vortag. */
 export const UEBEN_AB_SCHULTAGEN = 5
 
@@ -291,9 +306,17 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
 
   const hueImFenster = e.hue.filter(h => h.due > e.heute && imFenster(machTag(h.due, fenster)))
 
+  const n1 = naechsterSchultag(e.heute)
+
   return {
     stufen,
     tage,
+    versaeumt: e.hue.filter(h => istVersaeumt(h, e.heute)).sort((a, b) => a.due.localeCompare(b.due)),
+    morgen: {
+      datum: n1,
+      label: n1 === plusTage(e.heute, 1) ? 'Morgen' : `Am ${wochentagName(n1)}`,
+      termine: e.termine.filter(t => t.start_date === n1 && !istPruefung(t)),
+    },
     spaeter: {
       erinnerungen: e.erinnerungen.filter(r => r.date > fensterEnde),
       termine: e.termine.filter(t => t.start_date > fensterEnde),
