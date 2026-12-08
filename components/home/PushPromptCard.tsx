@@ -79,8 +79,8 @@ export default function PushPromptCard({ variante = 'karte' }: {
 
   if (variante === 'leiste') return (
     <div
-      className="animate-card-enter mb-5 rounded-2xl px-4 py-3.5 text-white shadow-[0_8px_20px_rgba(10,60,58,.22)]"
-      style={{ background: 'linear-gradient(120deg, #0B5F5A 0%, #0F8A82 100%)' }}
+      className="animate-card-enter mb-5 rounded-2xl px-4 py-3.5 text-white ring-1 ring-inset ring-white/25 shadow-[0_8px_20px_rgba(10,60,58,.18)] backdrop-blur-md backdrop-saturate-150"
+      style={{ background: 'linear-gradient(120deg, rgba(11,95,90,.84) 0%, rgba(15,138,130,.74) 100%)' }}
       role="region"
       aria-label="Benachrichtigungen"
     >
@@ -111,7 +111,7 @@ export default function PushPromptCard({ variante = 'karte' }: {
                 <button
                   onClick={later}
                   disabled={busy}
-                  className="rounded-full px-4 h-9 text-[13px] font-bold text-white/90 ring-1 ring-inset ring-white/35 hover:bg-white/10 transition-colors"
+                  className="rounded-full px-4 h-9 text-[13px] font-bold text-white/90 ring-1 ring-inset ring-white/35 hover:bg-white/10 transition-colors tap"
                 >
                   Später
                 </button>
@@ -128,7 +128,7 @@ export default function PushPromptCard({ variante = 'karte' }: {
               </p>
               <button
                 onClick={later}
-                className="mt-3 rounded-full px-4 h-9 text-[13px] font-bold text-white/90 ring-1 ring-inset ring-white/35 hover:bg-white/10 transition-colors"
+                className="mt-3 rounded-full px-4 h-9 text-[13px] font-bold text-white/90 ring-1 ring-inset ring-white/35 hover:bg-white/10 transition-colors tap"
               >
                 Später
               </button>
@@ -180,7 +180,7 @@ export default function PushPromptCard({ variante = 'karte' }: {
                 <button
                   onClick={later}
                   disabled={busy}
-                  className="rounded-full px-3 py-1.5 text-[12.5px] font-bold text-kh-muted hover:text-kh-dark transition-colors"
+                  className="rounded-full px-3 py-1.5 text-[12.5px] font-bold text-kh-muted hover:text-kh-dark transition-colors tap"
                 >
                   Später
                 </button>
@@ -200,7 +200,7 @@ export default function PushPromptCard({ variante = 'karte' }: {
               </p>
               <button
                 onClick={later}
-                className="mt-2 rounded-full px-3 py-1.5 -ml-3 text-[12.5px] font-bold text-kh-muted hover:text-kh-dark transition-colors"
+                className="mt-2 rounded-full px-3 py-1.5 -ml-3 text-[12.5px] font-bold text-kh-muted hover:text-kh-dark transition-colors tap"
               >
                 Später
               </button>

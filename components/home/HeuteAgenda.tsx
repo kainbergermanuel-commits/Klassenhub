@@ -148,7 +148,7 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`relative px-3 py-1.5 rounded-md text-[11px] font-bold transition-all ${
+              className={`relative px-3 py-1.5 rounded-md text-[11px] font-bold transition-all tap-sm ${
                 view === v ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'
               }`}
             >

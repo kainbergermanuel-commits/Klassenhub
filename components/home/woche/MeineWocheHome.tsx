@@ -220,7 +220,7 @@ function Gruppe({ g, offenAnfang, children }: {
   return (
     <div>
       {g.klappbar ? (
-        <button onClick={() => setOffen(o => !o)} aria-expanded={offen} className="w-full flex items-center mb-2 text-left">
+        <button onClick={() => setOffen(o => !o)} aria-expanded={offen} className="w-full flex items-center mb-2 text-left tap">
           {Marke}
           <span aria-hidden className="flex-1 h-px origin-left scale-y-50" style={{ background: `linear-gradient(90deg, ${g.farbe}4d, ${g.farbe}0d)` }} />
           <span className="ml-2 flex items-center gap-0.5 text-[12px] font-bold text-kh-muted">
@@ -323,7 +323,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
       )}
 
       <div className="mt-4 flex justify-end">
-        <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline">Alle Hausübungen</Link>
+        <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline active:opacity-60">Alle Hausübungen</Link>
       </div>
     </section>
   )

@@ -125,7 +125,7 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
                     disabled={busy}
                     title="Meldung zurückziehen"
                     aria-label={`Meldung für ${fmtDate(e.date, today)} zurückziehen`}
-                    className="w-6 h-6 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-red hover:bg-kh-red-light transition-colors disabled:opacity-50 flex-shrink-0"
+                    className="w-6 h-6 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-red hover:bg-kh-red-light transition-colors disabled:opacity-50 flex-shrink-0 tap-sm"
                   >
                     <span className="msym text-[14px]">close</span>
                   </button>
@@ -145,14 +145,14 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
               <button
                 onClick={reportToday}
                 disabled={busy}
-                className="flex-1 py-2 rounded-full text-[12.5px] font-bold text-white gradient-teal hover:brightness-105 active:brightness-95 transition disabled:opacity-50"
+                className="flex-1 py-2 rounded-full text-[12.5px] font-bold text-white gradient-teal hover:brightness-105 active:brightness-95 transition disabled:opacity-50 tap"
               >
                 {busy ? 'Wird gemeldet …' : 'Ja, abmelden'}
               </button>
               <button
                 onClick={() => setConfirming(false)}
                 disabled={busy}
-                className="px-3.5 py-2 rounded-full text-[12.5px] font-bold text-kh-muted hover:bg-kh-bg transition-colors"
+                className="px-3.5 py-2 rounded-full text-[12.5px] font-bold text-kh-muted hover:bg-kh-bg transition-colors tap"
               >
                 Abbrechen
               </button>
@@ -162,7 +162,7 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
           <div className="flex flex-col gap-1.5">
             <button
               onClick={() => setConfirming(true)}
-              className="flex items-center justify-center gap-1.5 w-full py-2 rounded-full text-[12.5px] font-bold text-kh-teal bg-kh-teal-light hover:bg-kh-teal hover:text-white transition-colors"
+              className="flex items-center justify-center gap-1.5 w-full py-2 rounded-full text-[12.5px] font-bold text-kh-teal bg-kh-teal-light hover:bg-kh-teal hover:text-white transition-colors tap"
             >
               <span className="msym text-[16px]">event_busy</span>
               {childFirstName} heute abmelden

@@ -61,13 +61,11 @@ const KACHEL = 'flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5 ring
 // Zuhause, die Lehrperson sieht sie), heißt aber „Gesehen“: Eltern bestätigen,
 // dass sie es mitbekommen haben, nicht die Qualität. Keine Flammen mehr.
 
-function GesehenListe({ items, childFirst, nudged, isPreview }: { items: PendingConfirmation[]; childFirst: string; nudged: Set<string>; isPreview: boolean }) {
+function GesehenListe({ items: offen, childFirst, nudged, isPreview, onGesehen }: { items: PendingConfirmation[]; childFirst: string; nudged: Set<string>; isPreview: boolean; onGesehen: (ids: string[]) => void }) {
   const router = useRouter()
   const [, startTransition] = useTransition()
-  const [erledigt, setErledigt] = useState<Set<string>>(new Set())
   const [laedt, setLaedt] = useState<string | null>(null)
   const [fehler, setFehler] = useState(false)
-  const offen = items.filter(i => !erledigt.has(i.homework_id))
   if (offen.length === 0) return null
 
   async function bestaetige(ids: string[], key: string) {
@@ -78,7 +76,7 @@ function GesehenListe({ items, childFirst, nudged, isPreview }: { items: Pending
         if (ids.length === 1) await confirmHomeworkCompletion(ids[0], offen[0].student_id)
         else await confirmAllHomeworkCompletions(ids, offen[0].student_id)
       }
-      setErledigt(prev => new Set([...prev, ...ids]))
+      onGesehen(ids)
       if (!isPreview) startTransition(() => router.refresh())
     } catch {
       setFehler(true)
@@ -166,8 +164,13 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
   isPreview: boolean
 }) {
   const { zuTun, gutZuWissen } = hinweise
-  const nichts = pending.length === 0 && !hatHinweise(hinweise)
-  const zuTunDa = pending.length + zuTun.erinnerungen.length + zuTun.termine.length > 0
+  // „Gesehen“ hier gehalten, damit Anzahl und leerer Zustand sofort stimmen
+  // (auch in der Vorschau, wo nichts gespeichert wird).
+  const [gesehen, setGesehen] = useState<Set<string>>(new Set())
+  const offenHue = pending.filter(i => !gesehen.has(i.homework_id))
+  const nichts = offenHue.length === 0 && !hatHinweise(hinweise)
+  const zuTunZahl = offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
+  const zuTunDa = zuTunZahl > 0
   const wissenDa = gutZuWissen.pruefungen.length + gutZuWissen.versaeumt.length > 0
 
   return (
@@ -185,8 +188,8 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
       ) : (
         <div className="flex flex-col gap-5">
           {zuTunDa && (
-            <Abschnitt titel="Zu tun" farbe="#0F8A82" zahl={pending.length + zuTun.erinnerungen.length + zuTun.termine.length}>
-              <GesehenListe items={pending} childFirst={childFirst} nudged={nudged} isPreview={isPreview} />
+            <Abschnitt titel="Zu tun" farbe="#0F8A82" zahl={zuTunZahl}>
+              <GesehenListe items={offenHue} childFirst={childFirst} nudged={nudged} isPreview={isPreview} onGesehen={ids => setGesehen(prev => new Set([...prev, ...ids]))} />
               {zuTun.erinnerungen.map(r => (
                 <div key={r.id} className={KACHEL}>
                   <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]">
@@ -244,7 +247,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
                     {gutZuWissen.versaeumt.length === 1
                       ? <>Eine Hausübung ist offen geblieben („{gutZuWissen.versaeumt[0].title}“).</>
                       : <>{gutZuWissen.versaeumt.length} Hausübungen sind offen geblieben.</>}
-                    {' '}Bei Fragen hilft das <Link href="/mitteilungsheft" className="font-semibold text-kh-teal hover:underline">Mitteilungsheft</Link>.
+                    {' '}Bei Fragen hilft das <Link href="/mitteilungsheft" className="font-semibold text-kh-teal hover:underline active:opacity-60">Mitteilungsheft</Link>.
                   </p>
                 </div>
               )}

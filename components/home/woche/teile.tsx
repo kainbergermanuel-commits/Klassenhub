@@ -197,7 +197,7 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
 
       <div className="flex items-center justify-between mb-1.5">
         <h3 className="text-[12.5px] font-extrabold text-kh-muted">Termine</h3>
-        <Link href="/termine" className="text-[12px] font-semibold text-kh-teal hover:underline">Alle</Link>
+        <Link href="/termine" className="text-[12px] font-semibold text-kh-teal hover:underline active:opacity-60">Alle</Link>
       </div>
       {termine.length === 0
         ? <p className="text-[12.5px] text-kh-muted/80 font-medium mb-4">Keine weiteren Termine.</p>
@@ -214,7 +214,7 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
 
       <div className="flex items-center justify-between mb-1.5">
         <h3 className="text-[12.5px] font-extrabold text-kh-muted">Erinnerungen</h3>
-        <Link href="/erinnerungen" className="text-[12px] font-semibold text-kh-teal hover:underline">Alle</Link>
+        <Link href="/erinnerungen" className="text-[12px] font-semibold text-kh-teal hover:underline active:opacity-60">Alle</Link>
       </div>
       {erinnerungen.length === 0
         ? <p className="text-[12.5px] text-kh-muted/80 font-medium">Keine weiteren Erinnerungen.</p>
