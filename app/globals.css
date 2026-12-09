@@ -470,26 +470,13 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
 /* Grüne Variante für helle, deckende Flächen (z. B. Lehrer-Statistik),
    wo die weiße Kapsel im Hintergrund verschwindet. */
 .seg.seg-gruen {
-  background: linear-gradient(180deg, rgba(15,138,130,.10), rgba(15,138,130,.05));
-  box-shadow: inset 0 0 0 1px rgba(15,138,130,.16), inset 0 1px 0 rgba(255,255,255,.7), inset 0 2px 4px rgba(15,80,75,.06);
-  backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  background: rgba(15,138,130,.08);
+  box-shadow: inset 0 0 0 1px rgba(15,138,130,.14), inset 0 1px 2px rgba(15,80,75,.06);
 }
 .seg.seg-gruen .seg-an {
-  position: relative;
-  background: linear-gradient(180deg, rgba(34,160,150,.82) 0%, rgba(15,138,130,.78) 100%);
+  background: linear-gradient(135deg, rgba(15,138,130,.88), rgba(42,168,155,.82));
   color: #fff;
-  backdrop-filter: blur(6px) saturate(1.5); -webkit-backdrop-filter: blur(6px) saturate(1.5);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.45),
-    inset 0 0 0 1px rgba(255,255,255,.22),
-    0 3px 10px rgba(15,138,130,.22);
-}
-/* Lichtkante oben: der eigentliche Glaseffekt */
-.seg.seg-gruen .seg-an::before {
-  content: ''; position: absolute; inset: 1px 6px auto 6px; height: 45%;
-  border-radius: 9999px 9999px 40% 40%;
-  background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0));
-  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(15,138,130,.28), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 1px 0 rgba(255,255,255,.4);
 }
 
 /* Scrollbar ausblenden, Scrollen bleibt möglich (z. B. Info-Popups). */
