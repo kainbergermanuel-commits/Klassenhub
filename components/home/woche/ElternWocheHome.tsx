@@ -311,6 +311,7 @@ export default function ElternWocheHome(p: Props) {
               confirmableUntil={p.dutyConfirmableUntil}
               isPreview={p.isPreview}
               dienstNurLesen
+              danach={plan.spaeter}
             />
           </AnimateIn>
           <AnimateIn delay={90}>
@@ -323,7 +324,7 @@ export default function ElternWocheHome(p: Props) {
             <div className="max-lg:hidden">
               <AttendanceParentCard childFirstName={childFirst} upcomingEntries={p.absences} today={p.heute} glas />
             </div>
-            <AnimateIn delay={130}>
+            <AnimateIn delay={130} className="max-lg:hidden">
               <SpaeterKarte termine={plan.spaeter.termine} erinnerungen={plan.spaeter.erinnerungen} />
             </AnimateIn>
           </div>

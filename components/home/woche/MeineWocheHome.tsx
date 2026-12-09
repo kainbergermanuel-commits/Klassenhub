@@ -419,13 +419,13 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
             <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} onUeben={toggleUeben} />
           </AnimateIn>
           <AnimateIn delay={60}>
-            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} />
+            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} danach={plan.spaeter} />
           </AnimateIn>
         </div>
 
         <div className="relative min-w-0">
           <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
-            <AnimateIn delay={130}>
+            <AnimateIn delay={130} className="max-lg:hidden">
               <SpaeterKarte termine={plan.spaeter.termine} erinnerungen={plan.spaeter.erinnerungen} />
             </AnimateIn>
           </div>

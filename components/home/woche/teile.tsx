@@ -127,7 +127,7 @@ export function HueChip({ h }: { h: WocheHue }) {
   )
 }
 
-export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview, titel = 'Meine Woche', dienstNurLesen = false, heuteHue }: {
+export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview, titel = 'Meine Woche', dienstNurLesen = false, heuteHue, danach }: {
   tage: Wochenplan['tage']
   fortschritt: { erledigt: number; gesamt: number }
   duties: MyDuty[]
@@ -139,7 +139,12 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
   dienstNurLesen?: boolean
   /** Eigene Darstellung der HÜ in der Heute-Kachel (Kind: Verweis auf Vala). */
   heuteHue?: (hue: WocheHue[]) => React.ReactNode
+  /** Handy: „Danach“ als zweiter Reiter in dieser Karte statt eigener Karte.
+   *  Am Desktop bleibt „Danach“ eine eigene Karte in der rechten Spalte. */
+  danach?: { termine: WocheTermin[]; erinnerungen: WocheErinnerung[] }
 }) {
+  const [ansicht, setAnsicht] = useState<'woche' | 'danach'>('woche')
+  const zeigDanach = !!danach && ansicht === 'danach'
   return (
     <section className="home-glass relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       <div className="flex items-center justify-between gap-2 mb-3">
@@ -147,11 +152,22 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
           <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>view_week</span>
           {titel}
         </h2>
-        {fortschritt.gesamt > 0 && (
+        {fortschritt.gesamt > 0 && !zeigDanach && (
           <span className="text-[12px] font-bold text-kh-muted">{fortschritt.erledigt} von {fortschritt.gesamt} HÜ erledigt</span>
         )}
       </div>
 
+      {danach && (
+        <div className="seg flex mb-3 lg:hidden">
+          {([['woche', 'Diese Woche'], ['danach', 'Danach']] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setAnsicht(k)}
+              className={`flex-1 py-1.5 text-[12px] font-bold transition-all tap-sm ${ansicht === k ? 'seg-an' : ''}`}>{l}</button>
+          ))}
+        </div>
+      )}
+
+      {zeigDanach ? <div className="lg:hidden"><SpaeterInhalt termine={danach!.termine} erinnerungen={danach!.erinnerungen} /></div> : null}
+      <div className={zeigDanach ? 'hidden lg:block' : ''}>
       {duties.map(d => <DienstLeiste key={d.id} duty={d} confirmableUntil={confirmableUntil} isPreview={isPreview} nurLesen={dienstNurLesen} />)}
 
       <div className="flex flex-col gap-2">
@@ -182,6 +198,7 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
           )
         })}
       </div>
+      </div>
     </section>
   )
 }
@@ -195,7 +212,14 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
         <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>upcoming</span>
         Danach
       </h2>
+      <SpaeterInhalt termine={termine} erinnerungen={erinnerungen} />
+    </section>
+  )
+}
 
+export function SpaeterInhalt({ termine, erinnerungen }: { termine: WocheTermin[]; erinnerungen: WocheErinnerung[] }) {
+  return (
+    <>
       <div className="flex items-center justify-between mb-1.5">
         <h3 className="text-[12.5px] font-extrabold text-kh-muted">Termine</h3>
         <Link href="/termine" className="text-[12px] font-semibold text-kh-teal hover:underline active:opacity-60">Alle</Link>
@@ -229,7 +253,7 @@ export function SpaeterKarte({ termine, erinnerungen }: { termine: WocheTermin[]
             ))}
           </ul>
         )}
-    </section>
+    </>
   )
 }
 
