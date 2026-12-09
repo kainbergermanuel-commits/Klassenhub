@@ -26,24 +26,34 @@ const WINTER: Punkt = {
   text: 'Bis 6. Jänner begleitet das Winterbild alle Seiten, nicht mehr nur die Startseite.',
 }
 
+const PUSH_ELTERN: Punkt = {
+  icon: 'notifications', farbe: '#C98A2B', titel: 'Mehr Benachrichtigungen, wenn Sie wollen',
+  text: 'Neu: ein Hinweis bei neuen Erinnerungen und um 18 Uhr eine Nachricht mit allem für morgen. Unter Einstellungen → Benachrichtigungen wählen Sie selbst, was kommt. Zwischen 20 und 7 Uhr ist Ruhe.',
+}
+const PUSH_LEHRER: Punkt = {
+  icon: 'notifications', farbe: '#C98A2B', titel: 'Morgen-Briefing aufs Handy',
+  text: 'An Schultagen um 7:15 kurz zusammengefasst: Abmeldungen, offene Meldungen, Ihre Aufsichten, Schularbeiten. Ein- und ausschalten unter Einstellungen → Benachrichtigungen.',
+}
+
 const INHALT: Record<DesignVariante, { titel: string; punkte: Punkt[] }> = {
   lehrer: {
     titel: 'Die Startseite ist aufgeräumt',
     punkte: [
       { icon: 'dashboard', farbe: '#0F8A82', titel: 'Weniger, dafür klarer', text: 'Termine und Erinnerungen haben eigene Karten und zeigen nur das Nächste. Mehr gibt es per Aufklappen.' },
       { icon: 'groups', farbe: '#4A8FB0', titel: 'Anwesenheit auf einen Blick', text: 'Unter „Auf einen Blick“ stehen jetzt Anwesenheit und Hausübungen zum Umschalten. Die Reise-Anzeige des Abenteuers ist von der Startseite verschwunden.' },
-      { icon: 'supervisor_account', farbe: '#C98A2B', titel: 'Neuer Reiter „Aufsichten“', text: 'In der Agenda sehen Sie alle Gangaufsichten der Woche auf einmal.' },
+      { icon: 'supervisor_account', farbe: '#4A8FB0', titel: 'Neuer Reiter „Aufsichten“', text: 'In der Agenda sehen Sie alle Gangaufsichten der Woche auf einmal.' },
+      PUSH_LEHRER,
       GLAS,
     ],
   },
-  eltern: { titel: 'ClassHaven sieht frischer aus', punkte: [GLAS, WINTER] },
+  eltern: { titel: 'Neu in ClassHaven', punkte: [PUSH_ELTERN, GLAS, WINTER] },
   kind: { titel: 'ClassHaven sieht frischer aus', punkte: [GLAS, WINTER] },
   'eltern-woche': {
     titel: 'Ihre neue Startseite',
     punkte: [
       { icon: 'checklist', farbe: '#0F8A82', titel: 'Was ist für Sie zu tun?', text: 'Ganz oben steht, was Ihre Aufmerksamkeit braucht: Unterschriften, Geld, Elternbriefe. Darunter, was gut zu wissen ist.' },
       { icon: 'visibility', farbe: '#5B7A99', titel: 'Gesehen statt bestätigt', text: 'Auf der Startseite tippen Sie bei Hausübungen nur noch „Gesehen“. Erledigen und abhaken macht Ihr Kind selbst.' },
-      GLAS,
+      PUSH_ELTERN,
     ],
   },
   'kind-woche': {
