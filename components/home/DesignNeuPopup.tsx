@@ -89,7 +89,7 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
       aria-modal="true"
       aria-labelledby="design-neu-titel"
     >
-      <div className="modal-panel w-full max-w-[380px] max-h-[88vh] overflow-y-auto rounded-3xl p-6 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
+      <div className="modal-panel w-full max-w-[380px] max-h-[90vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
         <div className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-kh-teal bg-kh-teal/10">
             <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
@@ -98,9 +98,9 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
           <h2 id="design-neu-titel" className="font-extrabold text-[19px] leading-snug text-kh-dark mt-3">{t.titel}</h2>
         </div>
 
-        <div className="flex flex-col gap-2.5 mt-5">
+        <div className="flex flex-col gap-2 mt-4">
           {t.punkte.map(p => (
-            <div key={p.titel} className="flex gap-3 items-start rounded-2xl p-3 bg-white/70 ring-1 ring-kh-border/40">
+            <div key={p.titel} className="flex gap-3 items-start rounded-2xl px-3 py-2.5 bg-white/70 ring-1 ring-kh-border/40">
               <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${p.farbe}1a`, color: p.farbe }}>
                 <span className="msym text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>{p.icon}</span>
               </span>
@@ -115,7 +115,7 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
         <button
           type="button"
           onClick={weg}
-          className="mt-5 w-full px-4 py-2.5 rounded-full gradient-teal text-white text-[13.5px] font-extrabold hover:brightness-105 transition-[filter,opacity] duration-150 tap"
+          className="mt-4 w-full px-4 py-2.5 rounded-full gradient-teal text-white text-[13.5px] font-extrabold hover:brightness-105 transition-[filter,opacity] duration-150 tap"
         >
           Alles klar
         </button>
