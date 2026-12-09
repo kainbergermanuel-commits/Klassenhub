@@ -143,14 +143,12 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
             (AgendaPanel) — beide Karten stehen auf derselben Startseite, zwei
             verschiedene Umschalter-Stile nebeneinander wirkten zufällig. Gilt
             über diese Komponente automatisch für Lehrer- UND Elternansicht. */}
-        <div className="flex gap-0.5 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white flex-shrink-0">
+        <div className="seg flex-shrink-0">
           {tabs.map(([v, lbl]) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`relative px-3 py-1.5 rounded-md text-[11px] font-bold transition-all tap-sm ${
-                view === v ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'
-              }`}
+              className={`relative px-3.5 max-sm:px-2.5 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${view === v ? 'seg-an' : ''}`}
             >
               {lbl}
               {/* Punkt am Planung-Reiter: heute steht etwas in der Planung.

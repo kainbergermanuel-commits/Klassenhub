@@ -101,9 +101,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
     return (
       <button
         onClick={() => setTab(value)}
-        className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-          active ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'
-        }`}
+        className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all flex items-center justify-center gap-1 tap-sm ${active ? 'seg-an' : ''}`}
       >
         {label}
         {count > 0 && (
@@ -130,7 +128,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
             )}
           </h2>
         ) : (
-        <div className="flex-1 flex gap-0.5 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white">
+        <div className="seg flex-1">
           <TabButton value="erinnerungen" label="Erinnerungen" count={reminders.length} />
           <TabButton value="termine" label="Termine" count={eventCount ?? events.length} />
         </div>
