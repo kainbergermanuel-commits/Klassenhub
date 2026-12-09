@@ -1,15 +1,15 @@
 'use client'
 
-import { pctOf, RingTile, BarRow, RecapChip, StatTooltip, Sparkline, DistributionStrip, SectionLabel } from './statParts'
+import { pctOf, RingTile, BarRow, StatTooltip, Sparkline } from './statParts'
 
 export interface TeacherStats {
-  /** Reise: Kinder mit aktivem (eltern-bestätigtem) Streak + anonyme Verteilung. */
-  reise: {
-    active: number
+  /** Anwesenheit: heute da (von allen) + Quote der letzten zehn Schultage. */
+  anwesenheit: {
+    present: number
     total: number
-    /** Längenverteilung der Reisen — ohne Namen, zeigt Streuung statt Rangliste. */
-    buckets: { label: string; count: number }[]
-    longest: number
+    /** Heute Schultag? Am Wochenende wäre "16 von 16 da" sinnlos. */
+    schoolday: boolean
+    history: number[]
   }
   /** Hausübungen: abgegebene von möglichen Slots (Kinder × aktive HÜ). */
   homework: {
@@ -19,7 +19,7 @@ export interface TeacherStats {
     /** Veränderung in Prozentpunkten gegenüber dem vorigen Messpunkt. */
     trend: number
   }
-  /** Abgegeben, aber von den Eltern noch nicht bestätigt — ohne Bestätigung wächst keine Reise. */
+  /** Abgegeben, aber von den Eltern noch nicht bestätigt. */
   unconfirmed: number
   /** Erinnerungen: gesehene von möglichen (Kinder × bevorstehende). null = keine. */
   reminders: { seen: number; total: number } | null
@@ -29,8 +29,6 @@ export interface TeacherStats {
    *  `weekStarted` = false am Sonntag, wenn die angezeigte Dienstwoche erst
    *  beginnt — dann wäre "0 von N erledigt" irreführend statt informativ. */
   dienste: { done: number; assigned: number; weekStarted: boolean } | null
-  /** Kollektiver Rückblick auf die letzte Woche. null = ruhige Woche. */
-  recap: { hwConfirmed: number; activeKids: number; riddlesSolved: number } | null
 }
 
 /**
@@ -41,13 +39,14 @@ export interface TeacherStats {
  * "24 %" nicht raten lässt, worauf sich die Zahl bezieht.
  */
 export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
-  const reisePct = pctOf(stats.reise.active, stats.reise.total)
+  const att = stats.anwesenheit
+  const attPct = pctOf(att.present, att.total)
   const hwPct = pctOf(stats.homework.submitted, stats.homework.slots)
   const remPct = stats.reminders ? pctOf(stats.reminders.seen, stats.reminders.total) : 0
   const dienstePct = stats.dienste && stats.dienste.weekStarted ? pctOf(stats.dienste.done, stats.dienste.assigned) : 0
 
   return (
-    <div className="home-glass bg-white rounded-[20px] p-4 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="kh-card p-4">
       <div className="flex items-center gap-2 mb-3.5 px-1">
         <span className="msym text-[19px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
         <h2 className="font-extrabold text-base text-kh-dark">Auf einen Blick</h2>
@@ -55,27 +54,23 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
 
       <div className="flex flex-col gap-2.5">
         <StatTooltip
-          title="Kinder mit aktiver Reise"
-          body={`Mindestens eine Hausübung in Folge, von einem Elternteil bestätigt. Eingefrorene Tage unterbrechen die Reise nicht.${
-            stats.reise.longest > 0 ? ` Längste Reise gerade: ${stats.reise.longest} Etappen.` : ''
-          }`}
+          title="Anwesenheit"
+          body={att.schoolday
+            ? `${att.present} von ${att.total} Kindern sind heute da. Zu spät oder früher gegangen zählt als da. Der Verlauf zeigt die Anwesenheitsquote der letzten zehn Schultage.`
+            : 'Heute ist kein Schultag. Der Verlauf zeigt die Anwesenheitsquote der letzten zehn Schultage.'}
         >
           <RingTile
-            href="/streaks"
-            icon="explore" iconColor="#B9791A" ringColor="#E8A020"
-            pct={reisePct}
-            value={stats.reise.active} small={`von ${stats.reise.total}`}
-            label={stats.reise.active === 1 ? 'Kind auf Reise' : 'Kinder auf Reise'}
-            footer={
-              stats.reise.total > 0 ? (
-                <>
-                  <div className="text-[10px] font-bold text-kh-muted uppercase tracking-wide mb-1.5">
-                    Reiselängen in der Klasse
-                  </div>
-                  <DistributionStrip buckets={stats.reise.buckets} color="#E8A020" />
-                </>
-              ) : undefined
-            }
+            href="/anwesenheit"
+            icon="how_to_reg" iconColor="#4A8FB0" ringColor="#4A8FB0"
+            pct={att.schoolday ? attPct : 0}
+            value={att.schoolday ? att.present : att.total} small={att.schoolday ? `von ${att.total}` : 'Kinder'}
+            label={att.schoolday ? 'heute anwesend' : 'Kein Schultag heute'}
+            footer={att.total > 0 && att.history.length >= 2 ? (
+              <>
+                <div className="text-[11px] font-semibold text-kh-muted mb-0.5">Letzte 10 Schultage</div>
+                <Sparkline values={att.history} color="#4A8FB0" />
+              </>
+            ) : undefined}
           />
         </StatTooltip>
 
@@ -99,7 +94,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
             footer={
               stats.homework.history.length >= 2 ? (
                 <>
-                  <div className="text-[10px] font-bold text-kh-muted uppercase tracking-wide mb-0.5">
+                  <div className="text-[11px] font-semibold text-kh-muted mb-0.5">
                     Letzte {stats.homework.history.length} fällige HÜ
                   </div>
                   <Sparkline values={stats.homework.history} color="#0F8A82" />
@@ -116,7 +111,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
         {stats.unconfirmed > 0 && (
           <StatTooltip
             title="Warten auf Eltern-Bestätigung"
-            body="Diese Abgaben sind da, aber noch nicht von einem Elternteil bestätigt. Erst die Bestätigung lässt die Reise des Kindes weiterwachsen."
+            body="Diese Abgaben sind da, aber noch nicht von einem Elternteil bestätigt."
           >
             <BarRow
               href="/hausaufgaben"
@@ -177,17 +172,6 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
         )}
       </div>
 
-      {stats.recap && (
-        <>
-          <div className="h-px bg-kh-border/50 my-3" />
-          <SectionLabel icon="history">Rückblick · letzte Woche</SectionLabel>
-          <div className="grid grid-cols-3 gap-1.5">
-            <RecapChip icon="task_alt" value={stats.recap.hwConfirmed} label="HÜ bestätigt" />
-            <RecapChip icon="groups" value={stats.recap.activeKids} label={stats.recap.activeKids === 1 ? 'Kind aktiv' : 'aktiv'} />
-            <RecapChip icon="extension" value={stats.recap.riddlesSolved} label="Rätsel" />
-          </div>
-        </>
-      )}
     </div>
   )
 }

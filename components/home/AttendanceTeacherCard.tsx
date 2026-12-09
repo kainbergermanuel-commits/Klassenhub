@@ -1,5 +1,6 @@
 'use client'
 
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -75,7 +76,7 @@ export default function AttendanceTeacherCard({ pendingReports, absentToday, stu
   if (visibleReports.length === 0 && visibleAbsent.length === 0 && !error) return null
 
   return (
-    <div className="bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="kh-card p-5">
       <div className="flex items-center gap-2 mb-4">
         <span className="msym text-[19px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>fact_check</span>
         <h2 className="flex-1 font-extrabold text-[15px] text-kh-dark truncate">Anwesenheit</h2>
@@ -93,9 +94,7 @@ export default function AttendanceTeacherCard({ pendingReports, absentToday, stu
       {/* Offene Elternmeldungen — mit einem Tap direkt von hier erledigen */}
       {visibleReports.length > 0 && (
         <div className="mb-1">
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-kh-muted/70 mb-2">
-            Offene {visibleReports.length === 1 ? 'Meldung' : 'Meldungen'}
-          </div>
+          <AbschnittsBadge titel={visibleReports.length === 1 ? 'Offene Meldung' : 'Offene Meldungen'} farbe={ABSCHNITT_FARBE.achtung} zahl={visibleReports.length} className="mb-2" />
           <div className="flex flex-col gap-1.5">
             {visibleReports.map(r => {
               const student = studentById[r.student_id]
@@ -134,9 +133,7 @@ export default function AttendanceTeacherCard({ pendingReports, absentToday, stu
       {/* Heute abwesend — kompakte Liste mit Status rechts */}
       {visibleAbsent.length > 0 && (
         <div className={visibleReports.length > 0 ? 'mt-3.5' : ''}>
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-kh-muted/70 mb-2">
-            Heute abwesend · {visibleAbsent.length}
-          </div>
+          <AbschnittsBadge titel="Heute abwesend" farbe={ABSCHNITT_FARBE.info} zahl={visibleAbsent.length} className="mb-2" />
           <div className="flex flex-col gap-0.5">
             {visibleAbsent.map(a => {
               const student = studentById[a.student_id]

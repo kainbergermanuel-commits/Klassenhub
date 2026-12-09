@@ -223,7 +223,7 @@ export function RingTile({
     <Link
       href={href}
       className="
-        group/tile block rounded-2xl bg-white p-3.5 border border-kh-border/50
+        group/tile block rounded-2xl bg-white/60 p-3.5 border border-kh-border/50
         hover:border-kh-teal/40 hover:shadow-[0_4px_14px_rgba(20,40,45,.08)] motion-safe:hover:-translate-y-px
         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kh-teal/50
         motion-safe:transition-all motion-safe:duration-200

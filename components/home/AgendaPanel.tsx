@@ -24,6 +24,8 @@ interface Props {
   userId?: string
   classId?: string
   myViewedIds?: string[]
+  /** Nur eine Liste zeigen, ohne Umschalter (Lehrer-Start: zwei eigene Karten). */
+  nur?: Tab
 }
 
 type Tab = 'erinnerungen' | 'termine'
@@ -42,8 +44,9 @@ function badgeStyle(days: number) {
   return { color: '#6E7E80', bg: '#ECE6D9' }
 }
 
-export default function AgendaPanel({ reminders, events = [], eventCount, subjects = [], role, userId, classId, myViewedIds = [] }: Props) {
-  const [tab, setTab] = useState<Tab>('erinnerungen')
+export default function AgendaPanel({ reminders, events = [], eventCount, subjects = [], role, userId, classId, myViewedIds = [], nur }: Props) {
+  const [tabState, setTab] = useState<Tab>('erinnerungen')
+  const tab = nur ?? tabState
   const [showAddReminder, setShowAddReminder] = useState(false)
   const [showAddEvent, setShowAddEvent] = useState(false)
   const router = useRouter()
@@ -97,12 +100,26 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
 
   return (
     <>
-    <div className="home-glass bg-white rounded-[20px] p-5 shadow-sm border border-kh-border/50 max-md:rounded-2xl max-md:border-0 max-md:bg-gradient-to-br max-md:from-white max-md:via-white max-md:to-kh-page max-md:shadow-[0_8px_16px_rgba(20,40,45,.10)]">
+    <div className="kh-card p-5">
       <div className="flex items-center gap-2 mb-4">
+        {nur ? (
+          <h2 className="flex-1 flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
+            <span className="msym text-[20px] flex-shrink-0" style={{ color: nur === 'erinnerungen' ? '#C98A2B' : '#4A8FB0', fontVariationSettings: "'FILL' 1" }}>
+              {nur === 'erinnerungen' ? 'push_pin' : 'calendar_month'}
+            </span>
+            <span className="truncate">{nur === 'erinnerungen' ? 'Erinnerungen' : 'Termine'}</span>
+            {(nur === 'erinnerungen' ? reminders.length : (eventCount ?? events.length)) > 0 && (
+              <span className="text-[11px] font-bold px-1.5 rounded-full bg-kh-dark/10 text-kh-dark">
+                {nur === 'erinnerungen' ? reminders.length : (eventCount ?? events.length)}
+              </span>
+            )}
+          </h2>
+        ) : (
         <div className="flex-1 flex gap-0.5 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white">
           <TabButton value="erinnerungen" label="Erinnerungen" count={reminders.length} />
           <TabButton value="termine" label="Termine" count={eventCount ?? events.length} />
         </div>
+        )}
         {canAdd ? (
           <button
             onClick={() => (tab === 'erinnerungen' ? setShowAddReminder(true) : setShowAddEvent(true))}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import HeuteAgenda, { type AgendaData } from './HeuteAgenda'
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import AgendaPanel from './AgendaPanel'
 import TeacherStatsPanel, { type TeacherStats } from './TeacherStatsPanel'
 import AddHomeworkModal from '@/components/homework/AddHomeworkModal'
@@ -124,7 +125,7 @@ export default function TeacherHome({
           </AnimateIn>
 
           {/* Upcoming + Recent homework */}
-          <AnimateIn delay={180} className="home-glass rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
+          <AnimateIn delay={180} className="kh-card p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark whitespace-nowrap min-w-0">
                 <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>assignment</span>
@@ -138,7 +139,7 @@ export default function TeacherHome({
                   <span className="msym text-[16px]">add</span>
                   Neue Hausübung
                 </button>
-                <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline flex-shrink-0">Alle</Link>
+                <Link href="/hausaufgaben" className="text-sm font-semibold text-kh-teal hover:underline active:opacity-60 flex-shrink-0">Alle</Link>
               </div>
             </div>
             {upcoming.length === 0 ? (
@@ -151,7 +152,7 @@ export default function TeacherHome({
                   const dateLabel = isToday ? 'Heute' : isTomorrow ? 'Morgen' : new Date(hw.due_date).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'short' })
                   const dateColor = isToday ? '#C95040' : isTomorrow ? '#C98A2B' : '#6E7E80'
                   return (
-                    <div key={hw.id} className="flex items-center gap-3 rounded-xl bg-[#FAF8F3] px-3 py-2.5 overflow-hidden">
+                    <div key={hw.id} className="flex items-center gap-3 rounded-xl bg-white/55 px-3 py-2.5 overflow-hidden">
                       <div
                         className="w-9 h-9 rounded-[10px] flex items-center justify-center font-extrabold text-[13px] text-white flex-shrink-0"
                         style={{ background: `linear-gradient(135deg, ${hw.subject_color}ee 0%, ${hw.subject_color}99 100%)` }}
@@ -174,11 +175,7 @@ export default function TeacherHome({
 
             {recentOwn.length > 0 && (
               <>
-                <div className="flex items-center gap-2 mt-4 mb-2.5">
-                  <div className="flex-1 h-px bg-kh-border/60" />
-                  <span className="text-[11px] font-bold text-kh-muted uppercase tracking-wide">Kürzlich abgeschlossen</span>
-                  <div className="flex-1 h-px bg-kh-border/60" />
-                </div>
+                <AbschnittsBadge titel="Kürzlich abgeschlossen" farbe={ABSCHNITT_FARBE.vergangen} icon="history" className="mt-4 mb-2.5" />
                 <div className="flex flex-col gap-1.5">
                   {recentOwn.map(hw => (
                     <div key={hw.id} className="flex items-center gap-3 rounded-xl px-3 py-2">
@@ -208,9 +205,12 @@ export default function TeacherHome({
             einspaltigen Grid (Mobile) den Boden fuer die ganze Spur —
             die linke Spalte wird mitgezogen und bricht aus dem Bild. */}
         <div className="relative min-w-0">
-          <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
+          <div className="home-glass-panel glass-spalte flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
             <AnimateIn delay={120}>
-              <AgendaPanel reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
+              <AgendaPanel nur="erinnerungen" reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
+            </AnimateIn>
+            <AnimateIn delay={135}>
+              <AgendaPanel nur="termine" reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
             </AnimateIn>
             {/* Anwesenheit direkt unter Terminen/Erinnerungen — nur Desktop
                 (auf Mobile sitzt die Karte oben in der Hauptspalte) */}

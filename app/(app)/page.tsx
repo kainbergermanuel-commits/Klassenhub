@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { resolveActiveChild, getClass } from '@/lib/auth'
-import { todayISO, getRelevantMondayOfWeek, getMondayOfWeek, schoolYearStartISO, addDaysISO, localDateOf, todayLocal, getWeekNumber, isOver, isActionable } from '@/lib/date'
+import { todayISO, getRelevantMondayOfWeek, getMondayOfWeek, schoolYearStartISO, addDaysISO, localDateOf, todayLocal, getWeekNumber, isOver, isActionable, isSchoolday, schooldayOnOrBefore, stepSchoolday } from '@/lib/date'
+import { isAbsence } from '@/lib/attendance'
 import { computeStreak, currentMilestone, findBreakingHomework, freezeWouldHelp, crystalWouldHelp, groupFrozenByStudent, effectiveDueDate, VETERAN_MILESTONE, MILESTONES } from '@/lib/streak'
 import { hwForStudent, studentCountForHw } from '@/lib/homeworkScope'
 import { countClassGoalDone, suggestGoalTarget } from '@/lib/classGoal'
@@ -52,21 +53,6 @@ function nextEventLabel(events: AgendaEvent[], today: string): string | null {
 
 /** Prozent-Anteil, gerundet, 0 bei Nenner 0 (Server-Pendant zu pctOf im Panel). */
 const pctOfNum = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0)
-
-/** Anonyme Längenverteilung der Reisen — zeigt Streuung statt Rangliste. */
-function streakBuckets(streaks: number[]) {
-  const ranges: { label: string; min: number; max: number }[] = [
-    { label: '0', min: 0, max: 0 },
-    { label: '1–3', min: 1, max: 3 },
-    { label: '4–7', min: 4, max: 7 },
-    { label: '8–14', min: 8, max: 14 },
-    { label: '15+', min: 15, max: Infinity },
-  ]
-  return ranges.map(r => ({
-    label: r.label,
-    count: streaks.filter(s => s >= r.min && s <= r.max).length,
-  }))
-}
 
 export default async function HomePage() {
   const { user, profile, activeClassId, isPreview } = await getEffectiveAuth()
@@ -164,8 +150,10 @@ export default async function HomePage() {
     const allCompletionsP = allHwIds.length > 0
       ? Promise.resolve(supabase.from('homework_completions').select('homework_id,student_id,confirmed_by_parent_at').in('homework_id', allHwIds))
       : Promise.resolve({ data: [] })
-    const lastWeekRiddlesP = Promise.resolve(supabase
-      .from('quest_riddle_solutions').select('solved_at').eq('class_id', activeClassId))
+    // Anwesenheitsverlauf fürs Statistik-Panel: Fehltage der letzten zwei Wochen.
+    const statsAttendanceP = Promise.resolve(supabase.from('attendance' as never)
+      .select('student_id,date,status').eq('class_id', activeClassId)
+      .gte('date', addDaysISO(-16)).lte('date', today)) as unknown as Promise<{ data: { student_id: string; date: string; status: string }[] | null }>
     const statsReminderIds = upcomingReminders.map(r => r.id)
     const statsDutyIds = duties.map(d => d.id)
     const statsReminderViewsP = statsReminderIds.length > 0
@@ -228,7 +216,6 @@ export default async function HomePage() {
     // allHwForStreaks/recentHw waren eigene Abfragen desselben Schuljahres-
     // Fensters, das oben (homeworkAll) schon geladen ist — hier nur noch
     // gefiltert/geschnitten statt neu abgefragt.
-    const allHwForStreaks = homeworkAll
     // Gruppen-HÜ hier schon aussortieren, nicht erst in der Ansicht: sonst
     // verbrauchte eine Gruppen-Hausübung einen der drei Plätze und die Liste
     // bliebe leer, obwohl es eigene gäbe. (Sie gehören unter /gruppen, siehe
@@ -238,27 +225,6 @@ export default async function HomePage() {
       .slice(0, 3)
 
     const { data: allCompletions } = await allCompletionsP
-
-    // ─── WOCHENRÜCKBLICK (letzte Woche, kollektiv, kein Ranking) ─────────────
-    // Fenster: der Montag der letzten Woche bis Sonntag. Bewusst kollektive
-    // Summen (Prinzip 1/5: Klarheit für Lehrpersonen, keine Gamifizierung).
-    const lastWeekStart = addDaysISO(-7, new Date(`${dutyWeekStart}T00:00:00`))
-    const lastWeekEnd = addDaysISO(-1, new Date(`${dutyWeekStart}T00:00:00`))
-    const inLastWeek = (iso: string) => {
-      const d = localDateOf(iso)
-      return d >= lastWeekStart && d <= lastWeekEnd
-    }
-    const lastWeekConfirmations = (allCompletions ?? []).filter(c => {
-      const at = (c as { confirmed_by_parent_at?: string | null }).confirmed_by_parent_at
-      return at ? inLastWeek(at) : false
-    })
-    const { data: lastWeekRiddles } = await lastWeekRiddlesP
-    const recapHwConfirmed = lastWeekConfirmations.length
-    const recapActiveKids = new Set(lastWeekConfirmations.map(c => c.student_id)).size
-    const recapRiddles = ((lastWeekRiddles ?? []) as { solved_at: string }[]).filter(r => inLastWeek(r.solved_at)).length
-    const weeklyRecap = (recapHwConfirmed > 0 || recapRiddles > 0)
-      ? { hwConfirmed: recapHwConfirmed, activeKids: recapActiveKids, riddlesSolved: recapRiddles }
-      : null
 
     const students = allStudents ?? []
 
@@ -274,47 +240,23 @@ export default async function HomePage() {
     // Erinnerungen, bevorstehende Termine, Dienst-Erfüllung dieser Woche.
     const studentIds = students.map(s => s.id)
     const [
-      { data: statsFreezes },
-      { data: statsExtensions },
+      { data: statsAttendance },
       { data: statsReminderViews },
       { data: statsDutyCompletions },
-    ] = await Promise.all([
-      studentIds.length > 0
-        ? supabase.from('streak_freezes').select('student_id,homework_id,created_at').in('student_id', studentIds)
-        : Promise.resolve({ data: [] }),
-      studentIds.length > 0
-        ? supabase.from('homework_extensions').select('student_id,homework_id,extra_days,created_at').in('student_id', studentIds)
-        : Promise.resolve({ data: [] }),
-      statsReminderViewsP,
-      statsDutyCompletionsP,
-    ])
+    ] = await Promise.all([statsAttendanceP, statsReminderViewsP, statsDutyCompletionsP])
 
-    // Reise: Anzahl Kinder mit aktivem (eltern-bestätigtem) Streak ≥ 1
-    const statsFrozenByStudent = groupFrozenByStudent(statsFreezes ?? [])
-    const statsExtByStudent = new Map<string, Map<string, number>>()
-    for (const e of statsExtensions ?? []) {
-      if (!statsExtByStudent.has(e.student_id)) statsExtByStudent.set(e.student_id, new Map())
-      statsExtByStudent.get(e.student_id)!.set(e.homework_id, e.extra_days)
+    // Anwesenheit: heute da + Quote der letzten zehn Schultage (ältest → neuest).
+    // Nur echte Fehltage (isAbsence), Teilabwesenheiten zählen als da.
+    const absentByDate = new Map<string, Set<string>>()
+    for (const a of statsAttendance ?? []) {
+      if (!isAbsence(a) || !studentIds.includes(a.student_id)) continue
+      if (!absentByDate.has(a.date)) absentByDate.set(a.date, new Set())
+      absentByDate.get(a.date)!.add(a.student_id)
     }
-    const statsConfirmedByStudent = new Map<string, Set<string>>()
-    for (const c of allCompletions ?? []) {
-      if ((c as { confirmed_by_parent_at?: string | null }).confirmed_by_parent_at) {
-        if (!statsConfirmedByStudent.has(c.student_id)) statsConfirmedByStudent.set(c.student_id, new Set())
-        statsConfirmedByStudent.get(c.student_id)!.add(c.homework_id)
-      }
-    }
-    // Die einzelnen Streaks behalten wir (statt nur zu zählen) — daraus fällt
-    // die anonyme Längenverteilung fürs Panel ohne weitere Abfrage ab.
-    // hwForStudent pro Kind: Lehrpersonen sehen per RLS alle Zeilen, auch die
-    // für einzelne Kinder ausgenommenen. Ohne den Filter zählte eine
-    // Ausnahme dem Kind hier als versäumt und riss seine Flamme.
-    const statsStreaks = students.map(s => computeStreak(
-      statsConfirmedByStudent.get(s.id) ?? new Set(),
-      hwForStudent(allHwForStreaks, s.id), today,
-      statsFrozenByStudent.get(s.id), statsExtByStudent.get(s.id),
-    ))
-    const reiseActive = statsStreaks.filter(st => st >= 1).length
-    const reiseLongest = statsStreaks.length > 0 ? Math.max(...statsStreaks) : 0
+    const attDays: string[] = []
+    for (let d = schooldayOnOrBefore(today); attDays.length < 10; d = stepSchoolday(d, -1)) attDays.unshift(d)
+    const attHistory = attDays.map(d => pctOfNum(studentIds.length - (absentByDate.get(d)?.size ?? 0), studentIds.length))
+    const attPresentToday = studentIds.length - (absentByDate.get(today)?.size ?? 0)
 
     // Erinnerungen: von allen möglichen (Kinder × bevorstehende Erinnerungen)
     // wie viele wurden gesehen. Views von Kindern zählen, die evtl. nicht mehr
@@ -358,9 +300,9 @@ export default async function HomePage() {
     // nur so viele Plätze bei, wie sie Kinder betrifft.
     const statsHwSlots = homework.reduce((n, h) => n + studentCountForHw(h, studentIds), 0)
     const teacherStats = {
-      reise: {
-        active: reiseActive, total: studentCount ?? 0,
-        buckets: streakBuckets(statsStreaks), longest: reiseLongest,
+      anwesenheit: {
+        present: attPresentToday, total: studentIds.length, schoolday: isSchoolday(today),
+        history: attHistory,
       },
       homework: {
         submitted: submittedCount ?? 0, slots: statsHwSlots, active: homework.length,
@@ -370,7 +312,6 @@ export default async function HomePage() {
       reminders: statsReminderIds.length > 0 ? { seen: reminderSeen, total: reminderTotal } : null,
       termine: { count: upcomingEventCount ?? upcomingEvents.length, nextLabel: nextEventLabel(upcomingEvents, today) },
       dienste: statsDutyIds.length > 0 ? { done: keptUpStudents.size, assigned: assignedStudents.size, weekStarted: confirmableWeekday(dutyWeekStart) > 0 } : null,
-      recap: weeklyRecap,
     }
 
     // ─── HEUTIGE AGENDA (Header-Card über "Demnächst fällig") ────────────────
