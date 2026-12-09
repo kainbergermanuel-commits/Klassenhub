@@ -44,6 +44,11 @@ function badgeStyle(days: number) {
   return { color: '#6E7E80', bg: '#ECE6D9' }
 }
 
+function addDaysISOFrom(iso: string, n: number) {
+  const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export default function AgendaPanel({ reminders, events = [], eventCount, subjects = [], role, userId, classId, myViewedIds = [], nur }: Props) {
   const [tabState, setTab] = useState<Tab>('erinnerungen')
   const tab = nur ?? tabState
@@ -60,9 +65,19 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
     router.refresh()
   }
 
+  // Einzelkarten (nur): Erinnerungen auf die nächsten 3, Termine auf die
+  // nächsten 12 Tage kürzen; der Rest lässt sich aufklappen.
+  const [alle, setAlle] = useState(false)
+  const bis12 = addDaysISOFrom(todayISO(), 12)
+  const kurzR = nur ? reminders.slice(0, 3) : reminders
+  const kurzE = nur ? events.filter(e => e.start_date <= bis12) : events
+  const zeigR = alle ? reminders : kurzR
+  const zeigE = alle ? events : kurzE
+  const mehr = tab === 'erinnerungen' ? reminders.length - kurzR.length : events.length - kurzE.length
+
   // Erinnerungen nach Datum gruppieren
   const reminderGroups: { date: string; items: Reminder[] }[] = []
-  for (const r of reminders) {
+  for (const r of zeigR) {
     const last = reminderGroups[reminderGroups.length - 1]
     if (last && last.date === r.event_date) last.items.push(r)
     else reminderGroups.push({ date: r.event_date, items: [r] })
@@ -70,7 +85,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
 
   // Termine nach Startdatum gruppieren
   const eventGroups: { date: string; items: AgendaEvent[] }[] = []
-  for (const e of events) {
+  for (const e of zeigE) {
     const last = eventGroups[eventGroups.length - 1]
     if (last && last.date === e.start_date) last.items.push(e)
     else eventGroups.push({ date: e.start_date, items: [e] })
@@ -100,8 +115,8 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
 
   return (
     <>
-    <div className="kh-card p-5">
-      <div className="flex items-center gap-2 mb-4">
+    <div className={`kh-card ${nur === 'erinnerungen' && reminders.length === 0 ? 'px-5 py-4' : 'p-5'}`}>
+      <div className={`flex items-center gap-2 ${nur === 'erinnerungen' && reminders.length === 0 ? 'mb-2' : 'mb-4'}`}>
         {nur ? (
           <h2 className="flex-1 flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
             <span className="msym text-[20px] flex-shrink-0" style={{ color: nur === 'erinnerungen' ? '#C98A2B' : '#4A8FB0', fontVariationSettings: "'FILL' 1" }}>
@@ -141,10 +156,14 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
 
       {tab === 'erinnerungen' ? (
         reminderGroups.length === 0 ? (
+          nur ? (
+            <p className="text-[13px] font-medium text-kh-muted -mt-1">Keine bevorstehenden Erinnerungen.</p>
+          ) : (
           <div className="text-center py-10 text-kh-muted">
             <span className="mx-auto mb-3 flex w-14 h-14 items-center justify-center rounded-full bg-kh-teal/10 ring-1 ring-kh-teal/15"><span className="msym text-[28px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>push_pin</span></span>
             <p className="text-sm font-medium">Keine bevorstehenden Erinnerungen.</p>
           </div>
+          )
         ) : (
           <div className="flex flex-col gap-5">
             {reminderGroups.map(g => (
@@ -200,7 +219,9 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
           </div>
         )
       ) : (
-        eventGroups.length === 0 ? (
+        eventGroups.length === 0 && nur && mehr > 0 ? (
+          <p className="text-[13px] font-medium text-kh-muted -mt-1">In den nächsten 12 Tagen keine Termine.</p>
+        ) : eventGroups.length === 0 ? (
           <div className="text-center py-10 text-kh-muted">
             <span className="mx-auto mb-3 flex w-14 h-14 items-center justify-center rounded-full bg-kh-teal/10 ring-1 ring-kh-teal/15"><span className="msym text-[28px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>calendar_month</span></span>
             <p className="text-sm font-medium">Keine bevorstehenden Termine.</p>
@@ -248,6 +269,15 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
         )
       )}
 
+      {nur && mehr > 0 && (
+        <button
+          onClick={() => setAlle(a => !a)}
+          className="mt-4 w-full flex items-center justify-center gap-1 rounded-xl py-2 text-[12.5px] font-bold text-kh-teal bg-white/50 hover:bg-white/70 tap"
+        >
+          {alle ? 'Weniger anzeigen' : `${mehr} weitere ${tab === 'erinnerungen' ? (mehr === 1 ? 'Erinnerung' : 'Erinnerungen') : (mehr === 1 ? 'Termin' : 'Termine')}`}
+          <span className="msym text-[16px]">{alle ? 'expand_less' : 'expand_more'}</span>
+        </button>
+      )}
     </div>
 
     {showAddReminder && classId && userId && (

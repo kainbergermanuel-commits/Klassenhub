@@ -61,7 +61,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
         >
           <RingTile
             href="/anwesenheit"
-            icon="how_to_reg" iconColor="#4A8FB0" ringColor="#4A8FB0"
+            icon="groups" iconColor="#4A8FB0" ringColor="#4A8FB0"
             pct={att.schoolday ? attPct : 0}
             value={att.schoolday ? att.present : att.total} small={att.schoolday ? `von ${att.total}` : 'Kinder'}
             label={att.schoolday ? 'heute anwesend' : 'Kein Schultag heute'}
@@ -138,21 +138,6 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
             />
           </StatTooltip>
         )}
-
-        <StatTooltip
-          title="Bevorstehende Termine"
-          body={stats.termine.nextLabel
-            ? `Nächster Termin: ${stats.termine.nextLabel}.`
-            : 'Aktuell sind keine Termine eingetragen.'}
-        >
-          <BarRow
-            href="/termine"
-            icon="calendar_month" iconColor="#4A8FB0" barColor="#4A8FB0"
-            label={stats.termine.nextLabel ?? 'Bevorstehende Termine'}
-            value={`${stats.termine.count}`}
-            pct={null}
-          />
-        </StatTooltip>
 
         {stats.dienste && (
           <StatTooltip
