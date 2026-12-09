@@ -133,7 +133,7 @@ export default function PushSettingsCard({ rolle, mitFlamme = true }: { rolle: '
     </div>
     <p className="flex items-center gap-1.5 text-[12px] text-kh-muted font-medium px-1">
       <span className="msym text-[15px]">nights_stay</span>
-      Zwischen 20 und 7 Uhr kommen nur Mitteilungsheft-Nachrichten, alles andere wartet bis zum Morgen.
+      {du ? 'Zwischen 20 und 7 Uhr kommt nichts.' : 'Zwischen 20 und 7 Uhr kommen nur Mitteilungsheft-Nachrichten, alles andere wartet bis zum Morgen.'}
     </p>
     </>
   )
