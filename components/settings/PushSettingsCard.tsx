@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   removePushSubscription, sendTestPush,
   loadNotificationPrefs, setNotificationPref,
@@ -147,7 +148,8 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
           <span className="msym text-[19px]">info</span>
         </button>
       </div>
-      {info && <PushInfo onClose={() => setInfo(false)} />}
+      {/* Portal: die Glaskarte (backdrop-filter) fängt sonst position:fixed ein */}
+      {info && createPortal(<PushInfo onClose={() => setInfo(false)} />, document.body)}
 
       {status === 'loading' && <p className="text-sm text-kh-muted">Wird geprüft …</p>}
 

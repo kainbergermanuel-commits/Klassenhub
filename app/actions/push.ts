@@ -55,7 +55,10 @@ export async function setNotificationPref(kind: PushKind, enabled: boolean): Pro
   const supabase = await createClient()
   const { error } = await supabase.from('notification_prefs' as never)
     .upsert({ user_id: user.id, kind, enabled } as never, { onConflict: 'user_id,kind' })
-  return error ? { error: error.message } : {}
+  if (!error) return {}
+  // Neue Art, aber Migration noch nicht eingespielt (Check-Constraint)
+  if (error.code === '23514') return { error: 'Diese Einstellung ist bald verfügbar.' }
+  return { error: 'Konnte nicht gespeichert werden. Bitte später noch einmal versuchen.' }
 }
 
 /**
