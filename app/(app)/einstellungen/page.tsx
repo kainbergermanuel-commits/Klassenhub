@@ -90,7 +90,7 @@ export default async function SettingsPage() {
             Nur mit echtem Login: in der Rollen-Vorschau nie ein Gerät abonnieren. */}
         {realProfile && realProfile.role !== 'student' && effectiveProfile?.id === realProfile.id && (
           <AnimateIn delay={45}>
-            <PushSettingsCard />
+            <PushSettingsCard rolle={realProfile.role === 'teacher' ? 'teacher' : 'parent'} />
           </AnimateIn>
         )}
         <AnimateIn delay={60}>

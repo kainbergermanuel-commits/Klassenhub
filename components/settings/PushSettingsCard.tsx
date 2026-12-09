@@ -6,25 +6,41 @@ import {
   loadNotificationPrefs, setNotificationPref,
 } from '@/app/actions/push'
 import type { PushSubscriptionJSON } from '@/lib/push/send'
+import type { PushKind } from '@/lib/push/recipients'
 import { deviceStatus, enablePush, type DeviceStatus } from '@/lib/push/client'
 
 type Status = 'loading' | DeviceStatus
 
+type Art = { kind: PushKind; titel: string; text: string; icon: string }
+
+/** Welche Arten eine Rolle bekommt, und wie sie heißen. Reihenfolge = Anzeige. */
+const ARTEN: Record<'parent' | 'teacher', Art[]> = {
+  parent: [
+    { kind: 'messages', icon: 'menu_book', titel: 'Mitteilungsheft', text: 'Sofort, wenn eine Lehrperson schreibt.' },
+    { kind: 'reminders', icon: 'push_pin', titel: 'Neue Erinnerungen', text: 'Wenn etwas zu unterschreiben, mitzugeben oder zu beachten ist.' },
+    { kind: 'vorabend', icon: 'nights_stay', titel: 'Am Vorabend', text: 'Um 18 Uhr alles, was morgen gebraucht wird, in einer Nachricht.' },
+  ],
+  teacher: [
+    { kind: 'messages', icon: 'menu_book', titel: 'Mitteilungsheft', text: 'Sofort, wenn Eltern Ihnen schreiben oder antworten.' },
+    { kind: 'briefing', icon: 'wb_sunny', titel: 'Morgen-Briefing', text: 'Um 7:15 an Schultagen: Abmeldungen, offene Meldungen, Ihre Aufsichten, Schularbeiten. Nur wenn etwas ansteht.' },
+  ],
+}
+
 /** Push-Benachrichtigungen fürs Gerät ein-/ausschalten. Fragt die
  *  Browser-Erlaubnis erst auf Knopfdruck, nie beim Laden der Seite. */
-export default function PushSettingsCard() {
+export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher' }) {
+  const arten = ARTEN[rolle]
   const [status, setStatus] = useState<Status>('loading')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const [messagesOn, setMessagesOn] = useState(true)
+  const [prefs, setPrefs] = useState<Partial<Record<PushKind, boolean>>>({})
 
   useEffect(() => {
     (async () => {
       const s = await deviceStatus()
       setStatus(s)
       if (s !== 'on') return
-      const prefs = await loadNotificationPrefs().catch(() => ({}))
-      setMessagesOn((prefs as { messages?: boolean }).messages ?? true)
+      setPrefs(await loadNotificationPrefs().catch(() => ({})))
     })()
   }, [])
 
@@ -74,11 +90,11 @@ export default function PushSettingsCard() {
     }
   }
 
-  async function toggleMessages() {
-    const next = !messagesOn
-    setMessagesOn(next)
-    const res = await setNotificationPref('messages', next)
-    if (res.error) { setMessagesOn(!next); setMessage(res.error) }
+  async function umschalten(kind: PushKind) {
+    const next = !(prefs[kind] ?? true)
+    setPrefs(p => ({ ...p, [kind]: next }))
+    const res = await setNotificationPref(kind, next)
+    if (res.error) { setPrefs(p => ({ ...p, [kind]: !next })); setMessage(res.error) }
   }
 
   return (
@@ -117,8 +133,8 @@ export default function PushSettingsCard() {
       {status === 'off' && (
         <>
           <p className="text-sm text-kh-dark leading-relaxed mb-4">
-            Bei neuen Nachrichten im Mitteilungsheft erscheint ein Hinweis, auch wenn die App geschlossen ist.
-            Der Nachrichtentext wird dabei nicht angezeigt.
+            ClassHaven meldet sich, auch wenn die App geschlossen ist. Welche Hinweise Sie bekommen,
+            stellen Sie danach hier einzeln ein. Nachrichtentexte erscheinen nie auf dem Sperrbildschirm.
           </p>
           <button onClick={enable} disabled={busy} className="w-full py-3 rounded-full gradient-teal text-white text-sm font-bold hover:brightness-105 transition-[filter,opacity] duration-150 tap disabled:opacity-40">
             {busy ? 'Wird aktiviert …' : 'Aktivieren'}
@@ -128,10 +144,34 @@ export default function PushSettingsCard() {
 
       {status === 'on' && (
         <div className="flex flex-col gap-3">
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="text-sm font-semibold text-kh-dark">Mitteilungsheft</span>
-            <input type="checkbox" checked={messagesOn} onChange={toggleMessages} className="w-5 h-5 accent-[#0F8A82]" />
-          </label>
+          <div className="flex flex-col gap-1.5">
+            {arten.map(a => {
+              const an = prefs[a.kind] ?? true
+              return (
+                <button
+                  key={a.kind}
+                  type="button"
+                  role="switch"
+                  aria-checked={an}
+                  onClick={() => umschalten(a.kind)}
+                  className="flex items-start gap-3 rounded-xl px-3 py-2.5 bg-white/55 hover:bg-white/75 text-left transition-colors tap"
+                >
+                  <span className={`msym text-[19px] mt-0.5 flex-shrink-0 ${an ? 'text-kh-teal' : 'text-kh-muted/60'}`} style={{ fontVariationSettings: "'FILL' 1" }}>{a.icon}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className={`block text-sm font-bold ${an ? 'text-kh-dark' : 'text-kh-muted'}`}>{a.titel}</span>
+                    <span className="block text-[12px] text-kh-muted font-medium leading-snug mt-0.5">{a.text}</span>
+                  </span>
+                  <span className={`relative w-10 h-6 rounded-full flex-shrink-0 mt-0.5 transition-colors ${an ? 'bg-kh-teal' : 'bg-kh-border'}`}>
+                    <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-[left] ${an ? 'left-[18px]' : 'left-0.5'}`} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="flex items-center gap-1.5 text-[12px] text-kh-muted font-medium px-1">
+            <span className="msym text-[15px]">nights_stay</span>
+            Zwischen 20 und 7 Uhr kommen nur Mitteilungsheft-Nachrichten, alles andere wartet bis zum Morgen.
+          </p>
           <div className="flex gap-2 pt-1">
             <button onClick={probe} disabled={busy} className="flex-1 border border-kh-border rounded-xl px-3 py-2.5 text-sm font-bold text-kh-dark disabled:opacity-60">
               Probe senden
