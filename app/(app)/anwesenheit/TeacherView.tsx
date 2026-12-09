@@ -352,11 +352,7 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
           in Grün statt Blau, passend zur Anwesenheits-Quote (#2E9C6E). */}
       <div className="flex gap-2 items-center flex-wrap">
         <div
-          className="inline-flex overflow-hidden rounded-xl"
-          style={{
-            background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-            boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-          }}
+          className="seg inline-flex "
         >
           {(['tag', 'uebersicht', 'statistik'] as Tab[]).map(t => {
             const active = tab === t
@@ -365,16 +361,8 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
                 key={t}
                 onClick={() => setTab(t)}
                 className={`px-5 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${
-                  active ? 'text-[#2E9C6E]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+                  active ? 'seg-an' : ''
                 }`}
-                style={active
-                  ? {
-                      backgroundImage: 'linear-gradient(90deg, #2E9C6E 0%, #6FCB9F 100%)',
-                      backgroundSize: '100% 3px',
-                      backgroundPosition: 'bottom',
-                      backgroundRepeat: 'no-repeat',
-                    }
-                  : undefined}
               >
                 {t === 'tag' ? 'Tages-Abgleich' : t === 'uebersicht' ? 'Übersicht' : 'Statistik'}
               </button>

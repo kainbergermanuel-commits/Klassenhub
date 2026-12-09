@@ -101,11 +101,7 @@ export default async function StundenplanPage(
             möglich ist), im selben Blau wie der Seitenkopf; overflow-hidden
             hält den Strich an den Kapselrundungen sauber. */}
         <div
-          className="inline-flex overflow-hidden rounded-xl mb-4 -mt-2"
-          style={{
-            background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-            boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-          }}
+          className="seg inline-flex mb-4 -mt-2"
         >
           {tabs.map(t => {
             const active = view === t.key
@@ -114,18 +110,11 @@ export default async function StundenplanPage(
                 key={t.key}
                 href={t.href}
                 className={`px-5 py-2 text-center text-[13px] font-semibold transition-[color,transform] duration-150 ${
-                  active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+                  active ? 'seg-an' : ''
                 }`}
                 style={{
                   minWidth: '5rem',
-                  ...(active
-                    ? {
-                        backgroundImage: 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)',
-                        backgroundSize: '100% 3px',
-                        backgroundPosition: 'bottom',
-                        backgroundRepeat: 'no-repeat',
-                      }
-                    : {}),
+                  
                 }}
               >
                 {t.label}

@@ -139,11 +139,7 @@ export default function TeacherAdventurePanel({ data }: { data: AdventureData })
             </p>
           </div>
           <div
-            className="ml-auto inline-flex overflow-hidden rounded-xl"
-            style={{
-              background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-              boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-            }}
+            className="seg inline-flex ml-auto"
           >
             <Tab active={view === 'overview'} onClick={() => setView('overview')} icon="dashboard">Überblick</Tab>
             <Tab active={view === 'kids'} onClick={() => setView('kids')} icon="groups">
@@ -279,16 +275,8 @@ function Tab({ active, onClick, icon, children }: { active: boolean; onClick: ()
       type="button"
       onClick={onClick}
       className={`flex items-center gap-1.5 px-5 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${
-        active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+        active ? 'seg-an' : ''
       }`}
-      style={active
-        ? {
-            backgroundImage: 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)',
-            backgroundSize: '100% 3px',
-            backgroundPosition: 'bottom',
-            backgroundRepeat: 'no-repeat',
-          }
-        : undefined}
     >
       <span className="msym text-[16px]">{icon}</span>{children}
     </button>

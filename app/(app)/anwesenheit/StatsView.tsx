@@ -178,11 +178,7 @@ export default function StatsView({ entries, allEntries, slots, students, today 
           {/* Umschalter im Standard-Stil (Creme-Weiß-Verlaufskapsel +
               Verlaufs-Unterstrich), in Grün statt Blau — siehe TeacherView. */}
           <div
-            className="ml-auto inline-flex overflow-hidden rounded-xl"
-            style={{
-              background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-              boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-            }}
+            className="seg inline-flex ml-auto"
           >
             {(['all', 'entschuldigt', 'unentschuldigt'] as StatusFilter[]).map(st => {
               const active = status === st
@@ -191,16 +187,8 @@ export default function StatsView({ entries, allEntries, slots, students, today 
                   key={st}
                   onClick={() => setStatus(st)}
                   className={`px-4 py-1.5 text-[11.5px] font-semibold transition-[color,transform] duration-150 ${
-                    active ? 'text-[#2E9C6E]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+                    active ? 'seg-an' : ''
                   }`}
-                  style={active
-                    ? {
-                        backgroundImage: 'linear-gradient(90deg, #2E9C6E 0%, #6FCB9F 100%)',
-                        backgroundSize: '100% 3px',
-                        backgroundPosition: 'bottom',
-                        backgroundRepeat: 'no-repeat',
-                      }
-                    : undefined}
                 >
                   {st === 'all' ? 'Alle' : st === 'entschuldigt' ? 'Entschuldigt' : 'Unentschuldigt'}
                 </button>

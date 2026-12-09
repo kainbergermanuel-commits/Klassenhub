@@ -357,16 +357,16 @@ export default function TermineView({ events, role, today, classId, userId, stud
     <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-4 items-start">
       {/* Mini-Kalender */}
       <div className="kh-card p-4 md:sticky md:top-4">
-        <div className="flex gap-0.5 mb-3 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white">
+        <div className="seg flex mb-3">
           <button
             onClick={() => setCalMode('monat')}
-            className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all ${calMode === 'monat' ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'}`}
+            className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${calMode === 'monat' ? 'seg-an' : ''}`}
           >
             Monat
           </button>
           <button
             onClick={() => setCalMode('woche')}
-            className={`flex-1 py-1.5 rounded-md text-[11px] font-bold transition-all ${calMode === 'woche' ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'}`}
+            className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${calMode === 'woche' ? 'seg-an' : ''}`}
           >
             Woche
           </button>
@@ -531,11 +531,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
           // Verlaufs-Unterstrich statt gefüllter Pille), in Termine-Blau
           // (#4C93C9 → #7EB8E5, dieselbe Farbe wie Seitenkopf/"Neuer Termin").
           <div
-            className="inline-flex overflow-hidden rounded-xl w-fit"
-            style={{
-              background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-              boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-            }}
+            className="seg inline-flex w-fit"
           >
             {([
               { key: 'alle', label: 'Alle' },
@@ -548,16 +544,8 @@ export default function TermineView({ events, role, today, classId, userId, stud
                   key={f.key}
                   onClick={() => setFilter(f.key)}
                   className={`px-4 py-1.5 text-[12.5px] font-semibold transition-[color,transform] duration-150 ${
-                    active ? 'text-[#3E7FAA]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+                    active ? 'seg-an' : ''
                   }`}
-                  style={active
-                    ? {
-                        backgroundImage: 'linear-gradient(90deg, #4C93C9 0%, #7EB8E5 100%)',
-                        backgroundSize: '100% 3px',
-                        backgroundPosition: 'bottom',
-                        backgroundRepeat: 'no-repeat',
-                      }
-                    : undefined}
                 >
                   {f.label}
                 </button>

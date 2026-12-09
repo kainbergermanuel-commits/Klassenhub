@@ -52,11 +52,7 @@ export default function ReiseOverview({ season, pct, target, role, isAdmin }: Pr
       {/* Umschalter im selben schlanken Stil wie Stundenplan/Abenteuer-Cockpit:
           Verlaufs-Unterstrich statt gefüllter weißer Kachel. */}
       <div
-        className="mb-5 inline-flex overflow-hidden rounded-xl w-fit"
-        style={{
-          background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)',
-          boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)',
-        }}
+        className="seg inline-flex mb-5 w-fit"
       >
         {([
           ['aktuell', 'Aktuelle Welt'],
@@ -70,16 +66,8 @@ export default function ReiseOverview({ season, pct, target, role, isAdmin }: Pr
               type="button"
               onClick={() => setTab(key)}
               className={`px-5 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${
-                active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'
+                active ? 'seg-an' : ''
               }`}
-              style={active
-                ? {
-                    backgroundImage: 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)',
-                    backgroundSize: '100% 3px',
-                    backgroundPosition: 'bottom',
-                    backgroundRepeat: 'no-repeat',
-                  }
-                : undefined}
             >
               {label}
             </button>

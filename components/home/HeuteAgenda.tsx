@@ -143,7 +143,7 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
             (AgendaPanel) — beide Karten stehen auf derselben Startseite, zwei
             verschiedene Umschalter-Stile nebeneinander wirkten zufällig. Gilt
             über diese Komponente automatisch für Lehrer- UND Elternansicht. */}
-        <div className="seg flex-shrink-0">
+        <div className="seg flex flex-shrink-0">
           {tabs.map(([v, lbl]) => (
             <button
               key={v}

@@ -689,8 +689,7 @@ function FilterCapsule({ options, value, onChange }: {
 }) {
   return (
     <div
-      className="inline-flex items-stretch rounded-xl w-fit"
-      style={{ background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)', boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)' }}
+      className="seg inline-flex w-fit"
     >
       {options.map((opt, i) => {
         const active = value === opt.id
@@ -698,13 +697,7 @@ function FilterCapsule({ options, value, onChange }: {
           <button
             key={opt.id}
             onClick={() => onChange(opt.id)}
-            className={`px-4 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${i === 0 ? 'rounded-l-xl' : ''} ${i === options.length - 1 ? 'rounded-r-xl' : ''} ${active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'}`}
-            style={{
-              backgroundImage: active ? 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)' : undefined,
-              backgroundSize: '100% 3px',
-              backgroundPosition: 'bottom',
-              backgroundRepeat: 'no-repeat',
-            }}
+            className={`px-4 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${active ? 'seg-an' : ''}`}
           >
             {opt.label}
           </button>

@@ -454,14 +454,15 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
 /* Umschalter (Segmente) im Glas-Stil: leichte Milchglas-Kapsel statt
    deckendem Beige-Verlauf, aktiver Reiter als helle Pille mit Teal-Schrift. */
 .seg {
-  display: flex; gap: 2px; padding: 3px; border-radius: 9999px;
+  gap: 2px; padding: 3px; border-radius: 9999px;
   background: rgba(255,255,255,.32);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 2px rgba(20,40,45,.06);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
-.seg > button { border-radius: 9999px; color: #7C8A89; }
-.seg > button:hover { color: #1F3A3D; }
-.seg > button.seg-an {
+/* nur direkte Reiter (und der Auslöser eines Dropdowns), nie Menüeinträge */
+.seg > button, .seg > a, .seg > .relative > button { border-radius: 9999px; color: #7C8A89; }
+.seg > button:hover, .seg > a:hover, .seg > .relative > button:hover { color: #1F3A3D; }
+.seg .seg-an {
   background: rgba(255,255,255,.88); color: #0F8A82;
   box-shadow: 0 2px 8px rgba(20,40,45,.08), inset 0 0 0 1px rgba(255,255,255,.9);
 }

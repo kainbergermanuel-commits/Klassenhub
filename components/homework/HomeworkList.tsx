@@ -322,8 +322,7 @@ function FilterBar({
   return (
     <div className="flex flex-wrap items-start gap-2">
     <div
-      className="inline-flex items-stretch rounded-xl w-fit"
-      style={{ background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)', boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)' }}
+      className="seg inline-flex w-fit"
     >
       {tabs.map((tab, i) => {
         const active = statusFilter === tab.key
@@ -333,13 +332,7 @@ function FilterBar({
           <button
             key={tab.key}
             onClick={() => onStatusChange(tab.key)}
-            className={`px-4 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${isFirst ? 'rounded-l-xl' : ''} ${isLast ? 'rounded-r-xl' : ''} ${active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'}`}
-            style={{
-              backgroundImage: active ? 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)' : undefined,
-              backgroundSize: '100% 3px',
-              backgroundPosition: 'bottom',
-              backgroundRepeat: 'no-repeat',
-            }}
+            className={`px-4 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 ${active ? 'seg-an' : ''}`}
           >
             {tab.label}
           </button>
@@ -350,8 +343,7 @@ function FilterBar({
 
       {hasSubjectTab && (
         <div
-          className="inline-flex items-stretch rounded-xl w-fit"
-          style={{ background: 'linear-gradient(180deg, #FBF7EE 0%, #FFFFFF 100%)', boxShadow: '0 1px 2px rgba(20,40,45,.05), 0 10px 24px rgba(20,40,45,.14)' }}
+          className="seg inline-flex w-fit"
         >
           <SubjectDropdown value={subjectFilter} onChange={onSubjectChange} options={subjectOptions} />
         </div>
@@ -381,13 +373,7 @@ function SubjectDropdown({
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`flex items-center gap-1.5 pl-4 pr-3 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 rounded-xl ${active ? 'text-[#2F86C5]' : 'text-kh-muted hover:text-kh-dark hover:-translate-y-px'}`}
-        style={{
-          backgroundImage: active ? 'linear-gradient(90deg, #2F86C5 0%, #56AEE6 100%)' : undefined,
-          backgroundSize: '100% 3px',
-          backgroundPosition: 'bottom',
-          backgroundRepeat: 'no-repeat',
-        }}
+        className={`flex items-center gap-1.5 pl-4 pr-3 py-2 text-[13px] font-semibold transition-[color,transform] duration-150 rounded-xl ${active ? 'seg-an' : ''}`}
       >
         {selected && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: selected.color }} />}
         <span>{selected ? selected.name : 'Alle Fächer'}</span>

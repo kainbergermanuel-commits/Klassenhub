@@ -128,7 +128,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
             )}
           </h2>
         ) : (
-        <div className="seg flex-1">
+        <div className="seg flex flex-1">
           <TabButton value="erinnerungen" label="Erinnerungen" count={reminders.length} />
           <TabButton value="termine" label="Termine" count={eventCount ?? events.length} />
         </div>

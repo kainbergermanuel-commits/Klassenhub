@@ -111,13 +111,13 @@ export default function StudentHomeworkStats({
           // Gleicher Umschalter-Stil wie Heute/Woche (HeuteAgenda) und
           // Erinnerungen/Termine (AgendaPanel) — ein Muster für alle
           // Zweizustands-Umschalter in der App.
-          <div className="flex gap-0.5 p-0.5 rounded-lg bg-gradient-to-b from-[#ECE7DD] to-white flex-shrink-0">
+          <div className="seg flex flex-shrink-0">
             {(['abgegeben', 'bestaetigt'] as const).map(m => (
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`px-2.5 py-1 rounded-md text-[10.5px] font-bold transition-all ${
-                  mode === m ? 'bg-white/70 text-kh-dark shadow-sm' : 'text-kh-muted hover:text-kh-dark'
+                className={`px-2.5 py-1 text-[10.5px] font-bold transition-all tap-sm ${
+                  mode === m ? 'seg-an' : ''
                 }`}
               >
                 {m === 'abgegeben' ? 'Abgegeben' : 'Bestätigt'}
