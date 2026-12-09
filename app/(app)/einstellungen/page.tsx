@@ -86,21 +86,26 @@ export default async function SettingsPage() {
             />
           </AnimateIn>
         )}
-        {/* Push vorerst nur fürs Mitteilungsheft, das Schüler:innen nicht nutzen.
-            Nur mit echtem Login: in der Rollen-Vorschau nie ein Gerät abonnieren. */}
-        {realProfile && realProfile.role !== 'student' && effectiveProfile?.id === realProfile.id && (
-          <AnimateIn delay={45}>
-            <PushSettingsCard rolle={realProfile.role === 'teacher' ? 'teacher' : 'parent'} />
-          </AnimateIn>
-        )}
-        <AnimateIn delay={60}>
-          <ChangePasswordForm />
-        </AnimateIn>
-        {effectiveProfile && (
-          <AnimateIn delay={120}>
-            <DatenschutzCard role={effectiveProfile.role} />
-          </AnimateIn>
-        )}
+        {/* Kleine Karten: am breiten Schirm nebeneinander, schmal untereinander.
+            Push (hoch) links, Passwort + Datenschutz rechts gestapelt. */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+          {/* Nur mit echtem Login: in der Rollen-Vorschau nie ein Gerät abonnieren. */}
+          {realProfile && realProfile.role !== 'student' && effectiveProfile?.id === realProfile.id && (
+            <AnimateIn delay={45}>
+              <PushSettingsCard rolle={realProfile.role === 'teacher' ? 'teacher' : 'parent'} />
+            </AnimateIn>
+          )}
+          <div className="flex flex-col gap-4 min-w-0">
+            <AnimateIn delay={60}>
+              <ChangePasswordForm />
+            </AnimateIn>
+            {effectiveProfile && (
+              <AnimateIn delay={120}>
+                <DatenschutzCard role={effectiveProfile.role} />
+              </AnimateIn>
+            )}
+          </div>
+        </div>
       </div>
     </>
   )

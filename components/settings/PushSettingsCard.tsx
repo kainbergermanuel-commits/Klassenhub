@@ -134,7 +134,7 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
   )
 
   return (
-    <div className="kh-card p-6 max-w-md">
+    <div className="kh-card p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-11 h-11 rounded-[13px] bg-kh-amber-light text-kh-amber flex items-center justify-center flex-shrink-0">
           <span className="msym text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>notifications</span>

@@ -10,7 +10,7 @@ export default function DatenschutzCard({ role }: { role: Role }) {
   return (
     <Link
       href="/datenschutz"
-      className="kh-card p-6 max-w-md block group hover:-translate-y-0.5 transition-transform"
+      className="kh-card p-6 block group hover:-translate-y-0.5 transition-transform"
     >
       <div className="flex items-center gap-3">
         <div className="w-11 h-11 rounded-[13px] bg-kh-violet-light text-kh-violet flex items-center justify-center flex-shrink-0">
