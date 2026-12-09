@@ -1,4 +1,5 @@
 import AgendaPanel from './AgendaPanel'
+import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import StudentOpenHomework from './StudentWeekHomework'
 import StoryHeroCard from './StoryHeroCard'
 import WeeklyQuestCard from './WeeklyQuestCard'
@@ -81,6 +82,7 @@ export default function StudentHome({
 
   return (
     <>
+      <DesignNeuPopup variante="kind" />
       {/* Erwerbs-Moment für neu gefundene Rucksack-Zeichen — bewusst nur hier
           auf der Startseite (nicht zusätzlich auf /streaks), damit die Übergabe
           nicht doppelt auftaucht. */}

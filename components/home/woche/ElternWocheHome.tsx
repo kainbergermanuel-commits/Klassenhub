@@ -15,6 +15,7 @@
  * Keine Vala, keine Flammen, keine Etappen.
  */
 
+import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -277,6 +278,7 @@ export default function ElternWocheHome(p: Props) {
 
   return (
     <>
+      <DesignNeuPopup variante="eltern-woche" />
       <header className="mb-5">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
           <div className="rounded-full flex-shrink-0 bg-white" style={{ boxShadow: '0 0 0 2px rgba(255,255,255,.9), 0 2px 8px rgba(20,40,45,.18)' }}>

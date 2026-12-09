@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import HeuteAgenda, { type AgendaData } from './HeuteAgenda'
 import ChildStatsPanel, { type ChildStats } from './ChildStatsPanel'
 import AgendaPanel from './AgendaPanel'
@@ -12,7 +13,6 @@ import { dueDateFor } from '@/lib/homework'
 import HomeworkDetails from '@/components/homework/HomeworkDetails'
 import AnimateIn from '@/components/ui/AnimateIn'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
-import FeatureAnnouncePopup from '@/components/home/FeatureAnnouncePopup'
 import PushPromptCard from '@/components/home/PushPromptCard'
 
 interface ParentHomeProps {
@@ -87,7 +87,7 @@ export default function ParentHome({
       {/* Hinweis zur neuen Adresse — befristet, siehe AnnouncementCard. */}
       <AnnouncementCard />
       {/* Einmalige Ankündigung „An:“ im Mitteilungsheft, befristet bis 30.11. */}
-      <FeatureAnnouncePopup rolle="parent" />
+      <DesignNeuPopup variante="eltern" />
 
       {showPushPrompt && <PushPromptCard />}
 

@@ -14,6 +14,7 @@
  * Kein Abenteuer hier: das lebt auf /streaks.
  */
 
+import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import { useMemo, useState, useTransition, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -393,6 +394,7 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
 
   return (
     <>
+      <DesignNeuPopup variante="kind-woche" />
       <header className="mb-6">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
           {/* Handy: die Flamme ersetzt das Schul-Symbol links (rechts oben sitzt der Menüknopf). */}
