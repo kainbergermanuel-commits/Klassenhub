@@ -209,8 +209,14 @@ function Gruppe({ g, offenAnfang, children }: {
   children: React.ReactNode
 }) {
   const [offen, setOffen] = useState(offenAnfang)
-  const zahl = g.items.filter(istOffen).length
+  // Üben zählt nicht als Pflicht: eigene lila Zahl neben der Marke.
+  const zahl = g.items.filter(a => a.art !== 'ueben' && istOffen(a)).length
+  const pflicht = g.items.some(a => a.art !== 'ueben')
+  const uebenOffen = g.items.filter(a => a.art === 'ueben' && istOffen(a)).length
+  const uebenDa = g.items.some(a => a.art === 'ueben')
   const Marke = (
+    <span className="inline-flex flex-shrink-0 items-center gap-1.5">
+    {pflicht && (
     <span
       className="inline-flex flex-shrink-0 items-center gap-2 rounded-full pl-3 pr-1 py-1"
       style={{ background: `${g.farbe}1f`, boxShadow: `inset 0 0 0 1px ${g.farbe}33` }}
@@ -219,6 +225,16 @@ function Gruppe({ g, offenAnfang, children }: {
       {zahl > 0
         ? <span className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white" style={{ background: g.farbe }} aria-label={`${zahl} offen`}>{zahl}</span>
         : <span className="w-5 h-5 rounded-full flex items-center justify-center bg-kh-green" aria-label="alles erledigt"><span className="msym text-[14px] text-white" style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span></span>}
+    </span>
+    )}
+    {uebenDa && (
+      <span className="inline-flex items-center gap-1.5 rounded-full pl-2.5 pr-1 py-1" style={{ background: `${UEBEN_FARBE}1f`, boxShadow: `inset 0 0 0 1px ${UEBEN_FARBE}33` }}>
+        <span className="text-[12.5px] font-extrabold tracking-tight" style={{ color: UEBEN_TEXT }}>{pflicht ? 'Üben' : g.label}</span>
+        {uebenOffen > 0
+          ? <span className="min-w-[20px] h-5 px-1.5 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white" style={{ background: UEBEN_FARBE }} aria-label={`${uebenOffen} zum Üben`}>{uebenOffen}</span>
+          : <span className="w-5 h-5 rounded-full flex items-center justify-center bg-kh-green" aria-label="alles geübt"><span className="msym text-[14px] text-white" style={{ fontVariationSettings: "'FILL' 1, 'wght' 600" }}>check</span></span>}
+      </span>
+    )}
     </span>
   )
   return (
@@ -260,8 +276,9 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   // Marke mit Valas Satz überein. „Diese Woche“ ist zugeklappt, weil die
   // Wochen-Karte darunter dasselbe zeigt.
   const gruppen: { key: string; label: string; farbe: string; text: string; items: Aufgabe[]; klappbar?: boolean }[] = [
-    { key: 'heute', label: titel.heute, farbe: STUFE_FARBE.heute, text: STUFE_TEXT.heute, items: stufen.heute.filter(a => a.art !== 'ueben') },
-    { key: 'ueben', label: titel.heute === 'Heute dran' ? 'Heute üben' : 'Üben', farbe: UEBEN_FARBE, text: UEBEN_TEXT, items: stufen.heute.filter(a => a.art === 'ueben') },
+    // Pflicht und Üben in EINER Gruppe; die Marke zeigt beides getrennt
+    // (Pflicht-Zahl + lila Üben-Zahl), damit die Zahl zu Valas Satz passt.
+    { key: 'heute', label: titel.heute === 'Heute dran' ? 'Heute erledigen' : titel.heute, farbe: STUFE_FARBE.heute, text: STUFE_TEXT.heute, items: stufen.heute },
     { key: 'bald', label: titel.bald, farbe: STUFE_FARBE.bald, text: STUFE_TEXT.bald, items: stufen.bald },
     { key: 'woche', label: titel.woche, farbe: STUFE_FARBE.woche, text: STUFE_TEXT.woche, items: stufen.woche, klappbar: true },
   ]
@@ -300,7 +317,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
           <Gruppe key={g.key} g={g} offenAnfang={!g.klappbar}>
             {/* Offenes zuerst, Erledigtes/Gesehenes rutscht ans Ende der Gruppe
                 (stabil: sonst bleibt die Reihenfolge aus lib/woche.ts). */}
-            {[...g.items].sort((x, y) => Number(!istOffen(x)) - Number(!istOffen(y))).map(a => {
+            {[...g.items].sort((x, y) => (Number(!istOffen(x)) * 2 + Number(x.art === 'ueben')) - (Number(!istOffen(y)) * 2 + Number(y.art === 'ueben'))).map(a => {
               switch (a.art) {
                 case 'hue': return <HueZeile key={a.key} a={a} isPreview={isPreview} />
                 case 'erinnerung': return <ErinnerungZeile key={a.key} a={a} heute={heute} onSeen={onSeen} />
