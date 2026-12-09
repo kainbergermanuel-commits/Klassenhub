@@ -55,7 +55,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
         <h2 className="font-extrabold text-base text-kh-dark">Auf einen Blick</h2>
       </div>
 
-      <div className="seg flex mb-3">
+      <div className="seg seg-gruen flex mb-3">
         {(['anw', 'hue'] as const).map(k => (
           <button key={k} type="button" onClick={() => setKachel(k)} className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${kachel === k ? 'seg-an' : ''}`}>
             {k === 'anw' ? 'Anwesenheit' : 'Hausübungen'}
