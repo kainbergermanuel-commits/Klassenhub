@@ -44,6 +44,15 @@ function badgeStyle(days: number) {
   return { color: '#6E7E80', bg: '#ECE6D9' }
 }
 
+/** Abstand kurz und menschlich: heute, morgen, in 5 Tagen, in 3 Wochen. */
+function abstand(iso: string): string {
+  const l = daysUntilLabel(iso)
+  const m = /^in (\d+) Tagen$/.exec(l)
+  if (!m) return l.toLowerCase()
+  const n = Number(m[1])
+  return n >= 14 ? `in ${Math.round(n / 7)} Wochen` : l
+}
+
 function addDaysISOFrom(iso: string, n: number) {
   const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -163,19 +172,23 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
                 const time = !e.all_day && e.start_time ? ` · ${e.start_time.slice(0, 5)}` : ''
                 return { id: e.id, date: e.start_date, title: e.title, sub: `${m.label}${time}`, color: m.color, icon: m.icon as string | null }
               })
-            : zeigR.map(r => ({ id: r.id, date: r.event_date, title: r.title, sub: daysUntilLabel(r.event_date), color: tickColor(r.title), icon: null as string | null }))
+            : zeigR.map(r => ({ id: r.id, date: r.event_date, title: r.title, sub: '', color: tickColor(r.title), icon: null as string | null }))
           ).map(z => {
             const d = new Date(`${z.date.slice(0, 10)}T00:00:00`)
             return (
               <div key={z.id} className="flex items-center gap-2.5 rounded-xl bg-white/45 px-2 py-1.5">
                 <div className="w-9 h-9 rounded-[10px] flex flex-col items-center justify-center flex-shrink-0" style={{ background: `${z.color}1c`, color: z.color }}>
-                  <span className="text-[8.5px] font-bold uppercase leading-none">{d.toLocaleDateString('de-AT', { weekday: 'short' }).replace('.', '')}</span>
+                  <span className="text-[8.5px] font-bold uppercase leading-none">{d.toLocaleDateString('de-AT', { month: 'short' }).replace('.', '').slice(0, 3)}</span>
                   <span className="text-[14px] font-extrabold leading-tight">{d.getDate()}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-bold text-kh-dark truncate">{z.title}</div>
                   <div className="text-[11px] font-semibold truncate flex items-center gap-1" style={{ color: z.color }}>
-                    {z.icon && <span className="msym text-[12px]">{z.icon}</span>}{z.sub}
+                    {z.icon && <span className="msym text-[12px]">{z.icon}</span>}
+                    {z.sub && <span className="truncate">{z.sub}</span>}
+                    <span className={`flex-shrink-0 ${z.sub ? 'text-kh-muted font-medium' : ''}`}>
+                      {z.sub ? '· ' : ''}{d.toLocaleDateString('de-AT', { weekday: 'short' }).replace('.', '')}, {abstand(z.date.slice(0, 10))}
+                    </span>
                   </div>
                 </div>
               </div>
