@@ -286,17 +286,12 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
 
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
-      {/* Kopfzeile wie die Agenda-Karte der Lehrperson: Titel links,
-          Umschalter rechts; am Handy bricht der Umschalter in eine eigene Zeile. */}
-      <div className="flex items-center justify-between gap-2 gap-y-3 mb-4 max-sm:flex-wrap">
-        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
-          <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>
-          <span className="truncate">Zu erledigen</span>
-        </h2>
-        <div className="seg flex flex-shrink-0 max-sm:w-full">
+      {/* Filter oben rechts, auch am Handy (kompakt, kein Umbruch). */}
+      <div className="flex justify-end -mt-1 mb-3">
+        <div className="seg inline-flex w-fit">
           {([['alle', 'Alle'], ['heute', titel.heute === 'Heute dran' ? 'Heute' : titel.heute], ['woche', 'Diese Woche']] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFilter(k)}
-              className={`relative px-3.5 max-sm:px-1.5 max-sm:flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${filter === k ? 'seg-an' : ''}`}>{l}</button>
+              className={`px-3 max-sm:px-2.5 py-1.5 text-[11.5px] font-bold whitespace-nowrap transition-all tap-sm ${filter === k ? 'seg-an' : ''}`}>{l}</button>
           ))}
         </div>
       </div>
