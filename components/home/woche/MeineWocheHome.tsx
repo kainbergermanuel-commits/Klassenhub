@@ -269,6 +269,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   onUeben: (id: string) => void
 }) {
   const { stufen } = plan
+  const [filter, setFilter] = useState<'alle' | 'heute' | 'woche'>('alle')
   const satz = valaSatz(plan, heute)
   const titel = stufenTitel(heute)
   // Gruppen in Valas Karte. Üben steht als eigene Gruppe unter „heute“:
@@ -285,6 +286,20 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
 
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
+      {/* Kopfzeile wie die Agenda-Karte der Lehrperson: Titel links,
+          Umschalter rechts; am Handy bricht der Umschalter in eine eigene Zeile. */}
+      <div className="flex items-center justify-between gap-2 gap-y-3 mb-4 max-sm:flex-wrap">
+        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
+          <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>
+          <span className="truncate">Zu erledigen</span>
+        </h2>
+        <div className="seg flex flex-shrink-0 max-sm:w-full">
+          {([['alle', 'Alle'], ['heute', titel.heute === 'Heute dran' ? 'Heute' : titel.heute], ['woche', 'Diese Woche']] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setFilter(k)}
+              className={`relative px-3.5 max-sm:px-1.5 max-sm:flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${filter === k ? 'seg-an' : ''}`}>{l}</button>
+          ))}
+        </div>
+      </div>
       <div className="flex items-start gap-3 mb-4">
         <div className="relative w-14 h-14 rounded-2xl overflow-hidden flex-shrink-0 ring-2 ring-white shadow-[0_4px_12px_rgba(20,40,45,.15)] bg-[#E0F0EE]">
           <Image src={VALA} alt="Vala" fill sizes="56px" className="object-cover object-top" />
@@ -312,9 +327,16 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
         </div>
       </div>
 
+      {(() => {
+        const leer = gruppen.filter(g => filter === 'alle' || (filter === 'heute' ? g.key === 'heute' : g.key !== 'heute')).every(g => g.items.length === 0)
+        return leer ? <p className="text-[13px] font-medium text-kh-muted text-center py-3">{filter === 'heute' ? 'Für heute ist nichts offen.' : 'Für den Rest der Woche ist nichts offen.'}</p> : null
+      })()}
       <div className="flex flex-col gap-4">
-        {gruppen.map(g => g.items.length > 0 && (
-          <Gruppe key={g.key} g={g} offenAnfang={!g.klappbar}>
+        {gruppen
+          .filter(g => filter === 'alle' || (filter === 'heute' ? g.key === 'heute' : g.key !== 'heute'))
+          .map(g => ({ ...g, klappbar: filter === 'woche' ? false : g.klappbar }))
+          .map(g => g.items.length > 0 && (
+          <Gruppe key={`${filter}-${g.key}`} g={g} offenAnfang={!g.klappbar}>
             {/* Offenes zuerst, Erledigtes/Gesehenes rutscht ans Ende der Gruppe
                 (stabil: sonst bleibt die Reihenfolge aus lib/woche.ts). */}
             {[...g.items].sort((x, y) => (Number(!istOffen(x)) * 2 + Number(x.art === 'ueben')) - (Number(!istOffen(y)) * 2 + Number(y.art === 'ueben'))).map(a => {
