@@ -398,7 +398,7 @@ function GesehenPopup({ titel, datum, ja, nein, onClose }: { titel: string; datu
           </button>
         </div>
         <div className="mt-4 rounded-2xl bg-kh-teal/8 px-4 py-3">
-          <div className="text-[13px] font-bold text-kh-dark">{ja.length} von {alle} gesehen</div>
+          <div className="flex items-center gap-1.5 text-[13px] font-bold text-kh-dark"><span className="msym text-[17px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>visibility</span>{ja.length} von {alle} gesehen</div>
           <div className="mt-2 h-2 rounded-full bg-white/80 overflow-hidden">
             <div className="h-full rounded-full gradient-teal" style={{ width: `${alle ? Math.round(ja.length / alle * 100) : 0}%` }} />
           </div>
