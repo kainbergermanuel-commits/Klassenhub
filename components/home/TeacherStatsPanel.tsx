@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { pctOf, RingTile, BarRow, StatTooltip, Sparkline } from './statParts'
 
 export interface TeacherStats {
@@ -39,6 +40,8 @@ export interface TeacherStats {
  * "24 %" nicht raten lässt, worauf sich die Zahl bezieht.
  */
 export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
+  // Umschalter statt zwei gestapelter Kacheln: hält die rechte Spalte kurz.
+  const [kachel, setKachel] = useState<'anw' | 'hue'>('anw')
   const att = stats.anwesenheit
   const attPct = pctOf(att.present, att.total)
   const hwPct = pctOf(stats.homework.submitted, stats.homework.slots)
@@ -52,7 +55,15 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
         <h2 className="font-extrabold text-base text-kh-dark">Auf einen Blick</h2>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="seg flex mb-3">
+        {(['anw', 'hue'] as const).map(k => (
+          <button key={k} type="button" onClick={() => setKachel(k)} className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${kachel === k ? 'seg-an' : ''}`}>
+            {k === 'anw' ? 'Anwesenheit' : 'Hausübungen'}
+          </button>
+        ))}
+      </div>
+      {kachel === 'anw' ? (
+        <>
         <StatTooltip
           title="Anwesenheit"
           body={att.schoolday
@@ -74,6 +85,9 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
           />
         </StatTooltip>
 
+        </>
+      ) : (
+        <>
         <StatTooltip
           title="Abgabequote der aktiven Hausübungen"
           body={
@@ -103,7 +117,8 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
             }
           />
         </StatTooltip>
-      </div>
+        </>
+      )}
 
       <div className="h-px bg-kh-border/50 my-3" />
 
