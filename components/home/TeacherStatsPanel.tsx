@@ -57,7 +57,8 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
 
       <div className="seg seg-gruen flex mb-3">
         {(['anw', 'hue'] as const).map(k => (
-          <button key={k} type="button" onClick={() => setKachel(k)} className={`flex-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${kachel === k ? 'seg-an' : ''}`}>
+          <button key={k} type="button" onClick={() => setKachel(k)} className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[11.5px] font-bold transition-all tap-sm ${kachel === k ? 'seg-an' : ''}`}>
+            <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>{k === 'anw' ? 'groups' : 'menu_book'}</span>
             {k === 'anw' ? 'Anwesenheit' : 'Hausübungen'}
           </button>
         ))}
