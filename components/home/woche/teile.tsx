@@ -6,7 +6,7 @@
  * beiden Ansichten nicht auseinanderlaufen.
  */
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { eventCategoryMeta } from '@/lib/eventCategories'
@@ -35,23 +35,24 @@ export function DienstLeiste({ duty, confirmableUntil, isPreview, nurLesen = fal
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [done, setDone] = useState(() => new Set(duty.doneWeekdays))
-  const [pending, setPending] = useState(false)
+  // Mehrere Tage schnell hintereinander abhaken: kein globales Sperren mehr.
+  // Jeder Tag speichert für sich; nur derselbe Tag wartet auf sein Ergebnis.
+  // Neu geladen wird erst, wenn alle laufenden Speicherungen fertig sind.
+  const laufend = useRef(new Set<number>())
 
   async function toggle(wd: number) {
-    if (nurLesen || wd > confirmableUntil || pending) return
+    if (nurLesen || wd > confirmableUntil || laufend.current.has(wd)) return
     const will = !done.has(wd)
-    const next = new Set(done)
-    if (will) next.add(wd); else next.delete(wd)
-    setDone(next)
+    setDone(prev => { const n = new Set(prev); if (will) n.add(wd); else n.delete(wd); return n })
     if (isPreview) return
-    setPending(true)
+    laufend.current.add(wd)
     try {
       await toggleDutyCompletion(duty.id, wd, will)
-      startTransition(() => router.refresh())
     } catch {
-      setDone(new Set(done))
+      setDone(prev => { const n = new Set(prev); if (will) n.delete(wd); else n.add(wd); return n })
     } finally {
-      setPending(false)
+      laufend.current.delete(wd)
+      if (laufend.current.size === 0) startTransition(() => router.refresh())
     }
   }
 
