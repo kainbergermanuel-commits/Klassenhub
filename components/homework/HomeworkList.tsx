@@ -381,7 +381,7 @@ function SubjectDropdown({
       </button>
 
       {open && (
-        <div className="absolute z-50 left-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-kh-border py-1.5 w-[190px]">
+        <div className="absolute z-50 left-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-kh-border p-1.5 w-[200px] overflow-hidden">
           <DropdownRow label="Alle Fächer" active={value === 'all'} onClick={() => { onChange('all'); setOpen(false) }} />
           {options.map(o => (
             <DropdownRow
@@ -405,11 +405,11 @@ function DropdownRow({
     <button
       type="button"
       onClick={onClick}
-      className={`w-full flex items-center gap-2 px-3.5 py-2 text-[13px] font-semibold text-left transition-colors ${active ? 'text-[#2F86C5] bg-[#EAF4FB]' : 'text-kh-dark hover:bg-[#F6F3ED]'}`}
+      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-[13px] font-semibold text-left transition-colors tap-sm ${active ? 'text-kh-teal bg-kh-teal/10' : 'text-kh-dark hover:bg-[#F6F3ED]'}`}
     >
       <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: color ?? '#D8D2C4' }} />
       <span className="flex-1 truncate">{label}</span>
-      {active && <span className="msym text-[16px] text-[#2F86C5]">check</span>}
+      {active && <span className="msym text-[16px] text-kh-teal">check</span>}
     </button>
   )
 }
