@@ -11,7 +11,7 @@ export interface MessageRow {
   addressed_teacher_id?: string | null
 }
 
-export type PushKind = 'messages' | 'events' | 'reminders' | 'homework' | 'vorabend' | 'briefing'
+export type PushKind = 'messages' | 'events' | 'reminders' | 'homework' | 'vorabend' | 'briefing' | 'flamme'
 
 export interface PushPlan {
   kind: PushKind

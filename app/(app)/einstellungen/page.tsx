@@ -5,6 +5,7 @@ import { getTeacherClasses } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import ChangePasswordForm from '@/components/settings/ChangePasswordForm'
 import DatenschutzCard from '@/components/settings/DatenschutzCard'
+import { zeigtMeineWoche } from '@/lib/vorschau'
 import PushSettingsCard from '@/components/settings/PushSettingsCard'
 import TeacherSubjectsEditor from '@/components/settings/TeacherSubjectsEditor'
 import DefaultExclusionsEditor from '@/components/settings/DefaultExclusionsEditor'
@@ -90,9 +91,12 @@ export default async function SettingsPage() {
             Push (hoch) links, Passwort + Datenschutz rechts gestapelt. */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           {/* Nur mit echtem Login: in der Rollen-Vorschau nie ein Gerät abonnieren. */}
-          {realProfile && realProfile.role !== 'student' && effectiveProfile?.id === realProfile.id && (
+          {realProfile && effectiveProfile?.id === realProfile.id && (
             <AnimateIn delay={45}>
-              <PushSettingsCard rolle={realProfile.role === 'teacher' ? 'teacher' : 'parent'} />
+              <PushSettingsCard
+                rolle={realProfile.role === 'teacher' ? 'teacher' : realProfile.role === 'student' ? 'student' : 'parent'}
+                mitFlamme={zeigtMeineWoche(activeClassId)}
+              />
             </AnimateIn>
           )}
           <div className="flex flex-col gap-4 min-w-0">

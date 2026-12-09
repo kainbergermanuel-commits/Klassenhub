@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { PushPlan } from './recipients'
 import { supervisionBreak } from '@/lib/supervisionSlots'
-import { briefingText, vorabendText, zeile } from './zeitplan'
+import { briefingText, flammeText, morgenText, vorabendText, zeile } from './zeitplan'
+import { isHwForStudent } from '@/lib/homeworkScope'
+import { effectiveDueDate } from '@/lib/streak'
+import { naechsterSchultag, vorherigerSchultag } from '@/lib/woche'
+import { zeigtMeineWoche } from '@/lib/vorschau'
 
 // Pläne für die zeitgesteuerten Push-Nachrichten. Jeder Plan trägt einen
 // Protokoll-Schlüssel (logKey): der Cron-Endpunkt verschickt nur, was unter
@@ -113,4 +117,74 @@ export async function planeBriefing(db: SupabaseClient, heute: string, wochentag
     })
   }
   return plaene
+}
+
+type Hue = { id: string; class_id: string; due_date: string; subject: string | null; subject_short: string | null; title: string; excluded_student_ids: string[] | null }
+
+/** Montag der Woche zu einem Datum (ISO). */
+function montagVon(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Kinder um 17 Uhr: EIN Push je Kind und Tag.
+ *  - „Morgen fällig“ (Art homework): offene HÜ für den nächsten Schultag.
+ *  - Donnerstag, nur Klassen mit „Meine Woche“ (Art flamme): alle noch
+ *    machbaren offenen HÜ dieser Flammen-Woche. Ist „flamme“ ausgeschaltet,
+ *    kommt an dem Tag der normale „Morgen fällig“-Push.
+ * Nur Kinder mit aktiviertem Gerät; nichts offen → kein Push.
+ */
+export async function planeKinder(db: SupabaseClient, heute: string, donnerstag: boolean): Promise<GeplanterPush[]> {
+  const { data: subs } = await db.from('push_subscriptions' as never).select('user_id') as unknown as { data: { user_id: string }[] | null }
+  const mitGeraet = [...new Set((subs ?? []).map(s => s.user_id))]
+  if (mitGeraet.length === 0) return []
+  const { data: kinder } = await db.from('profiles').select('id,class_id').eq('role', 'student').in('id', mitGeraet)
+  const liste = ((kinder ?? []) as { id: string; class_id: string | null }[]).filter(k => k.class_id)
+  if (liste.length === 0) return []
+
+  const morgen = naechsterSchultag(heute)
+  const woche = montagVon(heute)
+  const klassen = [...new Set(liste.map(k => k.class_id!))]
+  const ids = liste.map(k => k.id)
+  const [{ data: hw }, { data: done }, { data: ext }, { data: aus }] = await Promise.all([
+    db.from('homework').select('id,class_id,due_date,subject,subject_short,title,excluded_student_ids')
+      .in('class_id', klassen).eq('status', 'published').gte('due_date', heute).lte('due_date', plusTageISO(heute, 14)),
+    db.from('homework_completions').select('homework_id,student_id').in('student_id', ids),
+    db.from('homework_extensions').select('homework_id,student_id,extra_days').in('student_id', ids),
+    db.from('notification_prefs' as never).select('user_id,kind,enabled').in('user_id', ids).eq('kind', 'flamme') as unknown as Promise<{ data: { user_id: string; enabled: boolean }[] | null }>,
+  ])
+  const erledigt = new Set((done ?? []).map((d: { homework_id: string; student_id: string }) => `${d.student_id}:${d.homework_id}`))
+  const flammeAus = new Set((aus ?? []).filter(a => !a.enabled).map(a => a.user_id))
+
+  const plaene: GeplanterPush[] = []
+  for (const k of liste) {
+    const extMap = new Map((ext ?? []).filter((e: { student_id: string }) => e.student_id === k.id)
+      .map((e: { homework_id: string; extra_days: number }) => [e.homework_id, e.extra_days] as [string, number]))
+    const offen = ((hw ?? []) as Hue[])
+      .filter(h => h.class_id === k.class_id && isHwForStudent(h, k.id) && !erledigt.has(`${k.id}:${h.id}`))
+      .map(h => ({ fach: h.subject_short ?? h.subject ?? h.title, due: effectiveDueDate(h.due_date, h.id, extMap) }))
+
+    const flamme = donnerstag && zeigtMeineWoche(k.class_id) && !flammeAus.has(k.id)
+    let kind: 'homework' | 'flamme' = 'homework', title = 'Morgen fällig', body: string | null
+    if (flamme) {
+      // machbar = Machtag heute oder später, noch in dieser Flammen-Woche
+      const faecher = offen.filter(o => { const m = vorherigerSchultag(o.due); return m >= heute && montagVon(m) === woche }).map(o => o.fach)
+      kind = 'flamme'; title = 'Deine Flamme'; body = flammeText(faecher)
+    } else {
+      body = morgenText(offen.filter(o => o.due === morgen).map(o => o.fach))
+    }
+    if (!body) continue
+    plaene.push({
+      kind, classId: k.class_id!, logKey: `kind-${heute}-${k.id}`,
+      recipientIds: [k.id], title, body, url: '/', tag: `kind-${heute}`,
+    })
+  }
+  return plaene
+}
+
+function plusTageISO(iso: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
 }

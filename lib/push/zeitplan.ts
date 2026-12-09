@@ -2,7 +2,7 @@
 // lib/push/zeitplan.test.mjs). Der Cron-Endpunkt läuft alle 15 Minuten und
 // fragt hier, was gerade dran ist.
 
-export type PushArt = 'messages' | 'events' | 'reminders' | 'homework' | 'vorabend' | 'briefing'
+export type PushArt = 'messages' | 'events' | 'reminders' | 'homework' | 'vorabend' | 'briefing' | 'flamme'
 
 /** Wiener Ortszeit eines Zeitpunkts: Datum (JJJJ-MM-TT), Minuten seit
  *  Mitternacht und Wochentag (1 = Mo … 7 = So). */
@@ -34,6 +34,7 @@ export function imFenster(minuten: number, start: number): boolean {
 
 export const BRIEFING_START = 7 * 60 + 15   // 7:15
 export const VORABEND_START = 18 * 60       // 18:00
+export const KINDER_START = 17 * 60         // 17:00
 
 /** Morgen-Briefing nur an Schultagen (Mo–Fr). */
 export function briefingDran(minuten: number, wochentag: number): boolean {
@@ -85,4 +86,30 @@ export function briefingText(d: BriefingDaten): string | null {
 export function vorabendText(titel: string[]): string | null {
   const eindeutig = [...new Set(titel.map(t => t.trim()).filter(Boolean))]
   return eindeutig.length ? zeile(eindeutig) : null
+}
+
+/** Kinder um 17 Uhr, So–Do (am Freitag ist für Montag noch Zeit, das
+ *  kommt am Sonntag). */
+export function kinderDran(minuten: number, wochentag: number): boolean {
+  return (wochentag <= 4 || wochentag === 7) && imFenster(minuten, KINDER_START)
+}
+
+/** Donnerstag: der letzte Abend, an dem sich die Wochenflamme noch retten lässt. */
+export function flammeTag(wochentag: number): boolean {
+  return wochentag === 4
+}
+
+/** „Morgen fällig“: offene HÜ (Fächer) für den nächsten Schultag. Nichts offen → kein Push. */
+export function morgenText(faecher: string[]): string | null {
+  const f = [...new Set(faecher.filter(Boolean))]
+  if (f.length === 0) return null
+  return zeile([`Noch offen für morgen: ${f.join(', ')}`])
+}
+
+/** Flamme: freundlich, nie als Vorwurf. Nichts offen → kein Push. */
+export function flammeText(faecher: string[]): string | null {
+  const f = faecher.filter(Boolean)
+  if (f.length === 0) return null
+  const was = f.length === 1 ? 'Noch 1 HÜ' : `Noch ${f.length} HÜ`
+  return zeile([`${was} diese Woche, dann wächst deine Flamme`, [...new Set(f)].join(', ')])
 }

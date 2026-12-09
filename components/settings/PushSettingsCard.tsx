@@ -15,7 +15,11 @@ type Status = 'loading' | DeviceStatus
 type Art = { kind: PushKind; titel: string; text: string; icon: string }
 
 /** Welche Arten eine Rolle bekommt, und wie sie heißen. Reihenfolge = Anzeige. */
-const ARTEN: Record<'parent' | 'teacher', Art[]> = {
+const ARTEN: Record<'parent' | 'teacher' | 'student', Art[]> = {
+  student: [
+    { kind: 'homework', icon: 'menu_book', titel: 'Morgen fällig', text: 'Um 17 Uhr, wenn für morgen noch eine Hausübung offen ist.' },
+    { kind: 'flamme', icon: 'local_fire_department', titel: 'Deine Flamme', text: 'Am Donnerstag, wenn du deine Wochenflamme mit ein paar Hausübungen noch wachsen lassen kannst.' },
+  ],
   parent: [
     { kind: 'messages', icon: 'menu_book', titel: 'Mitteilungsheft', text: 'Sofort, wenn eine Lehrperson schreibt.' },
     { kind: 'reminders', icon: 'push_pin', titel: 'Neue Erinnerungen', text: 'Wenn etwas zu unterschreiben, mitzugeben oder zu beachten ist.' },
@@ -29,8 +33,9 @@ const ARTEN: Record<'parent' | 'teacher', Art[]> = {
 
 /** Push-Benachrichtigungen fürs Gerät ein-/ausschalten. Fragt die
  *  Browser-Erlaubnis erst auf Knopfdruck, nie beim Laden der Seite. */
-export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher' }) {
-  const arten = ARTEN[rolle]
+export default function PushSettingsCard({ rolle, mitFlamme = true }: { rolle: 'parent' | 'teacher' | 'student'; mitFlamme?: boolean }) {
+  const arten = ARTEN[rolle].filter(a => a.kind !== 'flamme' || mitFlamme)
+  const du = rolle === 'student'
   const [status, setStatus] = useState<Status>('loading')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -149,7 +154,7 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
         </button>
       </div>
       {/* Portal: die Glaskarte (backdrop-filter) fängt sonst position:fixed ein */}
-      {info && createPortal(<PushInfo onClose={() => setInfo(false)} />, document.body)}
+      {info && createPortal(<PushInfo du={du} onClose={() => setInfo(false)} />, document.body)}
 
       {status === 'loading' && <p className="text-sm text-kh-muted">Wird geprüft …</p>}
 
@@ -173,7 +178,7 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
       )}
       {(status === 'ios-install' || status === 'denied') && (
         <div className="flex flex-col gap-3 mt-4">
-          <p className="text-[12.5px] font-semibold text-kh-muted px-1">Das würden Sie bekommen:</p>
+          <p className="text-[12.5px] font-semibold text-kh-muted px-1">Das würde{du ? 'st du' : 'n Sie'} bekommen:</p>
           {liste}
         </div>
       )}
@@ -181,7 +186,7 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
       {status === 'off' && (
         <>
           <p className="text-sm text-kh-dark leading-relaxed mb-3">
-            ClassHaven kann sich melden, auch wenn die App geschlossen ist. Das würden Sie bekommen,
+            ClassHaven kann sich melden, auch wenn die App geschlossen ist. Das würde{du ? 'st du' : 'n Sie'} bekommen,
             jede Art lässt sich schon jetzt einzeln abwählen:
           </p>
           <div className="flex flex-col gap-3 mb-4">{liste}</div>
@@ -211,8 +216,13 @@ export default function PushSettingsCard({ rolle }: { rolle: 'parent' | 'teacher
 }
 
 /** Kleines Erklär-Popup: was kommt, wann, was auf dem Sperrbildschirm steht. */
-function PushInfo({ onClose }: { onClose: () => void }) {
-  const punkte: [string, string, string][] = [
+function PushInfo({ onClose, du }: { onClose: () => void; du: boolean }) {
+  const punkte: [string, string, string][] = du ? [
+    ['tune', 'Du wählst aus', 'Jede Art hat einen eigenen Schalter. Was aus ist, kommt nicht.'],
+    ['nights_stay', 'Ruhezeit', 'Zwischen 20 und 7 Uhr kommt nichts.'],
+    ['smartphone', 'Pro Gerät', 'Aktivieren gilt nur für dieses Gerät.'],
+    ['power_settings_new', 'Jederzeit aus', 'Mit „Ausschalten“ ist sofort Ruhe.'],
+  ] : [
     ['tune', 'Sie wählen aus', 'Jede Art hat einen eigenen Schalter. Was aus ist, kommt nicht.'],
     ['lock', 'Diskret', 'Auf dem Sperrbildschirm stehen nie Nachrichtentexte, Krankheitsgründe oder Namen anderer Kinder.'],
     ['nights_stay', 'Ruhezeit', 'Zwischen 20 und 7 Uhr kommt nur das Mitteilungsheft, alles andere wartet bis zum Morgen.'],
