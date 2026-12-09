@@ -270,6 +270,7 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
 }) {
   const { stufen } = plan
   const [filter, setFilter] = useState<'alle' | 'heute' | 'woche'>('alle')
+  const heuteOffen = stufen.heute.filter(istOffen).length
   const satz = valaSatz(plan, heute)
   const titel = stufenTitel(heute)
   // Gruppen in Valas Karte. Üben steht als eigene Gruppe unter „heute“:
@@ -287,11 +288,20 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
       {/* Filter oben rechts, auch am Handy (kompakt, kein Umbruch). */}
-      <div className="flex justify-end -mt-1 mb-3">
-        <div className="seg inline-flex w-fit">
+      <div className="flex items-center justify-between gap-2 -mt-1 mb-3">
+        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
+          <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>
+          <span className="truncate">Zu erledigen</span>
+        </h2>
+        <div className="seg inline-flex w-fit flex-shrink-0">
           {([['alle', 'Alle'], ['heute', titel.heute === 'Heute dran' ? 'Heute' : titel.heute], ['woche', 'Diese Woche']] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFilter(k)}
-              className={`px-3 max-sm:px-2.5 py-1.5 text-[11.5px] font-bold whitespace-nowrap transition-all tap-sm ${filter === k ? 'seg-an' : ''}`}>{l}</button>
+              className={`px-3 max-sm:px-2 py-1.5 text-[11.5px] font-bold whitespace-nowrap transition-all tap-sm ${filter === k ? 'seg-an' : ''}`}>
+              {k === 'woche' ? <><span className="max-sm:hidden">Diese </span>Woche</> : l}
+              {k === 'heute' && heuteOffen > 0 && (
+                <span className="ml-1 inline-flex min-w-[16px] h-4 px-1 items-center justify-center rounded-full text-[10px] font-extrabold text-white align-[1px]" style={{ background: STUFE_FARBE.heute }} aria-label={`${heuteOffen} offen`}>{heuteOffen}</span>
+              )}
+            </button>
           ))}
         </div>
       </div>
