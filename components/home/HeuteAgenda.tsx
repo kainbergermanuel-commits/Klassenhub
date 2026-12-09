@@ -63,7 +63,7 @@ export interface AgendaData {
 export default function HeuteAgenda({ data }: { data: AgendaData }) {
   const { title, icon, entries, notes, subjects, focusWeekday, focusTabLabel, focusDateLabel, weekStart, weekLabel, showPlanningLinks, emptyMessage, supervisions, authorId } = data
   const focusIsSchoolday = focusWeekday >= 1 && focusWeekday <= 5
-  const [view, setView] = useState<'tag' | 'woche' | 'planung'>(focusIsSchoolday ? 'tag' : 'woche')
+  const [view, setView] = useState<'tag' | 'woche' | 'planung' | 'aufsichten'>(focusIsSchoolday ? 'tag' : 'woche')
   const [popupDay, setPopupDay] = useState<number | null>(null)
   /** Aus welcher Woche das Popup stammt — im Planung-Reiter kann das eine
    *  andere als die angezeigte Startwoche sein. */
@@ -122,9 +122,19 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
   /** Der Planung-Reiter existiert nur für Lehrpersonen — Eltern und
    *  Schüler:innen sehen dieselbe Card ohne Planungsdaten (notes = []). */
   const focusHasPlan = focusIsSchoolday && dayHasPlan(focusWeekday)
-  const tabs: [('tag' | 'woche' | 'planung'), string][] = showPlanningLinks
-    ? [['tag', focusTabLabel], ['woche', 'Woche'], ['planung', 'Planung']]
-    : [['tag', focusTabLabel], ['woche', 'Woche']]
+  const tabs: [('tag' | 'woche' | 'planung' | 'aufsichten'), string][] = [
+    ['tag', focusTabLabel], ['woche', 'Woche'],
+    ...(showPlanningLinks ? [['planung', 'Planung'] as ['planung', string]] : []),
+    ...((supervisions ?? []).length > 0 ? [['aufsichten', 'Aufsichten'] as ['aufsichten', string]] : []),
+  ]
+
+  /** Alle Gangaufsichten der Woche, je Wochentag (Mo–Fr) nach Zeit sortiert. */
+  const wochenAufsichten = [1, 2, 3, 4, 5].map(day => ({
+    day,
+    breaks: (supervisions ?? []).filter(s => s.day === day)
+      .map(s => ({ ...supervisionBreak(s.breakSlot), location: s.location }))
+      .sort((a, b) => a.slot - b.slot),
+  }))
 
   /** Gangaufsichten des Fokustags, nach Zeit (= break_slot) sortiert. */
   const focusSupervisions: (SupervisionBreak & { location: string })[] = (supervisions ?? [])
@@ -162,7 +172,37 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
         </div>
       </div>
 
-      {view === 'planung' ? (
+      {view === 'aufsichten' ? (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {wochenAufsichten.map(({ day, breaks }) => {
+            const heute = day === focusWeekday
+            return (
+              <div key={day} className={`rounded-xl p-2.5 ${heute ? 'bg-white/80 ring-1 ring-kh-teal/30' : 'bg-white/45'}`}>
+                <div className={`text-[11px] font-extrabold mb-2 ${heute ? 'text-kh-teal' : 'text-kh-muted'}`}>
+                  {['Mo', 'Di', 'Mi', 'Do', 'Fr'][day - 1]}{heute ? ' · heute' : ''}
+                </div>
+                {breaks.length === 0 ? (
+                  <div className="text-[11px] font-medium text-kh-muted/70">keine</div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {breaks.map(b => (
+                      <div key={b.slot} className="flex items-stretch gap-2">
+                        <span className="w-1 rounded-full flex-shrink-0" style={{ background: b.long ? '#C98A2B' : '#2F86C5' }} />
+                        <div className="min-w-0">
+                          <div className="text-[12px] font-extrabold text-kh-dark tabular-nums leading-none">{b.start}–{b.end}</div>
+                          <div className="text-[10px] font-bold mt-1 leading-none truncate" style={{ color: b.long ? '#8A5E14' : '#2E6C93' }}>
+                            {b.location || (b.long ? 'Lange Aufsicht' : 'Kurze Aufsicht')}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      ) : view === 'planung' ? (
         <PlanungView
           weekLabel={planOffset === 0 ? weekLabel : `KW ${getWeekNumber(planWeekStart)}`}
           weekStart={planWeekStart}
