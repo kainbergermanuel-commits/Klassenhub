@@ -40,6 +40,8 @@ interface TeacherHomeProps {
   absentToday: AbsentTodayEntry[]
   /** Alle Schüler:innen der Klasse (für Avatare der Anwesenheits-Karte) */
   students: (Person & { id: string })[]
+  /** Wer welche Erinnerung gesehen hat (für Zähler + Popup in der Karte). */
+  reminderViews?: { reminder_id: string; student_id: string }[]
   /** Kennzahlen (inkl. Wochenrückblick) fürs Statistik-Panel der rechten Nav. */
   teacherStats: TeacherStats
   /** Stundenplan + Planungs-Notizen für die "Heutige Agenda"-Header-Card. */
@@ -50,7 +52,7 @@ interface TeacherHomeProps {
 
 export default function TeacherHome({
   fullName, userId, classId, klass, homeworkList, reminders, upcomingEvents, upcomingEventCount, recentHomework,
-  attendancePendingReports, absentToday, students, teacherStats, agenda, subjects,
+  attendancePendingReports, absentToday, students, reminderViews = [], teacherStats, agenda, subjects,
 }: TeacherHomeProps) {
   const [showModal, setShowModal] = useState(false)
   const firstName = fullName.split(' ')[0]
@@ -210,7 +212,7 @@ export default function TeacherHome({
               <AgendaPanel nur="termine" reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
             </AnimateIn>
             <AnimateIn delay={135}>
-              <AgendaPanel nur="erinnerungen" reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
+              <AgendaPanel nur="erinnerungen" gesehen={{ views: reminderViews, students }} reminders={reminders} events={upcomingEvents} eventCount={upcomingEventCount} subjects={subjects} role="teacher" classId={classId} userId={userId} />
             </AnimateIn>
             {/* Anwesenheit direkt unter Terminen/Erinnerungen — nur Desktop
                 (auf Mobile sitzt die Karte oben in der Hauptspalte) */}

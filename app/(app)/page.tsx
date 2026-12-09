@@ -347,6 +347,7 @@ export default async function HomePage() {
         klass={klass}
         homeworkList={homeworkWithCounts}
         reminders={upcomingReminders}
+        reminderViews={(statsReminderViews ?? []) as { reminder_id: string; student_id: string }[]}
         upcomingEvents={upcomingEvents}
         upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
         recentHomework={recentHw.map(h => ({ ...h, completion_count: completionCountByHw.get(h.id) ?? 0 }))}

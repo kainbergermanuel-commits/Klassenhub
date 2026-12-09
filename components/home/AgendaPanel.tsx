@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import Avatar from '@/components/ui/Avatar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -26,7 +28,12 @@ interface Props {
   myViewedIds?: string[]
   /** Nur eine Liste zeigen, ohne Umschalter (Lehrer-Start: zwei eigene Karten). */
   nur?: Tab
+  /** Lehrer: wer welche Erinnerung gesehen hat. Nenner = Empfänger der
+   *  Erinnerung (target_student_ids), nie pauschal die Klasse. */
+  gesehen?: { views: { reminder_id: string; student_id: string }[]; students: GesehenKind[] }
 }
+
+type GesehenKind = { id: string; full_name: string; avatar_color?: string | null; avatar_seed?: string | null; avatar_hair_color?: string | null; avatar_skin_color?: string | null }
 
 type Tab = 'erinnerungen' | 'termine'
 
@@ -58,7 +65,15 @@ function addDaysISOFrom(iso: string, n: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export default function AgendaPanel({ reminders, events = [], eventCount, subjects = [], role, userId, classId, myViewedIds = [], nur }: Props) {
+export default function AgendaPanel({ reminders, events = [], eventCount, subjects = [], role, userId, classId, myViewedIds = [], nur, gesehen }: Props) {
+  const [offen, setOffen] = useState<Reminder | null>(null)
+  const empfaenger = (r: Reminder) => {
+    if (!gesehen) return null
+    const ziel = r.target_student_ids && r.target_student_ids.length > 0 ? new Set(r.target_student_ids) : null
+    const kinder = gesehen.students.filter(k => !ziel || ziel.has(k.id))
+    const ids = new Set(gesehen.views.filter(v => v.reminder_id === r.id).map(v => v.student_id))
+    return { ja: kinder.filter(k => ids.has(k.id)), nein: kinder.filter(k => !ids.has(k.id)) }
+  }
   const [tabState, setTab] = useState<Tab>('erinnerungen')
   const tab = nur ?? tabState
   const [showAddReminder, setShowAddReminder] = useState(false)
@@ -170,13 +185,17 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
             ? zeigE.map(e => {
                 const m = eventCategoryMeta(e.category)
                 const time = !e.all_day && e.start_time ? ` · ${e.start_time.slice(0, 5)}` : ''
-                return { id: e.id, date: e.start_date, title: e.title, sub: `${m.label}${time}`, color: m.color, icon: m.icon as string | null }
+                return { id: e.id, date: e.start_date, title: e.title, sub: `${m.label}${time}`, color: m.color, icon: m.icon as string | null, rem: null as Reminder | null }
               })
-            : zeigR.map(r => ({ id: r.id, date: r.event_date, title: r.title, sub: '', color: tickColor(r.title), icon: null as string | null }))
+            : zeigR.map(r => ({ id: r.id, date: r.event_date, title: r.title, sub: '', color: tickColor(r.title), icon: null as string | null, rem: r }))
           ).map(z => {
             const d = new Date(`${z.date.slice(0, 10)}T00:00:00`)
+            const g = z.rem ? empfaenger(z.rem) : null
+            const alle = g ? g.ja.length + g.nein.length : 0
+            const Tag = g ? 'button' : 'div'
             return (
-              <div key={z.id} className="flex items-center gap-2.5 rounded-xl bg-white/45 px-2 py-1.5">
+              <Tag key={z.id} {...(g ? { type: 'button' as const, onClick: () => setOffen(z.rem) } : {})}
+                className={`flex items-center gap-2.5 rounded-xl bg-white/45 px-2 py-1.5 text-left w-full ${g ? 'hover:bg-white/70 transition-colors tap-sm' : ''}`}>
                 <div className="w-9 h-9 rounded-[10px] flex flex-col items-center justify-center flex-shrink-0" style={{ background: `${z.color}1c`, color: z.color }}>
                   <span className="text-[8.5px] font-bold uppercase leading-none">{d.toLocaleDateString('de-AT', { month: 'short' }).replace('.', '').slice(0, 3)}</span>
                   <span className="text-[14px] font-extrabold leading-tight">{d.getDate()}</span>
@@ -191,7 +210,14 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
                     </span>
                   </div>
                 </div>
-              </div>
+                {g && alle > 0 && (
+                  <span className={`flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold ${g.nein.length === 0 ? 'bg-kh-teal/12 text-kh-teal' : 'bg-white/70 text-kh-muted'}`}
+                    title="Gesehen">
+                    <span className="msym text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>visibility</span>
+                    {g.ja.length}/{alle}
+                  </span>
+                )}
+              </Tag>
             )
           })}
         </div>
@@ -333,6 +359,54 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
         onClose={() => setShowAddEvent(false)}
       />
     )}
+    {offen && (() => { const g = empfaenger(offen); return g && createPortal(
+      <GesehenPopup titel={offen.title} datum={offen.event_date} ja={g.ja} nein={g.nein} onClose={() => setOffen(null)} />, document.body) })()}
     </>
+  )
+}
+
+/** Wer hat die Erinnerung gesehen? Fehlende zuerst: das ist die Frage, mit
+ *  der die Lehrperson hier hereinkommt. */
+function GesehenPopup({ titel, datum, ja, nein, onClose }: { titel: string; datum: string; ja: GesehenKind[]; nein: GesehenKind[]; onClose: () => void }) {
+  const alle = ja.length + nein.length
+  const vorname = (n: string) => n.split(' ')[0]
+  const Gruppe = ({ kopf, kinder, gedimmt }: { kopf: string; kinder: GesehenKind[]; gedimmt?: boolean }) => kinder.length === 0 ? null : (
+    <div className="mt-4">
+      <div className="text-[11.5px] font-extrabold uppercase tracking-wide text-kh-muted mb-2">{kopf} · {kinder.length}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {kinder.map(k => (
+          <span key={k.id} className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-white/75 ring-1 ring-kh-border/40 text-[12.5px] font-bold ${gedimmt ? 'text-kh-muted' : 'text-kh-dark'}`}>
+            <Avatar name={k.full_name} color={k.avatar_color ?? '#0F8A82'} seed={k.avatar_seed} hairColor={k.avatar_hair_color} skinColor={k.avatar_skin_color} size={22} />
+            {vorname(k.full_name)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+  return (
+    <div className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="gesehen-titel" onClick={onClose}>
+      <div className="modal-panel w-full max-w-[400px] max-h-[85vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]" onClick={e => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <div className="flex-1 min-w-0">
+            <h2 id="gesehen-titel" className="font-extrabold text-[17px] text-kh-dark leading-snug">{titel}</h2>
+            <p className="text-[12.5px] text-kh-muted font-medium mt-0.5">
+              {new Date(`${datum}T00:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Schließen" className="w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-dark bg-white/70 tap-sm flex-shrink-0">
+            <span className="msym text-[19px]">close</span>
+          </button>
+        </div>
+        <div className="mt-4 rounded-2xl bg-kh-teal/8 px-4 py-3">
+          <div className="text-[13px] font-bold text-kh-dark">{ja.length} von {alle} gesehen</div>
+          <div className="mt-2 h-2 rounded-full bg-white/80 overflow-hidden">
+            <div className="h-full rounded-full gradient-teal" style={{ width: `${alle ? Math.round(ja.length / alle * 100) : 0}%` }} />
+          </div>
+        </div>
+        <Gruppe kopf="Noch nicht gesehen" kinder={nein} gedimmt />
+        <Gruppe kopf="Gesehen" kinder={ja} />
+        {nein.length === 0 && <p className="mt-4 text-[13px] font-semibold text-kh-teal text-center">Alle haben es gesehen.</p>}
+      </div>
+    </div>
   )
 }
