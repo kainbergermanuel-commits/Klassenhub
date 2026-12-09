@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -60,9 +61,7 @@ export default async function KlassePage() {
       {/* Schüler */}
       <AnimateIn delay={0} className="mb-6">
         <div className="flex items-center justify-between mb-3">
-          <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px]">
-            Schüler:innen ({studentList.length})
-          </div>
+          <AbschnittsBadge titel="Schüler:innen" zahl={studentList.length} icon="school" className="" />
           <Link
             href="/klasse/schueler/neu"
             className="flex items-center gap-1 text-xs font-bold text-kh-teal hover:text-kh-dark transition"
@@ -82,9 +81,7 @@ export default async function KlassePage() {
       {/* Eltern */}
       <AnimateIn delay={60}>
         <div className="flex items-center justify-between mb-3">
-          <div className="text-xs font-bold text-[#9AA6A4] uppercase tracking-[.6px]">
-            Elternteile ({parentList.length})
-          </div>
+          <AbschnittsBadge titel="Elternteile" farbe={ABSCHNITT_FARBE.info} zahl={parentList.length} icon="family_restroom" className="" />
           <Link
             href="/klasse/eltern/neu"
             className="flex items-center gap-1 text-xs font-bold text-kh-teal hover:text-kh-dark transition"

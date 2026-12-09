@@ -152,7 +152,37 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
         )}
       </div>
 
-      {tab === 'erinnerungen' ? (
+      {nur && (nur === 'termine' ? zeigE.length : zeigR.length) > 0 ? (
+        // Kompakte Zeilen (Lehrer-Start): ein Datumskästchen + Titel + eine
+        // Unterzeile statt Tagesüberschrift je Eintrag. Hält die rechte
+        // Spalte etwa halb so hoch.
+        <div className="flex flex-col gap-1.5">
+          {(nur === 'termine'
+            ? zeigE.map(e => {
+                const m = eventCategoryMeta(e.category)
+                const time = !e.all_day && e.start_time ? ` · ${e.start_time.slice(0, 5)}` : ''
+                return { id: e.id, date: e.start_date, title: e.title, sub: `${m.label}${time}`, color: m.color, icon: m.icon as string | null }
+              })
+            : zeigR.map(r => ({ id: r.id, date: r.event_date, title: r.title, sub: daysUntilLabel(r.event_date), color: tickColor(r.title), icon: null as string | null }))
+          ).map(z => {
+            const d = new Date(`${z.date.slice(0, 10)}T00:00:00`)
+            return (
+              <div key={z.id} className="flex items-center gap-2.5 rounded-xl bg-white/45 px-2 py-1.5">
+                <div className="w-9 h-9 rounded-[10px] flex flex-col items-center justify-center flex-shrink-0" style={{ background: `${z.color}1c`, color: z.color }}>
+                  <span className="text-[8.5px] font-bold uppercase leading-none">{d.toLocaleDateString('de-AT', { weekday: 'short' }).replace('.', '')}</span>
+                  <span className="text-[14px] font-extrabold leading-tight">{d.getDate()}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-bold text-kh-dark truncate">{z.title}</div>
+                  <div className="text-[11px] font-semibold truncate flex items-center gap-1" style={{ color: z.color }}>
+                    {z.icon && <span className="msym text-[12px]">{z.icon}</span>}{z.sub}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : tab === 'erinnerungen' ? (
         reminderGroups.length === 0 ? (
           nur ? (
             <p className="text-[13px] font-medium text-kh-muted -mt-1">Keine bevorstehenden Erinnerungen.</p>
@@ -270,7 +300,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
       {nur && mehr > 0 && (
         <button
           onClick={() => setAlle(a => !a)}
-          className="mt-4 w-full flex items-center justify-center gap-1 rounded-xl py-2 text-[12.5px] font-bold text-kh-teal bg-white/50 hover:bg-white/70 tap"
+          className="mt-2.5 w-full flex items-center justify-center gap-1 rounded-xl py-1.5 text-[12px] font-bold text-kh-teal bg-white/50 hover:bg-white/70 tap"
         >
           {alle ? 'Weniger anzeigen' : `${mehr} weitere ${tab === 'erinnerungen' ? (mehr === 1 ? 'Erinnerung' : 'Erinnerungen') : (mehr === 1 ? 'Termin' : 'Termine')}`}
           <span className="msym text-[16px]">{alle ? 'expand_less' : 'expand_more'}</span>

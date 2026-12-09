@@ -1,5 +1,6 @@
 'use client'
 
+import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -238,9 +239,7 @@ function GroupCard({ group, open, onToggle }: { group: Group; open: boolean; onT
 
               {/* Hausübungen */}
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wide text-kh-muted">
-                  Hausübungen ({(homework ?? []).length})
-                </span>
+                <AbschnittsBadge titel="Hausübungen" zahl={(homework ?? []).length} icon="assignment" className="" />
                 {!group.archived && (members ?? []).length > 0 && (
                   <button
                     onClick={() => { setAdding(true); setEditing(null) }}
