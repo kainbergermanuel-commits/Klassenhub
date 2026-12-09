@@ -13,6 +13,7 @@
  */
 const TESTKLASSEN = new Set<string>([
   'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t
+  '5429efcc-18fa-486b-a69c-5cd3fbf1aa26', // 1b, freigegeben 09.12.2026
 ])
 
 /** „Meine Woche“ statt der bisherigen Kinder-Startseite (ohne Abenteuer). */
