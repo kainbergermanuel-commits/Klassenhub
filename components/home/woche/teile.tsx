@@ -58,13 +58,15 @@ export function DienstLeiste({ duty, confirmableUntil, isPreview, nurLesen = fal
 
   const partner = duty.partners.map(p => p.full_name.split(' ')[0]).join(', ')
   return (
-    <div className="flex items-center gap-2.5 rounded-xl bg-[#EEF0FA] px-3 py-2 mb-2">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl bg-[#EEF0FA] px-3 py-2 mb-2">
       <span className="msym text-[18px] text-[#5965B8] flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>{dutyIcon(duty.name)}</span>
-      <div className="flex-1 min-w-0">
-        <div className="text-[13px] font-bold text-kh-dark truncate">Dienst: {duty.name}</div>
+      {/* Lange Dienstnamen („Boden säubern“) nicht abschneiden: wird es zu
+          eng, rutschen die Tage in eine eigene Zeile. */}
+      <div className="flex-1 min-w-[8.5rem]">
+        <div className="text-[13px] font-bold text-kh-dark leading-snug">Dienst: {duty.name}</div>
         {partner && <div className="text-[11px] font-semibold text-kh-muted truncate">mit {partner}</div>}
       </div>
-      <div className="flex gap-1 flex-shrink-0" role="group" aria-label="Dienst bestätigen">
+      <div className="flex gap-1 flex-shrink-0 ml-auto" role="group" aria-label="Dienst bestätigen">
         {WT.map((label, i) => {
           const wd = i + 1
           const isDone = done.has(wd)
