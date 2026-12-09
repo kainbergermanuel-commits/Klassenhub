@@ -15,6 +15,9 @@ import { isWinterSeason } from '@/components/layout/WinterTheme'
  *  die Häuserreihe als blasse waagrechte „Kante“ im Verlauf stehen. */
 const WINTER_MASK = 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 75%, transparent 100%)'
 
+/** Unterseiten: läuft früher aus, damit Listen auf ruhigem Grund stehen. */
+const WINTER_MASK_UNTERSEITE = 'linear-gradient(to left, black 50%, transparent 99%), linear-gradient(to bottom, black 45%, transparent 100%)'
+
 /** Handy: helles Himmelsblau für die iOS-Statusleiste (iOS färbt sie aus der
  *  body-Farbe, siehe BodyTheme). Der Schleier über dem Bild beginnt in genau
  *  diesem Ton, so wirken Leiste und Bild wie eine Fläche. Hell genug, dass
@@ -80,8 +83,10 @@ export default function ClassGoalWatermark() {
         />
       </div>
     )}
-    {home && (
-    <div className={`hidden md:block absolute right-0 pointer-events-none select-none z-0 overflow-hidden ${winter ? '-top-[80px] h-[640px] w-[60%] max-w-[880px]' : 'top-0 h-[360px] w-[46%] max-w-[660px]'}`}>
+    {/* Desktop: Startseite immer; im Winter auch auf Unterseiten, dort niedriger
+        und blasser (Glas-Karten brauchen etwas dahinter, Listen ruhigen Grund). */}
+    {(home || winter) && (
+    <div className={`hidden md:block absolute right-0 pointer-events-none select-none z-0 overflow-hidden ${winter ? (home ? '-top-[80px] h-[640px] w-[60%] max-w-[880px]' : 'top-0 h-[420px] w-[55%] max-w-[800px]') : 'top-0 h-[360px] w-[46%] max-w-[660px]'}`}>
       <img
         src={winter ? '/images/season-christmas-evening-1.webp' : '/images/season-mountain.webp'}
         alt=""
@@ -90,11 +95,11 @@ export default function ClassGoalWatermark() {
         style={{
           // Winterbild: breiterer Streifen (mehr linke Bildseite) und leicht nach oben
           // geschoben, damit Schlitten und Gipfel über den Karten liegen.
-          objectPosition: winter ? '35% 30%' : '58% calc(100% - 20px)',
-          opacity: winter ? 0.84 : 0.74,
+          objectPosition: winter ? (home ? '35% 30%' : '55% 22%') : '58% calc(100% - 20px)',
+          opacity: winter ? (home ? 0.84 : 0.56) : 0.74,
           filter: 'saturate(1.1)',
-          maskImage: winter ? WINTER_MASK : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
-          WebkitMaskImage: winter ? WINTER_MASK : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
+          maskImage: winter ? (home ? WINTER_MASK : WINTER_MASK_UNTERSEITE) : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
+          WebkitMaskImage: winter ? (home ? WINTER_MASK : WINTER_MASK_UNTERSEITE) : 'linear-gradient(to left, black 60%, transparent 99%), linear-gradient(to bottom, black 20%, transparent 90%)',
           maskComposite: 'intersect',
           WebkitMaskComposite: 'source-in',
         }}
