@@ -132,7 +132,9 @@ function EventRow({ event, canDelete, canEdit, onDelete, onEdit, studentNames, s
     <div
       className="kh-card-flat p-4 flex gap-3.5 items-start group"
       style={meta.isSchularbeit
-        ? { borderLeft: `4px solid ${meta.color}`, borderRadius: '0 16px 16px 0' }
+        // Schularbeit: feiner Rahmen + Hauch Fachfarbe statt Seitenstreifen
+        // (der eckige Streifen brach die runde Karte und verschob den Inhalt).
+        ? { boxShadow: `inset 0 0 0 1.5px ${meta.color}40, 0 6px 16px ${meta.color}14`, backgroundImage: `linear-gradient(90deg, ${meta.color}12, transparent 60%)` }
         : undefined}
     >
       <div className="w-12 h-12 rounded-2xl flex flex-col items-center justify-center text-white flex-shrink-0" style={{ background: `linear-gradient(135deg, ${meta.color}ee 0%, ${meta.color}99 100%)` }}>
@@ -505,7 +507,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
                     key={e.id}
                     onClick={() => { setCategoryFilter('schularbeit'); setSelectedDate(null) }}
                     className="kh-card-flat flex-1 min-w-[170px] text-left px-3.5 py-3 flex items-center gap-3 hover:-translate-y-0.5 transition-transform"
-                    style={{ borderLeft: `4px solid ${m.color}` }}
+                    style={{ boxShadow: `inset 0 0 0 1.5px ${m.color}40`, backgroundImage: `linear-gradient(90deg, ${m.color}12, transparent 70%)` }}
                     aria-label={`${m.subjectLabel ?? m.short ?? 'Schularbeit'} am ${new Date(`${e.start_date}T00:00:00`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long' })}`}
                   >
                     <span className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-extrabold text-[13px] flex-shrink-0"
