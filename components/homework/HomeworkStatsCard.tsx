@@ -55,9 +55,9 @@ export default function HomeworkStatsCard({ homework, stats, role, studentIds }:
     return (
       <div className="kh-card p-4 overflow-hidden">
         <GradientDefs id={gradId} />
-        <div className="flex items-center gap-1.5 mb-4">
-          <span className="msym text-[16px] text-kh-muted" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
-          <h3 className="text-[11px] font-bold text-kh-muted uppercase tracking-wide">Klassen-Statistik · {monthName}</h3>
+        <div className="flex items-center gap-2 mb-4">
+          <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
+          <h2 className="font-extrabold text-base text-kh-dark">Klassen-Statistik <span className="font-semibold text-kh-muted text-[13px]">· {monthName}</span></h2>
         </div>
 
         <div className="flex items-center gap-4">
@@ -119,9 +119,9 @@ export default function HomeworkStatsCard({ homework, stats, role, studentIds }:
   return (
     <div className="kh-card p-4 overflow-hidden">
       <GradientDefs id={gradId} />
-      <div className="flex items-center gap-1.5 mb-4">
-        <span className="msym text-[16px] text-kh-muted" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
-        <h3 className="text-[11px] font-bold text-kh-muted uppercase tracking-wide">Deine Statistik · {monthName}</h3>
+      <div className="flex items-center gap-2 mb-4">
+        <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>insights</span>
+        <h2 className="font-extrabold text-base text-kh-dark">Deine Statistik <span className="font-semibold text-kh-muted text-[13px]">· {monthName}</span></h2>
       </div>
 
       <div className="flex items-center gap-4">
@@ -189,15 +189,20 @@ const GRADIENTS: Record<string, string> = {
   'gradient-slate': 'linear-gradient(135deg, #6E7E80 0%, #96A3A4 100%)',
 }
 
+const CHIP_TON: Record<string, string> = { 'gradient-amber': '#C98A2B', 'gradient-teal': '#0F8A82', 'gradient-slate': '#6E7E80', 'gradient-red': '#C95040' }
+
+/** Zahl-Chip im Glas-Stil: getönte, halbtransparente Fläche statt kräftigem
+ *  Vollverlauf, damit die Karte zum übrigen Glas-System passt. */
 function GradientChip({ gradient, icon, fill, label, value }: { gradient: keyof typeof GRADIENTS; icon: string; fill: 0 | 1; label: string; value: number }) {
+  const c = CHIP_TON[gradient] ?? '#0F8A82'
   return (
     <div
-      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 shadow-[0_3px_10px_rgba(20,40,45,.12)]"
-      style={{ background: GRADIENTS[gradient] }}
+      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5"
+      style={{ background: `linear-gradient(${c}1f, ${c}1f), rgba(255,255,255,.6)`, boxShadow: `inset 0 0 0 1px ${c}26` }}
     >
-      <span className="msym text-[15px] text-white" style={{ fontVariationSettings: `'FILL' ${fill}` }}>{icon}</span>
-      <span className="text-[13px] font-extrabold text-white tabular-nums">{value}</span>
-      <span className="text-[11.5px] font-semibold text-white/90">{label}</span>
+      <span className="msym text-[15px]" style={{ color: c, fontVariationSettings: `'FILL' ${fill}` }}>{icon}</span>
+      <span className="text-[13px] font-extrabold tabular-nums" style={{ color: c }}>{value}</span>
+      <span className="text-[11.5px] font-semibold text-kh-dark/75">{label}</span>
     </div>
   )
 }
