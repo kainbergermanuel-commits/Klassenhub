@@ -146,7 +146,15 @@ export default function PushSettingsCard({ rolle, mitFlamme = true }: { rolle: '
         </div>
         <div className="min-w-0">
           <h2 className="font-extrabold text-[16px] text-kh-dark">Benachrichtigungen</h2>
-          <p className="text-[12.5px] text-kh-muted font-medium">Für dieses Gerät</p>
+          <p className="text-[12.5px] text-kh-muted font-medium flex items-center gap-1.5 flex-wrap">
+            Für dieses Gerät
+            {status !== 'loading' && (
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold ${status === 'on' ? 'bg-kh-teal/12 text-kh-teal' : 'bg-kh-amber-light text-kh-amber'}`}>
+                <span className="msym text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>{status === 'on' ? 'notifications_active' : 'notifications_off'}</span>
+                {status === 'on' ? 'Aktiv' : 'Ausgeschaltet'}
+              </span>
+            )}
+          </p>
         </div>
         <button type="button" onClick={() => setInfo(true)} aria-label="So funktionieren Benachrichtigungen"
           className="ml-auto w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-teal bg-white/60 tap-sm flex-shrink-0">

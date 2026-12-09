@@ -133,6 +133,8 @@ more_vert
 move
 nights_stay
 notifications
+notifications_active
+notifications_off
 outgoing_mail
 overview
 palette
