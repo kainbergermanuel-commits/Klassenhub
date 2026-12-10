@@ -93,7 +93,7 @@ export default async function KlassePage() {
         {parentList.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:grid-cols-3">
             {parentList.map(p => (
-              <div key={p.id} className="bg-white rounded-2xl px-4 py-3.5 shadow-sm flex items-center gap-3">
+              <div key={p.id} className="kh-menu-karte bg-white rounded-2xl px-4 py-3.5 shadow-sm flex items-center gap-3">
                 <Avatar name={p.full_name} color={p.avatar_color} seed={p.avatar_seed} hairColor={p.avatar_hair_color} skinColor={p.avatar_skin_color} size={40} />
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-[15px] text-kh-dark truncate">{p.full_name}</div>

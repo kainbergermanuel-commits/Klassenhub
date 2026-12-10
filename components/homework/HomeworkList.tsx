@@ -188,8 +188,10 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
           Keine Hausübungen vorhanden.
         </div>
       ) : (
-        <div className={stats ? 'lg:grid lg:grid-cols-[1fr_280px] lg:items-start lg:gap-5' : undefined}>
-        <div className="flex flex-col gap-6 min-w-0">
+        <div className={stats ? 'lg:grid lg:grid-cols-[1fr_280px] lg:items-start lg:gap-x-5 lg:gap-y-6' : undefined}>
+        {/* Kopf (Statistik am Handy, Fehler, Filter) in eigener Zeile: so
+            beginnt die Statistik rechts bündig mit der Liste, nicht mit dem Filter. */}
+        <div className="flex flex-col gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
           {/* Statistik auf Mobile über der Liste. Auf Desktop steht dieselbe
               Karte rechts in der Seitenspalte (siehe unten). */}
           {stats && (
@@ -210,6 +212,8 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
               subjectOptions={subjectOptions}
             />
           )}
+        </div>
+        <div className="flex flex-col gap-6 min-w-0 lg:col-start-1 lg:row-start-2 max-lg:mt-6">
           {/* Pending — nur für Lehrer */}
           {role === 'teacher' && pending.length > 0 && (
             <div>
@@ -272,7 +276,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
         {stats && (
           // Mitlaufen wie die rechte Spalte der Startseiten: bei langen Listen
           // blieb die Statistik sonst ganz oben zurück.
-          <div className="max-lg:hidden lg:sticky lg:top-7">
+          <div className="max-lg:hidden lg:sticky lg:top-7 lg:col-start-2 lg:row-start-2">
             <HomeworkStatsCard homework={homework} stats={stats} role={role} studentIds={studentIds ?? []} />
           </div>
         )}

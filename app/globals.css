@@ -482,3 +482,8 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
 /* Scrollbar ausblenden, Scrollen bleibt möglich (z. B. Info-Popups). */
 .ohne-scrollbalken { scrollbar-width: none; }
 .ohne-scrollbalken::-webkit-scrollbar { display: none; }
+
+/* Glaskarten (backdrop-filter) bilden je eine eigene Ebene: ein Menü in einer
+   Karte lag sonst unter der nächsten Karte. Die Karte mit offenem Menü
+   kommt nach vorne. */
+:is(.kh-card, .kh-card-flat, .kh-menu-karte):has([data-menu-offen]) { position: relative; z-index: 40; }

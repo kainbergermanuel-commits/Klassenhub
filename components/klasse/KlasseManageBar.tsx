@@ -43,7 +43,7 @@ export default function KlasseManageBar({ profileId, fullName }: { profileId: st
   }
 
   return (
-    <div className="relative">
+    <div className="relative" data-menu-offen={open || undefined}>
       {open && (
         <div className="fixed inset-0 z-10" onClick={() => { setOpen(false); setConfirmDelete(false) }} />
       )}
