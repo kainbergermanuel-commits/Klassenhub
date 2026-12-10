@@ -28,7 +28,7 @@ export default function SpecialRolePicker({ studentId, currentRole }: { studentI
   }
 
   return (
-    <div className="relative">
+    <div className="relative" data-menu-offen={open || undefined}>
       {open && (
         <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
       )}

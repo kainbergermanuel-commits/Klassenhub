@@ -190,7 +190,9 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
       ) : (
         <div className={stats ? 'lg:grid lg:grid-cols-[1fr_280px] lg:items-start lg:gap-x-5 lg:gap-y-6' : undefined}>
         {/* Kopf (Statistik am Handy, Fehler, Filter) in eigener Zeile: so
-            beginnt die Statistik rechts bündig mit der Liste, nicht mit dem Filter. */}
+            beginnt die Statistik rechts bündig mit der Liste, nicht mit dem Filter.
+            lg:mt-10 = Höhe der Abschnitts-Marke (28 px) + ihr Abstand (12 px):
+            bündig mit der ersten HÜ-Karte. */}
         <div className="flex flex-col gap-6 min-w-0 lg:col-start-1 lg:row-start-1">
           {/* Statistik auf Mobile über der Liste. Auf Desktop steht dieselbe
               Karte rechts in der Seitenspalte (siehe unten). */}
@@ -276,7 +278,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
         {stats && (
           // Mitlaufen wie die rechte Spalte der Startseiten: bei langen Listen
           // blieb die Statistik sonst ganz oben zurück.
-          <div className="max-lg:hidden lg:sticky lg:top-7 lg:col-start-2 lg:row-start-2">
+          <div className="max-lg:hidden lg:sticky lg:top-7 lg:col-start-2 lg:row-start-2 lg:mt-10">
             <HomeworkStatsCard homework={homework} stats={stats} role={role} studentIds={studentIds ?? []} />
           </div>
         )}
