@@ -270,7 +270,9 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
         </div>
 
         {stats && (
-          <div className="max-lg:hidden">
+          // Mitlaufen wie die rechte Spalte der Startseiten: bei langen Listen
+          // blieb die Statistik sonst ganz oben zurück.
+          <div className="max-lg:hidden lg:sticky lg:top-7">
             <HomeworkStatsCard homework={homework} stats={stats} role={role} studentIds={studentIds ?? []} />
           </div>
         )}
