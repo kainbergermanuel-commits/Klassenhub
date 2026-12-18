@@ -20,3 +20,17 @@ const TESTKLASSEN = new Set<string>([
 export function zeigtMeineWoche(classId: string | null | undefined): boolean {
   return !!classId && TESTKLASSEN.has(classId)
 }
+
+/**
+ * Klassen, die die Wortreise (Vokabeltrainer unter /training) nutzen: Sie bekommen auf
+ * „Meine Woche“ an Schultagen die Erinnerungskarte. Eigene Liste, weil nicht jede Klasse mit
+ * „Meine Woche“ auch die Wortreise hat.
+ */
+const WORTREISE_KLASSEN = new Set<string>([
+  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t
+  '5429efcc-18fa-486b-a69c-5cd3fbf1aa26', // 1b, Karte seit 18.12.2026
+])
+
+export function zeigtWortreise(classId: string | null | undefined): boolean {
+  return !!classId && WORTREISE_KLASSEN.has(classId)
+}

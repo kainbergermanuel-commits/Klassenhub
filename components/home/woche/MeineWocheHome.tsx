@@ -14,6 +14,7 @@
  * Kein Abenteuer hier: das lebt auf /streaks.
  */
 
+import WortreiseKarte from './WortreiseKarte'
 import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import { useMemo, useState, useTransition, useEffect } from 'react'
 import Image from 'next/image'
@@ -43,6 +44,8 @@ interface Props {
   flamme: Flamme
   dutyConfirmableUntil: number
   isPreview: boolean
+  /** Klasse nutzt die Wortreise: tägliche Erinnerungskarte (lib/vorschau.ts) */
+  wortreise?: boolean
 }
 
 const VALA = '/images/characters/vala.webp'
@@ -395,7 +398,7 @@ function HeuteHueHinweis({ hue }: { hue: WocheHue[] }) {
 
 // ─── Seite ──────────────────────────────────────────────────────────────────
 
-export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, flamme, dutyConfirmableUntil, isPreview }: Props) {
+export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, flamme, dutyConfirmableUntil, isPreview, wortreise }: Props) {
   const router = useRouter()
   const firstName = fullName.split(' ')[0]
   const [gesehen, setGesehen] = useState<Set<string>>(() => new Set(eingabe.erinnerungen.filter(r => r.seen).map(r => r.id)))
@@ -462,6 +465,11 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
           <AnimateIn delay={20}>
             <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} onUeben={toggleUeben} />
           </AnimateIn>
+          {wortreise && (
+            <AnimateIn delay={40}>
+              <WortreiseKarte heute={heute} userId={userId} />
+            </AnimateIn>
+          )}
           <AnimateIn delay={60}>
             <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} danach={plan.spaeter} />
           </AnimateIn>

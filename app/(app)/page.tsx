@@ -23,7 +23,7 @@ import TeacherHome from '@/components/home/TeacherHome'
 import StudentHome from '@/components/home/StudentHome'
 import ParentHome from '@/components/home/ParentHome'
 import MeineWocheHome from '@/components/home/woche/MeineWocheHome'
-import { zeigtMeineWoche } from '@/lib/vorschau'
+import { zeigtMeineWoche, zeigtWortreise } from '@/lib/vorschau'
 import { ladeMeineWoche } from '@/lib/meineWocheDaten'
 import { ladeElternWoche } from '@/lib/elternWocheDaten'
 import ElternWocheHome from '@/components/home/woche/ElternWocheHome'
@@ -382,6 +382,7 @@ export default async function HomePage() {
           flamme={flamme}
           dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
           isPreview={isPreview}
+          wortreise={zeigtWortreise(activeClassId)}
         />
       )
     }
