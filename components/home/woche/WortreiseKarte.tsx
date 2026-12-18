@@ -20,17 +20,19 @@ const SAETZE = [
 
 export default function WortreiseKarte({ heute, userId }: { heute: string; userId: string }) {
   const key = `meine-woche:wortreise:${userId}:${heute}`
-  const [geoeffnet, setGeoeffnet] = useState(false)
+  // '1' = heute geöffnet, 'weg' = heute weggeräumt (kommt am nächsten Schultag wieder)
+  const [stand, setStand] = useState<string | null>(null)
   useEffect(() => {
-    try { setGeoeffnet(localStorage.getItem(key) === '1') } catch { /* privat-Modus */ }
+    try { setStand(localStorage.getItem(key)) } catch { /* privat-Modus */ }
   }, [key])
-  if (!isSchoolday(heute)) return null
+  const geoeffnet = stand === '1'
+  if (!isSchoolday(heute) || stand === 'weg') return null
 
   const tag = new Date(`${heute}T00:00:00`).getDay()
   const satz = SAETZE[tag % SAETZE.length]
-  function merken() {
-    setGeoeffnet(true)
-    try { localStorage.setItem(key, '1') } catch { /* privat-Modus */ }
+  function merken(wert: '1' | 'weg') {
+    setStand(wert)
+    try { localStorage.setItem(key, wert) } catch { /* privat-Modus */ }
   }
 
   return (
@@ -53,12 +55,17 @@ export default function WortreiseKarte({ heute, userId }: { heute: string; userI
             </>
           )}
         </div>
+        {geoeffnet && (
+          <button onClick={() => merken('weg')} aria-label="Karte für heute wegräumen" className="-mr-1.5 -mt-1.5 self-start w-11 h-11 flex items-center justify-center rounded-full text-kh-muted active:opacity-60 tap-sm">
+            <span className="msym text-[20px]">close</span>
+          </button>
+        )}
       </div>
       <a
         href="/training"
         target="_blank"
         rel="noopener"
-        onClick={merken}
+        onClick={() => merken('1')}
         className={`mt-3 flex items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-extrabold tap ${geoeffnet ? 'bg-white text-kh-teal ring-1 ring-inset ring-kh-teal/25' : 'bg-[#2F6DB5] text-white'}`}
       >
         <span className="msym text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>{geoeffnet ? 'menu_book' : 'arrow_forward'}</span>
