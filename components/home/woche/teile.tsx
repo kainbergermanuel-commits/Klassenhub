@@ -186,7 +186,7 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
                 <span className="text-[11px] font-semibold text-kh-muted">{t.istHeute ? 'heute' : dm}</span>
               </div>
               {leer
-                ? <span className="text-[12px] text-kh-muted/70 font-medium">frei</span>
+                ? <span className="text-[12px] text-kh-muted/70 font-medium">nichts eingetragen</span>
                 : (
                   <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                     {t.termine.map(x => <TerminChip key={`t-${x.id}`} t={x} />)}
