@@ -898,7 +898,7 @@ function Blase(p: BlaseProps) {
           >
             {!p.eigen && !p.zusammen && !nurEmoji && (
               <div className="text-[13px] font-bold mb-0.5" style={{ color: p.farbe }}>
-                {p.name}{p.mitglied?.istLehrperson && <span className="ml-1.5 rounded bg-kh-dark/10 px-1 py-px text-[11px] text-kh-dark">LP</span>}
+                {p.name}{p.mitglied?.istLehrperson && <span title="Lehrperson" aria-label="Lehrperson" className="ml-1 inline-flex align-[-3px] w-[18px] h-[18px] rounded-full bg-kh-teal/15 text-kh-teal items-center justify-center"><span className="msym text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>school</span></span>}
               </div>
             )}
             {p.hue && (
