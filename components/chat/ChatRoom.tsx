@@ -749,25 +749,33 @@ interface BlaseProps {
 function Blase(p: BlaseProps) {
   const [dx, setDx] = useState(0)
   const start = useRef<{ x: number; y: number; t: ReturnType<typeof setTimeout> | null; wisch: boolean } | null>(null)
+  // Wann das Blatt per langem Drücken aufging: Android schickt danach noch
+  // ein contextmenu, das sonst ein zweites Mal öffnen würde.
+  const geoeffnet = useRef(0)
 
-  const beginn = (e: React.TouchEvent) => {
-    const t = e.touches[0]
+  // Langes Drücken und Wischen über Pointer-Events statt Touch-Events: so
+  // gehen beide auch mit der Maus (Browser, Handy-Vorschau am Computer).
+  // touch-action: pan-y lässt das senkrechte Scrollen beim Browser, die
+  // waagrechte Bewegung (Wischen zum Antworten) bekommen wir.
+  const beginn = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
     const timer = setTimeout(() => {
       if (start.current && !start.current.wisch) {
         navigator.vibrate?.(10)
-        p.onAktionen()
+        geoeffnet.current = Date.now()
         start.current = null
+        setDx(0)
+        p.onAktionen()
       }
     }, 450)
-    start.current = { x: t.clientX, y: t.clientY, t: timer, wisch: false }
+    start.current = { x: e.clientX, y: e.clientY, t: timer, wisch: false }
   }
-  const bewegung = (e: React.TouchEvent) => {
+  const bewegung = (e: React.PointerEvent) => {
     const s = start.current
     if (!s) return
-    const t = e.touches[0]
-    const ddx = t.clientX - s.x
-    const ddy = t.clientY - s.y
-    if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) { if (s.t) clearTimeout(s.t); s.t = null }
+    const ddx = e.clientX - s.x
+    const ddy = e.clientY - s.y
+    if (Math.abs(ddx) > 10 || Math.abs(ddy) > 10) { if (s.t) clearTimeout(s.t); s.t = null }
     if (!s.wisch && ddx > 12 && Math.abs(ddy) < 24) s.wisch = true
     if (s.wisch) setDx(Math.max(0, Math.min(ddx, 90)))
   }
@@ -803,12 +811,21 @@ function Blase(p: BlaseProps) {
 
       <div
         className={`group max-w-[78%] md:max-w-[62%] flex flex-col ${p.eigen ? 'items-end' : 'items-start'}`}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform .2s cubic-bezier(.22,1,.36,1)' }}
-        onTouchStart={beginn}
-        onTouchMove={bewegung}
-        onTouchEnd={ende}
-        onTouchCancel={ende}
-        onContextMenu={e => { e.preventDefault(); p.onAktionen() }}
+        style={{
+          transform: dx ? `translateX(${dx}px)` : undefined,
+          transition: dx ? 'none' : 'transform .2s cubic-bezier(.22,1,.36,1)',
+          touchAction: 'pan-y',
+          // iPhone: kein System-Menü (Kopieren, Nachschlagen) beim langen Drücken
+          WebkitTouchCallout: 'none',
+        }}
+        onPointerDown={beginn}
+        onPointerMove={bewegung}
+        onPointerUp={ende}
+        onPointerCancel={ende}
+        onPointerLeave={ende}
+        // Android meldet langes Drücken zusätzlich als contextmenu: nur das
+        // System-Menü unterdrücken, das Blatt öffnet schon der Timer.
+        onContextMenu={e => { e.preventDefault(); if (Date.now() - geoeffnet.current > 800) p.onAktionen() }}
       >
         <div className="relative flex items-center gap-1">
           {/* Am Computer: kleiner Knopf statt langem Drücken */}
