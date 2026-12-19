@@ -844,7 +844,7 @@ function Blase(p: BlaseProps) {
               nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4]',
               !nurEmoji && (p.eigen
                 // Petrol-Verlauf, gerade dunkel genug für weiße Schrift (Kontrast AA)
-                ? 'bg-gradient-to-br from-[#12877F] to-[#0B6F69] text-white rounded-br-[6px] shadow-[0_6px_18px_rgba(15,138,130,.28)]'
+                ? 'bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white rounded-br-[6px] shadow-[0_6px_18px_rgba(15,138,130,.28)]'
                 : 'bg-white/80 backdrop-blur-md border border-white/90 text-kh-dark rounded-bl-[6px] shadow-[0_6px_20px_rgba(21,54,63,.08)]'),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
               p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
