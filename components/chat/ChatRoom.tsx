@@ -520,7 +520,7 @@ export default function ChatRoom(props: Props) {
         <div className="mx-auto max-w-[860px] min-h-full flex flex-col">
         {mehrVorhanden && (
           <div className="flex justify-center mb-3">
-            <button onClick={ladeAeltere} disabled={laedtAeltere} className="rounded-full bg-white/70 backdrop-blur border border-white/90 px-4 py-2 text-[14px] font-semibold text-kh-dark shadow-sm">
+            <button onClick={ladeAeltere} disabled={laedtAeltere} className="rounded-full bg-white/80 border border-white/90 px-4 py-2 text-[14px] font-semibold text-kh-dark shadow-sm">
               {laedtAeltere ? 'Lädt …' : 'Ältere Nachrichten'}
             </button>
           </div>
@@ -543,7 +543,7 @@ export default function ChatRoom(props: Props) {
             <div key={n.id}>
               {neuerTag && (
                 <div className="flex justify-center my-3">
-                  <span className="rounded-full bg-white/60 backdrop-blur-md px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
+                  <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
                 </div>
               )}
               {zeigeNeuLinie && (
@@ -888,7 +888,10 @@ function Blase(p: BlaseProps) {
               !nurEmoji && (p.eigen
                 // Petrol-Verlauf, gerade dunkel genug für weiße Schrift (Kontrast AA)
                 ? `bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white ${p.zusammen ? '' : 'rounded-br-[4px]'} shadow-[0_6px_18px_rgba(15,138,130,.28)]`
-                : `bg-white/80 backdrop-blur-md border border-white/90 text-kh-dark ${p.zusammen ? '' : 'rounded-bl-[4px]'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
+                // Bewusst ohne backdrop-blur: hinter den Blasen liegt nur der ruhige
+                // Verlauf, Glas brächte optisch nichts, kostet aber beim Scrollen
+                // auf älteren Handys spürbar Rechenleistung (je Blase eine Ebene).
+                : `bg-white/[.88] border border-white/90 text-kh-dark ${p.zusammen ? '' : 'rounded-bl-[4px]'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
               p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
             ].join(' ')}
@@ -927,7 +930,7 @@ function Blase(p: BlaseProps) {
             {!p.zusammen && !nurEmoji && (
               <svg aria-hidden width="10" height="14" viewBox="0 0 10 14"
                 className={`absolute bottom-0 ${p.eigen ? '-right-[7px]' : '-left-[7px] -scale-x-100'}`}>
-                <path d="M0 0 C0 7 3 12 10 14 L0 14 Z" fill={p.eigen ? '#0B6F69' : 'rgba(255,255,255,.86)'} />
+                <path d="M0 0 C0 7 3 12 10 14 L0 14 Z" fill={p.eigen ? '#0B6F69' : 'rgba(255,255,255,.88)'} />
               </svg>
             )}
           </div>

@@ -319,6 +319,9 @@
     .modal-backdrop, .modal-panel { animation: none; }
     .tap, .tap-sm { transition: none; }
     .chat-ui button:active, .chat-ui a:active { scale: 1; }
+    /* „Bewegung reduzieren“ wird oft auf schwachen Geräten gewählt: dann
+       auch das Milchglas im Chat weglassen (die Flächen bleiben hell). */
+    .chat-ui * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
     .tap:active, .tap-sm:active { scale: 1; }
   }
 }
