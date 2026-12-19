@@ -1024,11 +1024,16 @@ function ValaBlase({ art, text }: { art: 'morgen' | 'abend'; text: string }) {
         </div>
       </div>
       <div aria-hidden className={[
-        'relative max-w-[78%] md:max-w-[62%] rounded-[20px] rounded-bl-[6px] px-3.5 py-2 text-[16px] leading-[1.4]',
+        'relative max-w-[78%] md:max-w-[62%] rounded-[20px] rounded-bl-none px-3.5 py-2 text-[16px] leading-[1.4]',
         abend
           ? 'bg-gradient-to-br from-[#1E2B4A] to-[#15363F] text-white shadow-[0_6px_18px_rgba(21,40,70,.25)]'
-          : 'bg-[#FFF6E3] text-kh-dark border border-[#F2DDB0] shadow-[0_2px_8px_rgba(150,110,30,.08)]',
+          : 'bg-[#FFF6E3] text-kh-dark shadow-[0_2px_10px_rgba(150,110,30,.12)]',
       ].join(' ')}>
+        {/* Spitze zum Avatar, gleiche Form wie bei den anderen Blasen. Abends
+            die Farbe der linken unteren Ecke des Verlaufs. */}
+        <svg aria-hidden width="9" height="13" viewBox="0 0 9 13" className="absolute bottom-0 -left-[8px] -scale-x-100">
+          <path d="M0 0 C0.5 7 3.5 11 9 13 L0 13 Z" fill={abend ? '#193044' : '#FFF6E3'} />
+        </svg>
         <div className={`text-[13px] font-bold mb-0.5 ${abend ? 'text-[#F6D58A]' : 'text-[#8A5D0F]'}`}>Vala</div>
         {text}
         <span className={`ml-2 text-[12px] align-[-1px] ${abend ? 'text-white/60' : 'text-kh-muted'}`}>{abend ? '19:00' : '07:00'}</span>
