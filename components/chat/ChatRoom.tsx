@@ -851,7 +851,7 @@ function Blase(p: BlaseProps) {
   const nurEmoji = !p.hue && !p.zitat && p.zitat !== null && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,8}$/u.test(p.n.body) && !/\d/.test(p.n.body)
 
   return (
-    <div id={`n-${p.n.id}`} className={`relative flex gap-2 ${p.eigen ? 'justify-end' : 'justify-start'} ${p.zusammen ? 'mt-0.5' : 'mt-3'}`}>
+    <div id={`n-${p.n.id}`} className={`relative flex gap-2 ${p.eigen ? 'justify-end' : 'justify-start'} ${p.zusammen ? 'mt-0.5' : 'mt-3'} ${p.leuchtet ? 'chat-leuchten' : ''}`}>
       {/* Antwort-Pfeil, der beim Wischen erscheint */}
       <div aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 text-kh-teal transition-opacity" style={{ opacity: Math.min(dx / 60, 1) }}>
         <span className="msym text-[22px]">reply</span>
@@ -902,7 +902,6 @@ function Blase(p: BlaseProps) {
                 // auf älteren Handys spürbar Rechenleistung (je Blase eine Ebene).
                 : `bg-white text-kh-dark ${p.zusammen ? '' : 'rounded-bl-none'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
-              p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
             ].join(' ')}
           >
             {!p.eigen && !p.zusammen && !nurEmoji && (
