@@ -689,6 +689,10 @@ export default function ChatRoom(props: Props) {
               </div>
               <div className="flex flex-col">
                 {!sperre && <BlattKnopf icon="reply" text="Antworten" onClick={() => antworten(blattNachricht.id)} />}
+                <BlattKnopf icon="content_copy" text="Text kopieren" onClick={() => {
+                  navigator.clipboard?.writeText(blattNachricht.body).then(() => zeige('Kopiert'), () => zeige('Kopieren hat nicht geklappt.'))
+                  setBlatt(null)
+                }} />
                 {darfHilfreich(blattNachricht) && !sperre && (
                   <BlattKnopf icon="favorite" text={hilfreich.some(h => h.message_id === blattNachricht.id && h.marked_by === userId) ? '„Hat geholfen“ zurücknehmen' : 'Hat geholfen!'} onClick={() => hilfreichUmschalten(blattNachricht)} />
                 )}
@@ -814,6 +818,7 @@ function Blase(p: BlaseProps) {
       if (start.current && !start.current.wisch) {
         navigator.vibrate?.(10)
         geoeffnet.current = Date.now()
+        window.getSelection()?.removeAllRanges()
         start.current = null
         setDx(0)
         p.onAktionen()
@@ -868,6 +873,10 @@ function Blase(p: BlaseProps) {
           touchAction: 'pan-y',
           // iPhone: kein System-Menü (Kopieren, Nachschlagen) beim langen Drücken
           WebkitTouchCallout: 'none',
+          // Langes Drücken soll nur das Blatt öffnen, nie Text markieren
+          // (auch am Computer mit gedrückter Maustaste). Kopieren geht übers Blatt.
+          WebkitUserSelect: 'none',
+          userSelect: 'none',
         }}
         onPointerDown={beginn}
         onPointerMove={bewegung}
@@ -883,7 +892,7 @@ function Blase(p: BlaseProps) {
           {p.eigen && <AktionenKnopf onClick={p.onAktionen} />}
           <div
             className={[
-              'relative select-none md:select-text',
+              'relative select-none',
               nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4]',
               !nurEmoji && (p.eigen
                 // Petrol-Verlauf, gerade dunkel genug für weiße Schrift (Kontrast AA)
