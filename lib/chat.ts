@@ -135,3 +135,66 @@ export type ChatHue = {
 export type ChatEinstellungen = { enabled: boolean; paused: boolean; pause_text: string | null; test_ignore_hours?: boolean }
 
 export type ChatMeldung = { id: string; message_id: string; reported_by: string; created_at: string; resolved_at: string | null }
+
+// ── Vala: Ritual-Figur des Chats ──────────────────────────────────────────
+// Vala öffnet jeden Schultag mit einem Gruß und schickt den Chat um 19 Uhr
+// schlafen. Ihre Blasen werden NICHT gespeichert, sondern aus dem Verlauf
+// abgeleitet: kein Datenbankeintrag, keine Benachrichtigung, nichts zu melden.
+
+const VALA_MORGEN = [
+  'Guten Morgen! ☀️ Ich hab das Licht angemacht, der Chat ist offen.',
+  'Morgen, ihr Lieben! 🌤️ Schön, dass ihr da seid.',
+  'Guten Morgen! 🐦 Die Vögel sind schon wach, der Chat auch.',
+  'Hallo und guten Morgen! 🌱 Ein neuer Tag, ein offener Chat.',
+  'Guten Morgen! ☕ Der Chat ist wach. Seid nett zueinander!',
+]
+const VALA_ABEND = [
+  'Ich lösch jetzt das Licht. 🌙',
+  'Zeit zum Ausruhen, der Chat geht schlafen. 🌙',
+  'Licht aus! Der Chat macht die Augen zu. 🌙',
+  'Gute Nacht, ihr alle! Ich dreh das Licht ab. 🌙',
+]
+
+/** Wochentag eines Kalendertags (JJJJ-MM-TT), 0 = So … 6 = Sa. */
+function wochentag(tagISO: string): number {
+  return new Date(`${tagISO}T12:00:00Z`).getUTCDay()
+}
+
+/** Gleicher Tag, gleicher Satz (auch nach dem Neuladen), aber Abwechslung über die Woche. */
+function satzFuer(tagISO: string, saetze: string[]): string {
+  let h = 0
+  for (const z of tagISO) h = (h * 31 + z.charCodeAt(0)) % 9973
+  return saetze[h % saetze.length]
+}
+
+/** Hat der Chat an diesem Kalendertag Öffnungszeiten? (Mo–Fr) */
+export function istChatTag(tagISO: string): boolean {
+  const t = wochentag(tagISO)
+  return t >= 1 && t <= 5
+}
+
+/** Minute des Tages in Wiener Zeit, z. B. 19:05 → 1145. */
+export function chatMinute(iso: string): number {
+  return wienerZeit(new Date(iso)).minute
+}
+
+/** Ab dieser Minute gehört eine Nachricht hinter Valas Gute-Nacht. */
+export const CHAT_SCHLUSS_MINUTE = CHAT_OEFFNUNG.bisStunde * 60
+
+export function valaMorgen(tagISO: string): string {
+  return satzFuer(tagISO, VALA_MORGEN)
+}
+
+export function valaAbend(tagISO: string): string {
+  const weiter = wochentag(tagISO) === 5
+    ? `Schönes Wochenende! Am Montag um ${CHAT_OEFFNUNG.vonStunde} geht's weiter.`
+    : `Morgen um ${CHAT_OEFFNUNG.vonStunde} bin ich wieder da.`
+  return `${satzFuer(tagISO, VALA_ABEND)} ${weiter}`
+}
+
+/** Ist der Tag für Valas Gute-Nacht schon vorbei (vergangener Tag oder heute ab 19 Uhr)? */
+export function chatTagZuEnde(tagISO: string, jetzt: Date = new Date()): boolean {
+  const heute = chatTag(jetzt.toISOString())
+  if (tagISO < heute) return true
+  return tagISO === heute && wienerZeit(jetzt).minute >= CHAT_SCHLUSS_MINUTE
+}

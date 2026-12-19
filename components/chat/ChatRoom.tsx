@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import Avatar from '@/components/ui/Avatar'
@@ -23,6 +24,7 @@ import EmojiPicker from '@/components/chat/EmojiPicker'
 import {
   CHAT_MAX_ZEICHEN, CHAT_REAKTIONEN, CHAT_SEITE, chatOffen, chatOeffnetWieder, namensFarben, chatName,
   gehoertZusammen, chatTag, chatTagTitel, chatUhrzeit,
+  istChatTag, chatMinute, CHAT_SCHLUSS_MINUTE, valaMorgen, valaAbend, chatTagZuEnde,
   type ChatNachricht, type ChatMitglied, type ChatHue, type ChatEinstellungen,
   type ChatReaktionZeile, type ChatHilfreich, type ChatMeldung,
 } from '@/lib/chat'
@@ -539,13 +541,24 @@ export default function ChatRoom(props: Props) {
           const neuerTag = !vorher || chatTag(vorher.created_at) !== chatTag(n.created_at)
           const zusammen = !neuerTag && gehoertZusammen(vorher, n)
           const zeigeNeuLinie = n.id === ersteNeue
+          // Vala: Gruß nach dem Tagestrenner, Gute-Nacht vor der ersten
+          // Nachricht ab 19 Uhr oder am Ende eines abgeschlossenen Tages.
+          const tag = chatTag(n.created_at)
+          const valaTag = istChatTag(tag)
+          const spaet = chatMinute(n.created_at) >= CHAT_SCHLUSS_MINUTE
+          const abendDavor = valaTag && spaet && (neuerTag || chatMinute(vorher.created_at) < CHAT_SCHLUSS_MINUTE)
+          const naechste = nachrichten[i + 1]
+          const letzteDesTages = !naechste || chatTag(naechste.created_at) !== tag
+          const abendDanach = valaTag && !spaet && letzteDesTages && chatTagZuEnde(tag, jetzt)
           return (
             <div key={n.id}>
               {neuerTag && (
                 <div className="flex justify-center my-3">
-                  <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
+                  <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(tag, jetzt)}</span>
                 </div>
               )}
+              {neuerTag && valaTag && <ValaBlase art="morgen" text={valaMorgen(tag)} />}
+              {abendDavor && <ValaBlase art="abend" text={valaAbend(tag)} />}
               {zeigeNeuLinie && (
                 <div className="flex items-center gap-2 my-2 text-[13px] font-semibold text-kh-teal">
                   <div className="flex-1 h-px bg-kh-teal/40" /> Neu <div className="flex-1 h-px bg-kh-teal/40" />
@@ -575,9 +588,26 @@ export default function ChatRoom(props: Props) {
                 onZitat={() => n.reply_to && springeZu(n.reply_to)}
                 onHilfreich={() => hilfreichUmschalten(n)}
               />
+              {abendDanach && <ValaBlase art="abend" text={valaAbend(tag)} />}
             </div>
           )
         })}
+
+        {/* Heute ist der Chat offen, aber noch niemand hat geschrieben:
+            Vala hat trotzdem schon „aufgesperrt“. */}
+        {(() => {
+          const heute = chatTag(jetzt.toISOString())
+          const letzte = nachrichten[nachrichten.length - 1]
+          if (!istChatTag(heute) || !chatOffen(jetzt) || (letzte && chatTag(letzte.created_at) === heute)) return null
+          return (
+            <>
+              <div className="flex justify-center my-3">
+                <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">Heute</span>
+              </div>
+              <ValaBlase art="morgen" text={valaMorgen(heute)} />
+            </>
+          )
+        })()}
         </div>
       </div>
 
@@ -977,6 +1007,33 @@ function AktionenKnopf({ onClick }: { onClick: () => void }) {
     <button onClick={onClick} aria-label="Mehr" className="hidden md:flex opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full items-center justify-center text-kh-muted hover:bg-white transition-opacity">
       <span className="msym text-[20px]">add_reaction</span>
     </button>
+  )
+}
+
+// ── Vala, die Ritual-Figur ───────────────────────────────────────────────
+// Sperrt morgens auf und dreht abends das Licht ab. Nur Anzeige: nicht
+// gespeichert, nicht antippbar, keine Reaktionen.
+
+function ValaBlase({ art, text }: { art: 'morgen' | 'abend'; text: string }) {
+  const abend = art === 'abend'
+  return (
+    <div className="flex gap-2 justify-start mt-3" role="note" aria-label={`Vala: ${text}`}>
+      <div className="w-8 flex-shrink-0 self-end">
+        <div className="relative w-8 h-8 rounded-full overflow-hidden ring-2 ring-white bg-[#E0F0EE] shadow-[0_2px_6px_rgba(20,40,45,.15)]">
+          <Image src="/images/characters/vala.webp" alt="" fill sizes="32px" className="object-cover object-top" />
+        </div>
+      </div>
+      <div aria-hidden className={[
+        'relative max-w-[78%] md:max-w-[62%] rounded-[20px] rounded-bl-[6px] px-3.5 py-2 text-[16px] leading-[1.4]',
+        abend
+          ? 'bg-gradient-to-br from-[#1E2B4A] to-[#15363F] text-white shadow-[0_6px_18px_rgba(21,40,70,.25)]'
+          : 'bg-[#FFF6E3] text-kh-dark border border-[#F2DDB0] shadow-[0_2px_8px_rgba(150,110,30,.08)]',
+      ].join(' ')}>
+        <div className={`text-[13px] font-bold mb-0.5 ${abend ? 'text-[#F6D58A]' : 'text-[#8A5D0F]'}`}>Vala</div>
+        {text}
+        <span className={`ml-2 text-[12px] align-[-1px] ${abend ? 'text-white/60' : 'text-kh-muted'}`}>{abend ? '19:00' : '07:00'}</span>
+      </div>
+    </div>
   )
 }
 
