@@ -844,8 +844,8 @@ function Blase(p: BlaseProps) {
               nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4]',
               !nurEmoji && (p.eigen
                 // Petrol-Verlauf, gerade dunkel genug für weiße Schrift (Kontrast AA)
-                ? 'bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white rounded-br-[6px] shadow-[0_6px_18px_rgba(15,138,130,.28)]'
-                : 'bg-white/80 backdrop-blur-md border border-white/90 text-kh-dark rounded-bl-[6px] shadow-[0_6px_20px_rgba(21,54,63,.08)]'),
+                ? `bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white ${p.zusammen ? '' : 'rounded-br-[4px]'} shadow-[0_6px_18px_rgba(15,138,130,.28)]`
+                : `bg-white/80 backdrop-blur-md border border-white/90 text-kh-dark ${p.zusammen ? '' : 'rounded-bl-[4px]'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
               p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
             ].join(' ')}
@@ -879,6 +879,14 @@ function Blase(p: BlaseProps) {
               <span className={`float-right ml-2 mt-[6px] text-[11px] leading-none ${p.eigen ? 'text-white/75' : 'text-kh-muted'}`}>{chatUhrzeit(p.n.created_at)}</span>
             )}
             {p.ausgeblendet && <div className="text-[12px] font-semibold text-kh-red mt-1">ausgeblendet · nur du siehst das</div>}
+            {/* Spitze zum Avatar hin: nur an der ersten Blase einer Gruppe,
+                dort, wo auch der Avatar steht. Farbe = Blasenfarbe an dieser Ecke. */}
+            {!p.zusammen && !nurEmoji && (
+              <svg aria-hidden width="10" height="14" viewBox="0 0 10 14"
+                className={`absolute bottom-0 ${p.eigen ? '-right-[7px]' : '-left-[7px] -scale-x-100'}`}>
+                <path d="M0 0 C0 7 3 12 10 14 L0 14 Z" fill={p.eigen ? '#0B6F69' : 'rgba(255,255,255,.86)'} />
+              </svg>
+            )}
           </div>
           {!p.eigen && <AktionenKnopf onClick={p.onAktionen} />}
         </div>
