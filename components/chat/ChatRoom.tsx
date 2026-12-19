@@ -851,7 +851,7 @@ function Blase(p: BlaseProps) {
   const nurEmoji = !p.hue && !p.zitat && p.zitat !== null && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,8}$/u.test(p.n.body) && !/\d/.test(p.n.body)
 
   return (
-    <div id={`n-${p.n.id}`} className={`relative flex gap-2 ${p.eigen ? 'justify-end' : 'justify-start'} ${p.zusammen ? 'mt-0.5' : 'mt-3'} ${p.leuchtet ? 'chat-leuchten' : ''}`}>
+    <div id={`n-${p.n.id}`} className={`relative flex gap-2 ${p.eigen ? 'justify-end' : 'justify-start'} ${p.zusammen ? 'mt-0.5' : 'mt-3'}`}>
       {/* Antwort-Pfeil, der beim Wischen erscheint */}
       <div aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 text-kh-teal transition-opacity" style={{ opacity: Math.min(dx / 60, 1) }}>
         <span className="msym text-[22px]">reply</span>
@@ -902,6 +902,8 @@ function Blase(p: BlaseProps) {
                 // auf älteren Handys spürbar Rechenleistung (je Blase eine Ebene).
                 : `bg-white text-kh-dark ${p.zusammen ? '' : 'rounded-bl-none'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
+              // Sprungziel: Blase (samt Spitze) färbt sich kurz ein
+              p.leuchtet ? (p.eigen ? 'chat-leuchten-eigen' : 'chat-leuchten') : '',
             ].join(' ')}
           >
             {!p.eigen && !p.zusammen && !nurEmoji && (
@@ -940,7 +942,8 @@ function Blase(p: BlaseProps) {
                 className={`absolute bottom-0 ${p.eigen ? '-right-[8px]' : '-left-[8px] -scale-x-100'}`}>
                 {/* Deckend und bündig an der Ecke ohne Rundung: halbdurchsichtige
                     Flächen übereinander zeigten sonst einen sichtbaren Rand. */}
-                <path d="M0 0 C0.5 7 3.5 11 9 13 L0 13 Z" fill={p.eigen ? '#0B6F69' : '#FFFFFF'} />
+                <path d="M0 0 C0.5 7 3.5 11 9 13 L0 13 Z" fill={p.eigen ? '#0B6F69' : '#FFFFFF'}
+                  className={p.leuchtet ? (p.eigen ? 'chat-spitze-leuchten-eigen' : 'chat-spitze-leuchten') : undefined} />
               </svg>
             )}
           </div>

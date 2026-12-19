@@ -225,14 +225,20 @@
       radial-gradient(circle at 8% 72%, rgba(89,101,184,.11), transparent 45%);
   }
 
-  /* Sprung zu einer zitierten Nachricht: die ganze Zeile leuchtet kurz
-     als weiches Band auf (wie in Messengern). Ein Rahmen um die Blase
-     passte nicht zur Spitze am Avatar. */
-  @keyframes chat-leuchten {
-    0%, 35% { background-color: rgba(201,138,43,.22); }
-    100%    { background-color: rgba(201,138,43,0); }
+  /* Sprung zu einer zitierten Nachricht: die Blase samt Spitze färbt sich
+     kurz warm ein und blendet zurück. Fremde Blasen: Weiß ↔ Bernstein.
+     Eigene (Petrol-Verlauf): kurz aufgehellt über eine Deckschicht. */
+  @keyframes chat-leuchten { 0%, 40% { background-color: #F9DFA8; } 100% { background-color: #FFFFFF; } }
+  @keyframes chat-spitze-leuchten { 0%, 40% { fill: #F9DFA8; } 100% { fill: #FFFFFF; } }
+  @keyframes chat-leuchten-eigen { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes chat-spitze-leuchten-eigen { 0%, 40% { fill: #4FA39C; } 100% { fill: #0B6F69; } }
+  .chat-leuchten { animation: chat-leuchten 1.6s ease-out both; }
+  .chat-spitze-leuchten { animation: chat-spitze-leuchten 1.6s ease-out both; }
+  .chat-leuchten-eigen::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: rgba(255,255,255,.32); animation: chat-leuchten-eigen 1.6s ease-out both;
   }
-  .chat-leuchten { animation: chat-leuchten 1.6s ease-out both; border-radius: 18px; margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+  .chat-spitze-leuchten-eigen { animation: chat-spitze-leuchten-eigen 1.6s ease-out both; }
 
   .chat-ui button:not(.kein-tap), .chat-ui a {
     transition: scale .2s cubic-bezier(.22,1,.36,1), filter .15s, background-color .15s;
@@ -324,7 +330,7 @@
     .animate-card-enter, .animate-riddle-solve,
     .animate-pop-shake, .animate-wobble,
     .animate-duty-day, .animate-duty-week, .animate-badge-in,
-    .reaktion-plopp, .chat-mond, .chat-sterne, .chat-leuchten,
+    .reaktion-plopp, .chat-mond, .chat-sterne,
     .modal-backdrop, .modal-panel { animation: none; }
     .tap, .tap-sm { transition: none; }
     .chat-ui button:active, .chat-ui a:active { scale: 1; }
