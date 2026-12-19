@@ -211,6 +211,20 @@
   .tap-sm { transition: scale .2s cubic-bezier(.22,1,.36,1); }
   .tap-sm:active { scale: .93; transition-duration: .05s; }
 
+  /* Klassenchat: jeder Knopf gibt beim Drücken nach (wie .tap-sm, kleine
+     Flächen) und wird beim Überfahren mit der Maus etwas dunkler. Einmal
+     hier statt an zwei Dutzend Knöpfen einzeln. .kein-tap: die
+     Abdunklung hinter einem Blatt, die darf nicht schrumpfen. */
+  .chat-ui button:not(.kein-tap), .chat-ui a {
+    transition: scale .2s cubic-bezier(.22,1,.36,1), filter .15s, background-color .15s;
+  }
+  .chat-ui button:not(.kein-tap):not(:disabled):active, .chat-ui a:active {
+    scale: .93; transition-duration: .05s;
+  }
+  @media (hover: hover) {
+    .chat-ui button:not(.kein-tap):not(:disabled):hover, .chat-ui a:hover { filter: brightness(.94); }
+  }
+
   /* Dienst-Selbstbestätigung. Dieselbe Sprache wie beim Abhaken einer
      Hausübung, aber gedämpft: fünf Wochentage stehen nebeneinander, und ein
      Kind tippt an einem Tag mehrmals. Deshalb ein kleinerer Pop und KEIN
@@ -294,6 +308,7 @@
     .reaktion-plopp, .chat-mond, .chat-sterne,
     .modal-backdrop, .modal-panel { animation: none; }
     .tap, .tap-sm { transition: none; }
+    .chat-ui button:active, .chat-ui a:active { scale: 1; }
     .tap:active, .tap-sm:active { scale: 1; }
   }
 }

@@ -447,12 +447,12 @@ export default function ChatRoom(props: Props) {
   return (
     <div
       data-kein-pull
-      className="flex flex-col bg-[#F6F3ED] max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:border md:border-kh-border md:overflow-hidden"
+      className="chat-ui flex flex-col bg-[#F6F3ED] max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:border md:border-kh-border md:overflow-hidden"
       style={hoehe !== null ? { height: hoehe, top: oben } : undefined}
     >
       {/* Kopfzeile */}
       <header className="flex items-center gap-2 px-2 pt-[calc(env(safe-area-inset-top)+6px)] md:pt-2 pb-2 bg-white/95 backdrop-blur border-b border-kh-border">
-        <Link href="/" aria-label="Zurück" className="md:hidden w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg">
+        <Link href="/" aria-label="Zurück" className="md:hidden w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
           <span className="msym text-[24px]">arrow_back</span>
         </Link>
         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0F8A82] to-[#15363F] text-white flex items-center justify-center flex-shrink-0 md:ml-2">
@@ -925,7 +925,7 @@ function BlattRahmen({ children, onClose }: { children: React.ReactNode; onClose
   }, [onClose])
   return (
     <div className="absolute inset-0 z-30 flex items-end md:items-center justify-center" role="dialog" aria-modal="true">
-      <button aria-label="Schließen" onClick={onClose} className="absolute inset-0 bg-black/35 modal-backdrop" />
+      <button aria-label="Schließen" onClick={onClose} className="kein-tap absolute inset-0 bg-black/35 modal-backdrop" />
       <div className="modal-panel relative w-full md:w-[440px] max-h-[85%] overflow-y-auto bg-white rounded-t-[28px] md:rounded-[28px] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[0_-10px_40px_rgba(20,40,45,.2)]">
         <div className="mx-auto w-10 h-1.5 rounded-full bg-kh-border mb-3 md:hidden" />
         {children}
