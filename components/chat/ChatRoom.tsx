@@ -100,7 +100,8 @@ export default function ChatRoom(props: Props) {
     return () => clearInterval(t)
   }, [])
 
-  const offen = chatOffen(jetzt)
+  // Testmodus (nur 1t): Öffnungszeiten aufgehoben, die Datenbank weiß das auch.
+  const offen = chatOffen(jetzt) || !!einstellungen.test_ignore_hours
   const binStumm = stumm.some(s => s.user_id === userId && new Date(s.until) > jetzt)
   const sperre: null | 'aus' | 'pause' | 'nacht' | 'stumm' =
     !einstellungen.enabled ? 'aus'
@@ -224,7 +225,7 @@ export default function ChatRoom(props: Props) {
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'class_chat_settings', filter }, ({ new: s }) => {
         const z = s as ChatEinstellungen
-        setEinstellungen({ enabled: z.enabled, paused: z.paused, pause_text: z.pause_text })
+        setEinstellungen({ enabled: z.enabled, paused: z.paused, pause_text: z.pause_text, test_ignore_hours: z.test_ignore_hours })
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'class_chat_mutes', filter }, ({ eventType, new: m }) => {
         if (eventType === 'DELETE') return
@@ -460,7 +461,7 @@ export default function ChatRoom(props: Props) {
         <div className="flex-1 min-w-0">
           <div className="font-display font-bold text-[17px] text-kh-dark leading-tight">Klassenchat</div>
           <div className="text-[13px] text-kh-muted leading-tight truncate">
-            {einstellungen.paused ? 'Pause' : offen ? `${online} in der Klasse` : `schläft · öffnet ${chatOeffnetWieder(jetzt)}`}
+            {einstellungen.paused ? 'Pause' : einstellungen.test_ignore_hours ? 'Testmodus · immer offen' : offen ? `${online} in der Klasse` : `schläft · öffnet ${chatOeffnetWieder(jetzt)}`}
           </div>
         </div>
         {istLehrperson && (

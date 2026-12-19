@@ -35,8 +35,10 @@ function pruefe(name, bedingung, info = '') {
   else { fehler++; console.log(`  ✘ ${name} ${info}`) }
 }
 
-const offen = (await admin.rpc('chat_is_open')).data
-console.log(`Chat für Kinder gerade ${offen ? 'OFFEN' : 'ZU'}\n`)
+const zeitOffen = (await admin.rpc('chat_is_open')).data
+const { data: einst } = await admin.from('class_chat_settings').select('*').eq('class_id', K1T).single()
+const offen = zeitOffen || !!einst?.test_ignore_hours
+console.log(`Chat für Kinder gerade ${offen ? 'OFFEN' : 'ZU'}${einst?.test_ignore_hours ? ' (Testmodus)' : ''}\n`)
 
 const c = {}
 for (const [rolle, id] of Object.entries(KONTEN)) c[rolle] = await anmelden(id)

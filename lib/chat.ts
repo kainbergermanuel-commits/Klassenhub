@@ -130,6 +130,8 @@ export type ChatHue = {
   due_date: string
 }
 
-export type ChatEinstellungen = { enabled: boolean; paused: boolean; pause_text: string | null }
+/** test_ignore_hours: Testmodus (nur 1t), hebt die Öffnungszeiten auf.
+ *  Optional, weil die Spalte erst mit feature-klassenchat-testmodus.sql kommt. */
+export type ChatEinstellungen = { enabled: boolean; paused: boolean; pause_text: string | null; test_ignore_hours?: boolean }
 
 export type ChatMeldung = { id: string; message_id: string; reported_by: string; created_at: string; resolved_at: string | null }

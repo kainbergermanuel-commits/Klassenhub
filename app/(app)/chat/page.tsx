@@ -33,7 +33,7 @@ export default async function ChatPage() {
     { data: offeneHue },
     { data: lesestand },
   ] = await Promise.all([
-    db.from('class_chat_settings').select('enabled,paused,pause_text').eq('class_id', activeClassId).maybeSingle(),
+    db.from('class_chat_settings').select('*').eq('class_id', activeClassId).maybeSingle(),
     db.from('profiles').select(PROFIL_SPALTEN).eq('class_id', activeClassId).eq('role', 'student').order('full_name'),
     db.from('teacher_classes').select('teacher_id').eq('class_id', activeClassId),
     db.from('class_chat_messages').select('*').eq('class_id', activeClassId).order('created_at', { ascending: false }).limit(CHAT_SEITE),
