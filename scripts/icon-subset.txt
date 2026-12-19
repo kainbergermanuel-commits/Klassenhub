@@ -44,7 +44,6 @@ cleaning_services
 close
 cloud_off
 co_present
-code
 compost
 construction
 content_copy
@@ -109,6 +108,7 @@ insights
 ios_share
 iso
 key
+keyboard
 keyboard_arrow_down
 label
 landscape
@@ -131,6 +131,7 @@ menu
 menu_book
 message
 military_tech
+mood
 mop
 more_vert
 move

@@ -19,6 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import Avatar from '@/components/ui/Avatar'
 import { useAutoGrow } from '@/components/mitteilungsheft/useAutoGrow'
+import EmojiPicker from '@/components/chat/EmojiPicker'
 import {
   CHAT_MAX_ZEICHEN, CHAT_REAKTIONEN, CHAT_SEITE, chatOffen, chatOeffnetWieder, namensFarben, chatName,
   gehoertZusammen, chatTag, chatTagTitel, chatUhrzeit,
@@ -75,12 +76,25 @@ export default function ChatRoom(props: Props) {
   const [hueId, setHueId] = useState<string | null>(null)
   const [blatt, setBlatt] = useState<Blatt>(null)
   const [hinweis, setHinweis] = useState<string | null>(null)
+  const [emojisOffen, setEmojisOffen] = useState(false)
   const [sendet, setSendet] = useState(false)
   const [jetzt, setJetzt] = useState(() => new Date())
   const [neuUnten, setNeuUnten] = useState(0)
   const [leuchtet, setLeuchtet] = useState<string | null>(null)
 
   const scrollRef = useRef<HTMLDivElement>(null)
+  // Die Eingabe schwebt ÜBER dem Verlauf (Nachrichten gleiten glasig
+  // dahinter durch). Ihre Höhe wechselt (Antwort-Vorschau, Emojis, mehrere
+  // Zeilen), deshalb gemessen statt geschätzt: so viel Platz bleibt unten frei.
+  const fussRef = useRef<HTMLElement>(null)
+  const [fussHoehe, setFussHoehe] = useState(88)
+  useEffect(() => {
+    const el = fussRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setFussHoehe(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const amEndeRef = useRef(true)
   const eingabeRef = useAutoGrow(text)
   // „Neu“-Linie: vor der ersten fremden Nachricht seit dem letzten Besuch.
@@ -143,7 +157,7 @@ export default function ChatRoom(props: Props) {
 
   useLayoutEffect(() => { nachUnten() }, [nachUnten])
   // Tastatur geht auf → letzte Nachricht sichtbar halten.
-  useEffect(() => { if (amEndeRef.current) nachUnten() }, [hoehe, nachUnten])
+  useEffect(() => { if (amEndeRef.current) nachUnten() }, [hoehe, fussHoehe, nachUnten])
 
   const beimScrollen = () => {
     const el = scrollRef.current
@@ -307,10 +321,27 @@ export default function ChatRoom(props: Props) {
       return
     }
     setText('')
+    setEmojisOffen(false)
     setAntwortAuf(null)
     setHueId(null)
     fuegeHinzu(data as ChatNachricht)
     eingabeRef.current?.focus()
+  }
+
+  // Emoji an der Cursorstelle einfügen. Fokus bewusst NICHT ins Feld
+  // zurück: am Handy ginge sonst bei jedem Emoji die Tastatur auf und
+  // schöbe die Auswahl weg.
+  const emojiEinfuegen = (emoji: string) => {
+    const el = eingabeRef.current
+    const von = el?.selectionStart ?? text.length
+    const bis = el?.selectionEnd ?? text.length
+    const neu = (text.slice(0, von) + emoji + text.slice(bis)).slice(0, CHAT_MAX_ZEICHEN)
+    setText(neu)
+    requestAnimationFrame(() => {
+      if (!el) return
+      const pos = Math.min(von + emoji.length, neu.length)
+      el.setSelectionRange(pos, pos)
+    })
   }
 
   const tastendruck = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -484,7 +515,7 @@ export default function ChatRoom(props: Props) {
       )}
 
       {/* Verlauf */}
-      <div ref={scrollRef} onScroll={beimScrollen} className="relative flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-2">
+      <div ref={scrollRef} onScroll={beimScrollen} className="relative flex-1 overflow-y-auto overscroll-contain px-3 pt-3" style={{ paddingBottom: fussHoehe + 8 }}>
         {/* Am Computer nicht über die volle Breite: lesbare Zeilen, eigene Blasen nicht am Rand */}
         <div className="mx-auto max-w-[860px] min-h-full flex flex-col">
         {mehrVorhanden && (
@@ -551,19 +582,21 @@ export default function ChatRoom(props: Props) {
       </div>
 
       {neuUnten > 0 && (
-        <button onClick={() => nachUnten(true)} className="absolute left-1/2 -translate-x-1/2 bottom-[96px] z-10 rounded-full bg-kh-dark text-white pl-4 pr-3 py-2 text-[14px] font-semibold shadow-lg flex items-center gap-1">
+        <button onClick={() => nachUnten(true)} style={{ bottom: fussHoehe + 10 }} className="absolute left-1/2 -translate-x-1/2 z-30 rounded-full bg-kh-dark text-white pl-4 pr-3 py-2 text-[14px] font-semibold shadow-lg flex items-center gap-1">
           {neuUnten} neue <span className="msym text-[20px]">keyboard_arrow_down</span>
         </button>
       )}
 
       {hinweis && (
-        <div role="status" className="absolute left-1/2 -translate-x-1/2 bottom-[100px] z-20 max-w-[88%] rounded-2xl bg-kh-dark text-white px-4 py-2.5 text-[15px] shadow-lg text-center">
+        <div role="status" style={{ bottom: fussHoehe + 14 }} className="absolute left-1/2 -translate-x-1/2 z-30 max-w-[88%] rounded-2xl bg-kh-dark text-white px-4 py-2.5 text-[15px] shadow-lg text-center">
           {hinweis}
         </div>
       )}
 
       {/* Eingabe oder Sperre */}
-      <footer className="relative z-10 px-2.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+10px)]">
+      {/* Schwebt über dem Verlauf. Der Verlauf darunter blendet sanft aus und
+          scheint durch das Glas der Eingabe-Pille. */}
+      <footer ref={fussRef} className="absolute inset-x-0 bottom-0 z-20 px-2.5 pt-6 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none bg-gradient-to-t from-[#F7F1E7]/70 via-[#F7F1E7]/30 to-transparent [&>*]:pointer-events-auto">
         <div className="mx-auto max-w-[860px]">
         {sperre ? (
           <Sperre art={sperre} pauseText={einstellungen.pause_text} oeffnet={chatOeffnetWieder(jetzt)} />
@@ -593,6 +626,7 @@ export default function ChatRoom(props: Props) {
                 )}
               </div>
             )}
+            {emojisOffen && <EmojiPicker onWahl={emojiEinfuegen} />}
             <div className="flex items-end gap-1.5 rounded-[28px] p-1.5 bg-white/55 backdrop-blur-xl border border-white/80 shadow-[0_8px_24px_rgba(21,54,63,.14)]">
               <button
                 onClick={() => setBlatt({ art: 'hue' })}
@@ -601,11 +635,20 @@ export default function ChatRoom(props: Props) {
               >
                 <span className="msym text-[20px]">assignment</span>HÜ
               </button>
+              <button
+                onClick={() => setEmojisOffen(o => !o)}
+                aria-label="Emojis"
+                aria-expanded={emojisOffen}
+                className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${emojisOffen ? 'bg-kh-teal text-white' : 'text-kh-teal hover:bg-kh-teal/10'}`}
+              >
+                <span className="msym text-[24px]">{emojisOffen ? 'keyboard' : 'mood'}</span>
+              </button>
               <textarea
                 ref={eingabeRef}
                 value={text}
                 onChange={e => setText(e.target.value.slice(0, CHAT_MAX_ZEICHEN))}
                 onKeyDown={tastendruck}
+                onFocus={() => { if (window.matchMedia('(pointer: coarse)').matches) setEmojisOffen(false) }}
                 rows={1}
                 placeholder={hueId ? 'Was ist deine Frage?' : 'Nachricht …'}
                 enterKeyHint="enter"
