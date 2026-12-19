@@ -34,3 +34,29 @@ const WORTREISE_KLASSEN = new Set<string>([
 export function zeigtWortreise(classId: string | null | undefined): boolean {
   return !!classId && WORTREISE_KLASSEN.has(classId)
 }
+
+/**
+ * Klassenchat (siehe docs/plan-klassenchat.md).
+ *
+ *  · CHAT_KLASSEN: Chat ist offen. Schreiben dürfen trotzdem nur Klassen mit
+ *    `class_chat_settings.enabled = true` in der Datenbank (zweite Sicherung).
+ *  · CHAT_BALD_KLASSEN: Der Menüpunkt ist da, zeigt aber nur „Kommt bald“.
+ *
+ * 1b steht bewusst nur in der Bald-Liste: Freigabe erst nach Erhebung 1,
+ * Datum der Freigabe dann hier festhalten.
+ */
+const CHAT_KLASSEN = new Set<string>([
+  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t
+])
+const CHAT_BALD_KLASSEN = new Set<string>([
+  '5429efcc-18fa-486b-a69c-5cd3fbf1aa26', // 1b, Vorschau seit 19.12.2026
+])
+
+export type ChatStatus = 'offen' | 'bald' | null
+
+export function chatStatus(classId: string | null | undefined): ChatStatus {
+  if (!classId) return null
+  if (CHAT_KLASSEN.has(classId)) return 'offen'
+  if (CHAT_BALD_KLASSEN.has(classId)) return 'bald'
+  return null
+}

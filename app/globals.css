@@ -261,6 +261,27 @@
   }
   .animate-badge-in { animation: badge-in .34s cubic-bezier(.22,1,.36,1) both; }
 
+  /* Klassenchat: Reaktion ploppt auf, der Mond wiegt sich, Sterne funkeln.
+     scale statt transform (siehe Memo Bewegungssprache). */
+  @keyframes reaktion-plopp {
+    from { scale: 0.3; opacity: 0; }
+    60%  { scale: 1.25; opacity: 1; }
+    to   { scale: 1; }
+  }
+  .reaktion-plopp { animation: reaktion-plopp .32s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes chat-mond { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+  .chat-mond { animation: chat-mond 4s ease-in-out infinite; }
+  @keyframes chat-funkeln { 0%, 100% { opacity: .35; } 50% { opacity: .8; } }
+  .chat-sterne {
+    background-image:
+      radial-gradient(1.5px 1.5px at 18% 30%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 42% 70%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 66% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 84% 60%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 18%, #fff 50%, transparent 51%);
+    animation: chat-funkeln 3s ease-in-out infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     /* Vorher waren hier NUR die hw-*-Klassen aufgeführt; card-enter,
        riddle-solve, pop-shake und wobble liefen trotz gesetzter
@@ -270,6 +291,7 @@
     .animate-card-enter, .animate-riddle-solve,
     .animate-pop-shake, .animate-wobble,
     .animate-duty-day, .animate-duty-week, .animate-badge-in,
+    .reaktion-plopp, .chat-mond, .chat-sterne,
     .modal-backdrop, .modal-panel { animation: none; }
     .tap, .tap-sm { transition: none; }
     .tap:active, .tap-sm:active { scale: 1; }

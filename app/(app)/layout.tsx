@@ -6,6 +6,7 @@ import { getAuth, getClass, getTeacherClasses, getActiveChildId, getParentChildr
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { todayISO } from '@/lib/date'
 import { isUnreadForTeacher } from '@/lib/messages'
+import { chatStatus } from '@/lib/vorschau'
 import BodyTheme from '@/components/layout/BodyTheme'
 import Sidebar from '@/components/layout/Sidebar'
 import MobileHeader from '@/components/layout/MobileHeader'
@@ -20,8 +21,10 @@ import type { Profile, Class } from '@/lib/types'
  *  auf true setzen. Der Code dahinter bleibt unverändert. */
 const ROLE_PREVIEW_BAR_ENABLED = false
 
-function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, messageUnread: number, attendancePending: number) {
+function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, messageUnread: number, attendancePending: number, chatShown: boolean, chatUnread: number) {
   const isTeacher = profile.role === 'teacher'
+  // Klassenchat: nur Kinder und Lehrpersonen, nie Eltern (siehe lib/vorschau.ts).
+  const chat = chatShown ? [{ href: '/chat', icon: 'forum', label: 'Klassenchat', badge: chatUnread || undefined, badgeKind: 'new' as const }] : []
 
   // Lehrer-Nav: gruppiert (die Liste wurde zu lang für eine flache Aufzählung).
   // `section` markiert den Beginn einer Gruppe — Sidebar/Drawer rendern davor
@@ -39,6 +42,7 @@ function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, mess
     { href: '/stundenplan', icon: 'calendar_view_week', label: 'Stundenplan' },
     { href: '/planung', icon: 'edit_calendar', label: 'Planung' },
     { href: '/mitteilungsheft', icon: 'menu_book', label: 'Mitteilungsheft', badge: messageUnread || undefined, badgeKind: 'new' as const, section: 'Kommunikation' },
+    ...chat,
     { href: '/erinnerungen', icon: 'push_pin', label: 'Erinnerungen', badge: reminderUnread || undefined, badgeKind: 'new' as const },
     { href: '/termine', icon: 'calendar_month', label: 'Termine' },
     { href: '/klasse', icon: 'groups', label: 'Klasse', section: 'Verwaltung' },
@@ -52,6 +56,8 @@ function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, mess
     // oben — das sind die beiden Einstiege, nicht Teil einer Kategorie.
     { href: '/', icon: 'home', label: 'Start' },
     { href: '/streaks', icon: 'explore', label: 'Abenteuer' },
+    // Chat bei Kindern bewusst oben bei den Einstiegen: er ist ihr Wunsch.
+    ...chat,
     { href: '/hausaufgaben', icon: 'assignment', label: 'Hausübungen', badge: hwOpen || undefined, section: 'Unterricht' },
     { href: '/stundenplan', icon: 'calendar_view_week', label: 'Stundenplan' },
     { href: '/dienste', icon: 'cleaning_services', label: 'Dienste' },
@@ -169,6 +175,22 @@ async function computeMessageBadge(profile: Profile, userId: string, classId: st
   return (data ?? []).filter(m => isUnreadForTeacher(m, userId)).length + (anMichAnderswo ?? []).length
 }
 
+/** Ungelesene Chatnachrichten anderer seit dem letzten Öffnen. Fehlt die
+ *  Tabelle noch (Migration nicht eingespielt), bleibt es still bei 0. */
+async function computeChatBadge(profile: Profile, userId: string, classId: string | null): Promise<number> {
+  if (!classId || profile.role === 'parent' || chatStatus(classId) !== 'offen') return 0
+  const supabase = await createClient()
+  const { data: read } = await supabase
+    .from('class_chat_reads' as never).select('last_read_at')
+    .eq('user_id', userId).eq('class_id', classId).maybeSingle() as unknown as { data: { last_read_at: string } | null }
+  let q = supabase
+    .from('class_chat_messages' as never).select('id', { count: 'exact', head: true })
+    .eq('class_id', classId).neq('author_id', userId)
+  if (read?.last_read_at) q = q.gt('created_at', read.last_read_at)
+  const { count } = await q
+  return count ?? 0
+}
+
 /** Anzahl für das HÜ-Badge je Rolle (offen bzw. aktiv). */
 async function computeHwBadge(profile: Profile, classId: string | null): Promise<number> {
   if (!classId) return 0
@@ -229,7 +251,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // gleichzeitig laden statt nacheinander. Das spart beim Kaltstart mehrere
   // Datenbank-Rundreisen, bevor das erste Byte zum Handy geht.
   // Kinder-Umschalter: nur für echte Elternkonten, und nur wenn mehr als eines.
-  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending] = await Promise.all([
+  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending, chatUnread] = await Promise.all([
     getClass(activeClassId),
     realProfile.role === 'teacher' ? getTeacherClasses(realProfile.id) : Promise.resolve([]),
     profile.role === 'parent' ? getParentChildren(profile.id) : Promise.resolve([]),
@@ -238,8 +260,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     computeReminderBadge(profile, user.id, activeClassId),
     computeMessageBadge(profile, user.id, activeClassId),
     computeAttendanceBadge(profile, activeClassId),
+    computeChatBadge(profile, user.id, activeClassId),
   ])
-  const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending)
+  const chatShown = profile.role !== 'parent' && chatStatus(activeClassId) !== null
+  const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending, chatShown, chatUnread)
 
   // Preview bar: nur für echten Lehrer
   let previewRole: string | null = null

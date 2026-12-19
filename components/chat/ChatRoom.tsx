@@ -1,0 +1,1031 @@
+'use client'
+
+/**
+ * Klassenchat (Plan: docs/plan-klassenchat.md, Regeln: lib/chat.ts,
+ * Rechte: supabase/feature-klassenchat.sql).
+ *
+ * Schreiben, Reagieren und Ausblenden gehen direkt an die Datenbank: Was
+ * erlaubt ist, entscheidet dort die RLS. Die Oberfläche blendet Knöpfe nur
+ * aus, damit niemand gegen eine Wand läuft.
+ *
+ * Handy zuerst: Auf schmalen Bildschirmen ist der Chat Vollbild und folgt
+ * der sichtbaren Fläche (visualViewport), damit die iOS-Tastatur weder das
+ * Eingabefeld noch die letzte Nachricht verdeckt.
+ */
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/client'
+import Avatar from '@/components/ui/Avatar'
+import { useAutoGrow } from '@/components/mitteilungsheft/useAutoGrow'
+import {
+  CHAT_MAX_ZEICHEN, CHAT_REAKTIONEN, CHAT_SEITE, chatOffen, chatOeffnetWieder, namensFarben, chatName,
+  gehoertZusammen, chatTag, chatTagTitel, chatUhrzeit,
+  type ChatNachricht, type ChatMitglied, type ChatHue, type ChatEinstellungen,
+  type ChatReaktionZeile, type ChatHilfreich, type ChatMeldung,
+} from '@/lib/chat'
+
+interface Props {
+  classId: string
+  userId: string
+  istLehrperson: boolean
+  tabelleFehlt: boolean
+  einstellungen: ChatEinstellungen
+  mitglieder: ChatMitglied[]
+  startNachrichten: ChatNachricht[]
+  mehrVorhanden: boolean
+  startReaktionen: ChatReaktionZeile[]
+  startHilfreich: ChatHilfreich[]
+  startAusgeblendet: string[]
+  startStumm: { user_id: string; until: string }[]
+  startMeldungen: ChatMeldung[]
+  hueAuswahl: ChatHue[]
+  hueKarten: Record<string, ChatHue>
+  zuletztGelesen: string | null
+}
+
+type Blatt = null | { art: 'aktionen'; id: string } | { art: 'hue' } | { art: 'aufsicht' } | { art: 'regeln' }
+
+const sortiert = (liste: ChatNachricht[]) => [...liste].sort((a, b) => a.created_at.localeCompare(b.created_at))
+
+/** Ende des heutigen Tages (Gerätezeit) als ISO, für „heute stumm“. */
+function heuteAbend(): string {
+  const d = new Date()
+  d.setHours(23, 59, 0, 0)
+  return d.toISOString()
+}
+
+export default function ChatRoom(props: Props) {
+  const { classId, userId, istLehrperson } = props
+  const db = useMemo(() => createClient() as unknown as SupabaseClient, [])
+
+  const [nachrichten, setNachrichten] = useState<ChatNachricht[]>(props.startNachrichten)
+  const [mehrVorhanden, setMehrVorhanden] = useState(props.mehrVorhanden)
+  const [reaktionen, setReaktionen] = useState<ChatReaktionZeile[]>(props.startReaktionen)
+  const [hilfreich, setHilfreich] = useState<ChatHilfreich[]>(props.startHilfreich)
+  const [ausgeblendet, setAusgeblendet] = useState<Set<string>>(new Set(props.startAusgeblendet))
+  const [einstellungen, setEinstellungen] = useState(props.einstellungen)
+  const [stumm, setStumm] = useState(props.startStumm)
+  const [meldungen, setMeldungen] = useState(props.startMeldungen)
+  const [hueKarten, setHueKarten] = useState(props.hueKarten)
+
+  const [text, setText] = useState('')
+  const [antwortAuf, setAntwortAuf] = useState<string | null>(null)
+  const [hueId, setHueId] = useState<string | null>(null)
+  const [blatt, setBlatt] = useState<Blatt>(null)
+  const [hinweis, setHinweis] = useState<string | null>(null)
+  const [sendet, setSendet] = useState(false)
+  const [jetzt, setJetzt] = useState(() => new Date())
+  const [neuUnten, setNeuUnten] = useState(0)
+  const [leuchtet, setLeuchtet] = useState<string | null>(null)
+
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const amEndeRef = useRef(true)
+  const eingabeRef = useAutoGrow(text)
+  // „Neu“-Linie: vor der ersten fremden Nachricht seit dem letzten Besuch.
+  // Einmal beim Öffnen bestimmt, damit sie beim Lesen nicht wandert.
+  const [ersteNeue] = useState<string | null>(() => {
+    if (!props.zuletztGelesen) return null
+    return props.startNachrichten.find(n => n.author_id !== props.userId && n.created_at > props.zuletztGelesen!)?.id ?? null
+  })
+
+  const mitgliedVon = useMemo(() => Object.fromEntries(props.mitglieder.map(m => [m.id, m])), [props.mitglieder])
+  const farben = useMemo(() => namensFarben(props.mitglieder.filter(m => !m.istLehrperson)), [props.mitglieder])
+  const nachrichtVon = useMemo(() => Object.fromEntries(nachrichten.map(n => [n.id, n])), [nachrichten])
+
+  // ── Uhr: Öffnungszeiten und Stummschaltung laufen live ab ──────────────
+  useEffect(() => {
+    const t = setInterval(() => setJetzt(new Date()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+
+  const offen = chatOffen(jetzt)
+  const binStumm = stumm.some(s => s.user_id === userId && new Date(s.until) > jetzt)
+  const sperre: null | 'aus' | 'pause' | 'nacht' | 'stumm' =
+    !einstellungen.enabled ? 'aus'
+    : istLehrperson ? null
+    : einstellungen.paused ? 'pause'
+    : !offen ? 'nacht'
+    : binStumm ? 'stumm'
+    : null
+
+  // ── Vollbild am Handy: Höhe folgt der sichtbaren Fläche ────────────────
+  const [hoehe, setHoehe] = useState<number | null>(null)
+  const [oben, setOben] = useState(0)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const vv = window.visualViewport
+    const anpassen = () => {
+      if (!mq.matches) { setHoehe(null); setOben(0); return }
+      setHoehe(vv ? vv.height : window.innerHeight)
+      setOben(vv ? vv.offsetTop : 0)
+    }
+    anpassen()
+    vv?.addEventListener('resize', anpassen)
+    vv?.addEventListener('scroll', anpassen)
+    mq.addEventListener('change', anpassen)
+    return () => {
+      vv?.removeEventListener('resize', anpassen)
+      vv?.removeEventListener('scroll', anpassen)
+      mq.removeEventListener('change', anpassen)
+    }
+  }, [])
+
+  // ── Scrollen ───────────────────────────────────────────────────────────
+  const nachUnten = useCallback((sanft = false) => {
+    const el = scrollRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: sanft ? 'smooth' : 'auto' })
+    setNeuUnten(0)
+  }, [])
+
+  useLayoutEffect(() => { nachUnten() }, [nachUnten])
+  // Tastatur geht auf → letzte Nachricht sichtbar halten.
+  useEffect(() => { if (amEndeRef.current) nachUnten() }, [hoehe, nachUnten])
+
+  const beimScrollen = () => {
+    const el = scrollRef.current
+    if (!el) return
+    amEndeRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    if (amEndeRef.current && neuUnten > 0) setNeuUnten(0)
+  }
+
+  // ── Gelesen markieren ──────────────────────────────────────────────────
+  const markiereGelesen = useCallback(() => {
+    if (props.tabelleFehlt) return
+    db.from('class_chat_reads').upsert({ user_id: userId, class_id: classId, last_read_at: new Date().toISOString() }).then(() => {})
+  }, [db, userId, classId, props.tabelleFehlt])
+  useEffect(() => { markiereGelesen() }, [markiereGelesen])
+
+  // ── Nachricht hinzufügen (eigene oder per Realtime), ohne Doppelte ──────
+  const fuegeHinzu = useCallback((n: ChatNachricht) => {
+    setNachrichten(alt => alt.some(x => x.id === n.id) ? alt : sortiert([...alt, n]))
+    if (n.author_id === userId || amEndeRef.current) {
+      requestAnimationFrame(() => nachUnten(true))
+    } else {
+      setNeuUnten(z => z + 1)
+    }
+  }, [userId, nachUnten])
+
+  // Verweist eine neue Nachricht auf eine HÜ, die hier noch fehlt, wird sie
+  // einmal nachgeladen (bekannte ids merkt sich der Ref, nicht der State).
+  const bekannteHue = useRef(new Set(Object.keys(props.hueKarten)))
+  const ladeHue = useCallback(async (id: string | null) => {
+    if (!id || bekannteHue.current.has(id)) return
+    bekannteHue.current.add(id)
+    const { data } = await db.from('homework').select('id,title,subject,subject_short,subject_color,due_date').eq('id', id).maybeSingle()
+    if (data) setHueKarten(a => ({ ...a, [id]: data as ChatHue }))
+  }, [db])
+
+  // ── Realtime ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (props.tabelleFehlt) return
+    const filter = `class_id=eq.${classId}`
+    const kanal = db.channel(`klassenchat-${classId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'class_chat_messages', filter }, ({ new: n }) => {
+        fuegeHinzu(n as ChatNachricht)
+        ladeHue((n as ChatNachricht).homework_id)
+        if (document.visibilityState === 'visible') markiereGelesen()
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'class_chat_hidden', filter }, ({ new: h }) => {
+        const id = (h as { message_id: string }).message_id
+        if (istLehrperson) setAusgeblendet(s => new Set(s).add(id))
+        else setNachrichten(alt => alt.filter(n => n.id !== id))
+      })
+      // DELETE-Meldungen lassen sich nicht nach Klasse filtern; sie tragen
+      // nur den Schlüssel. Unbekannte ids werden einfach ignoriert.
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'class_chat_hidden' }, async ({ old: h }) => {
+        const id = (h as { message_id?: string }).message_id
+        if (!id) return
+        if (istLehrperson) {
+          setAusgeblendet(s => { const k = new Set(s); k.delete(id); return k })
+        } else {
+          const { data } = await db.from('class_chat_messages').select('*').eq('id', id).eq('class_id', classId).maybeSingle()
+          if (data) setNachrichten(alt => alt.some(x => x.id === id) ? alt : sortiert([...alt, data as ChatNachricht]))
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'class_chat_reactions', filter }, ({ eventType, new: r }) => {
+        if (eventType === 'DELETE') return
+        const z = r as ChatReaktionZeile
+        setReaktionen(alt => [...alt.filter(x => !(x.message_id === z.message_id && x.user_id === z.user_id)), z])
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'class_chat_reactions' }, ({ old: r }) => {
+        const z = r as Partial<ChatReaktionZeile>
+        setReaktionen(alt => alt.filter(x => !(x.message_id === z.message_id && x.user_id === z.user_id)))
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'class_chat_helpful', filter }, ({ new: h }) => {
+        const z = h as ChatHilfreich
+        setHilfreich(alt => alt.some(x => x.message_id === z.message_id && x.marked_by === z.marked_by) ? alt : [...alt, z])
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'class_chat_helpful' }, ({ old: h }) => {
+        const z = h as Partial<ChatHilfreich>
+        setHilfreich(alt => alt.filter(x => !(x.message_id === z.message_id && x.marked_by === z.marked_by)))
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'class_chat_settings', filter }, ({ new: s }) => {
+        const z = s as ChatEinstellungen
+        setEinstellungen({ enabled: z.enabled, paused: z.paused, pause_text: z.pause_text })
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'class_chat_mutes', filter }, ({ eventType, new: m }) => {
+        if (eventType === 'DELETE') return
+        const z = m as { user_id: string; until: string }
+        setStumm(alt => [...alt.filter(x => x.user_id !== z.user_id), { user_id: z.user_id, until: z.until }])
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'class_chat_mutes' }, ({ old: m }) => {
+        const z = m as { user_id?: string; class_id?: string }
+        if (z.class_id && z.class_id !== classId) return
+        setStumm(alt => alt.filter(x => x.user_id !== z.user_id))
+      })
+      .subscribe()
+
+    // Zurück in die App (Handy war gesperrt): Lücke nachladen.
+    const sichtbar = async () => {
+      if (document.visibilityState !== 'visible') return
+      setJetzt(new Date())
+      const { data } = await db.from('class_chat_messages').select('*').eq('class_id', classId)
+        .order('created_at', { ascending: false }).limit(CHAT_SEITE)
+      if (data) setNachrichten(alt => {
+        const neu = (data as ChatNachricht[]).filter(n => !alt.some(x => x.id === n.id))
+        return neu.length ? sortiert([...alt, ...neu]) : alt
+      })
+      markiereGelesen()
+    }
+    document.addEventListener('visibilitychange', sichtbar)
+    return () => {
+      document.removeEventListener('visibilitychange', sichtbar)
+      db.removeChannel(kanal)
+    }
+  }, [db, classId, istLehrperson, fuegeHinzu, ladeHue, markiereGelesen, props.tabelleFehlt])
+
+  // ── Ältere laden ───────────────────────────────────────────────────────
+  const [laedtAeltere, setLaedtAeltere] = useState(false)
+  const ladeAeltere = async () => {
+    const aelteste = nachrichten[0]
+    if (!aelteste || laedtAeltere) return
+    setLaedtAeltere(true)
+    const el = scrollRef.current
+    const vorher = el ? el.scrollHeight - el.scrollTop : 0
+    const { data } = await db.from('class_chat_messages').select('*').eq('class_id', classId)
+      .lt('created_at', aelteste.created_at).order('created_at', { ascending: false }).limit(CHAT_SEITE)
+    const alt = (data ?? []) as ChatNachricht[]
+    const ids = alt.map(n => n.id)
+    if (ids.length) {
+      const [{ data: r }, { data: h }, { data: a }] = await Promise.all([
+        db.from('class_chat_reactions').select('message_id,user_id,emoji').in('message_id', ids),
+        db.from('class_chat_helpful').select('message_id,marked_by').in('message_id', ids),
+        istLehrperson ? db.from('class_chat_hidden').select('message_id').in('message_id', ids) : Promise.resolve({ data: [] }),
+      ])
+      setReaktionen(x => [...x, ...((r ?? []) as ChatReaktionZeile[])])
+      setHilfreich(x => [...x, ...((h ?? []) as ChatHilfreich[])])
+      setAusgeblendet(x => { const k = new Set(x); for (const z of (a ?? []) as { message_id: string }[]) k.add(z.message_id); return k })
+      alt.forEach(n => ladeHue(n.homework_id))
+    }
+    setNachrichten(x => sortiert([...alt, ...x]))
+    setMehrVorhanden(alt.length === CHAT_SEITE)
+    setLaedtAeltere(false)
+    requestAnimationFrame(() => { if (el) el.scrollTop = el.scrollHeight - vorher })
+  }
+
+  // ── Kurzer Hinweis unten ───────────────────────────────────────────────
+  const zeige = (t: string) => {
+    setHinweis(t)
+    setTimeout(() => setHinweis(h => (h === t ? null : h)), 3500)
+  }
+
+  // ── Senden ─────────────────────────────────────────────────────────────
+  const senden = async () => {
+    const body = text.trim()
+    if (!body || sendet || sperre) return
+    setSendet(true)
+    const { data, error } = await db.from('class_chat_messages')
+      .insert({ class_id: classId, author_id: userId, body: body.slice(0, CHAT_MAX_ZEICHEN), reply_to: antwortAuf, homework_id: hueId })
+      .select('*').single()
+    setSendet(false)
+    if (error || !data) {
+      zeige('Das hat nicht geklappt. Ist der Chat gerade offen?')
+      return
+    }
+    setText('')
+    setAntwortAuf(null)
+    setHueId(null)
+    fuegeHinzu(data as ChatNachricht)
+    eingabeRef.current?.focus()
+  }
+
+  const tastendruck = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Am Computer sendet Enter, am Handy macht Enter eine neue Zeile
+    // (dort gibt es den großen Senden-Knopf).
+    const grob = window.matchMedia('(pointer: coarse)').matches
+    if (e.key === 'Enter' && !e.shiftKey && !grob) {
+      e.preventDefault()
+      senden()
+    }
+  }
+
+  // ── Aktionen auf einer Nachricht ───────────────────────────────────────
+  const reagieren = async (messageId: string, emoji: string) => {
+    setBlatt(null)
+    if (sperre) { zeige('Gerade kannst du nicht reagieren.'); return }
+    const meine = reaktionen.find(r => r.message_id === messageId && r.user_id === userId)
+    if (meine?.emoji === emoji) {
+      setReaktionen(alt => alt.filter(r => r !== meine))
+      const { error } = await db.from('class_chat_reactions').delete().eq('message_id', messageId).eq('user_id', userId)
+      if (error) setReaktionen(alt => [...alt, meine])
+      return
+    }
+    const neu = { message_id: messageId, user_id: userId, emoji }
+    setReaktionen(alt => [...alt.filter(r => !(r.message_id === messageId && r.user_id === userId)), neu])
+    const { error } = await db.from('class_chat_reactions').upsert({ ...neu, class_id: classId })
+    if (error) {
+      setReaktionen(alt => [...alt.filter(r => r !== neu), ...(meine ? [meine] : [])])
+      zeige('Die Reaktion hat nicht geklappt.')
+    }
+  }
+
+  const antworten = (id: string) => {
+    setBlatt(null)
+    setAntwortAuf(id)
+    eingabeRef.current?.focus()
+  }
+
+  const darfHilfreich = (n: ChatNachricht) => {
+    if (n.author_id === userId || !n.reply_to) return false
+    return nachrichtVon[n.reply_to]?.author_id === userId
+  }
+  const hilfreichUmschalten = async (n: ChatNachricht) => {
+    setBlatt(null)
+    const schon = hilfreich.some(h => h.message_id === n.id && h.marked_by === userId)
+    if (schon) {
+      setHilfreich(alt => alt.filter(h => !(h.message_id === n.id && h.marked_by === userId)))
+      await db.from('class_chat_helpful').delete().eq('message_id', n.id).eq('marked_by', userId)
+      return
+    }
+    const z = { message_id: n.id, marked_by: userId }
+    setHilfreich(alt => [...alt, z])
+    const { error } = await db.from('class_chat_helpful').insert({ ...z, class_id: classId })
+    if (error) {
+      setHilfreich(alt => alt.filter(h => h !== z))
+      zeige('Das hat nicht geklappt.')
+    } else {
+      zeige('Danke gesendet 💚')
+    }
+  }
+
+  const melden = async (n: ChatNachricht) => {
+    setBlatt(null)
+    const { error } = await db.from('class_chat_reports').insert({ message_id: n.id, class_id: classId, reported_by: userId })
+    // Doppelt melden ist kein Fehler für das Kind: die Meldung liegt schon vor.
+    zeige(error && !error.message.includes('duplicate') ? 'Das Melden hat nicht geklappt.' : 'Danke. Deine Lehrperson schaut sich das an.')
+  }
+
+  const ausblenden = async (n: ChatNachricht) => {
+    setBlatt(null)
+    if (ausgeblendet.has(n.id)) {
+      setAusgeblendet(s => { const k = new Set(s); k.delete(n.id); return k })
+      await db.from('class_chat_hidden').delete().eq('message_id', n.id)
+    } else {
+      setAusgeblendet(s => new Set(s).add(n.id))
+      const { error } = await db.from('class_chat_hidden').insert({ message_id: n.id, class_id: classId, hidden_by: userId })
+      if (error) zeige('Ausblenden hat nicht geklappt.')
+      // Erledigt auch offene Meldungen zu dieser Nachricht.
+      const offeneMeldungen = meldungen.filter(m => m.message_id === n.id)
+      if (offeneMeldungen.length) {
+        await db.from('class_chat_reports').update({ resolved_at: new Date().toISOString() }).in('id', offeneMeldungen.map(m => m.id))
+        setMeldungen(alt => alt.filter(m => m.message_id !== n.id))
+      }
+    }
+  }
+
+  const stummschalten = async (kindId: string) => {
+    setBlatt(null)
+    const until = heuteAbend()
+    setStumm(alt => [...alt.filter(s => s.user_id !== kindId), { user_id: kindId, until }])
+    const { error } = await db.from('class_chat_mutes').upsert({ class_id: classId, user_id: kindId, until, muted_by: userId })
+    zeige(error ? 'Stummschalten hat nicht geklappt.' : `${chatName(mitgliedVon[kindId]?.name ?? 'Kind', false)} kann heute nur noch lesen.`)
+  }
+  const stummAufheben = async (kindId: string) => {
+    setStumm(alt => alt.filter(s => s.user_id !== kindId))
+    await db.from('class_chat_mutes').delete().eq('class_id', classId).eq('user_id', kindId)
+  }
+
+  const pauseSetzen = async (paused: boolean, pause_text: string | null) => {
+    setEinstellungen(e => ({ ...e, paused, pause_text }))
+    const { error } = await db.from('class_chat_settings').update({ paused, pause_text, updated_at: new Date().toISOString() }).eq('class_id', classId)
+    if (error) zeige('Das hat nicht geklappt.')
+  }
+
+  const meldungErledigt = async (id: string) => {
+    setMeldungen(alt => alt.filter(m => m.id !== id))
+    await db.from('class_chat_reports').update({ resolved_at: new Date().toISOString() }).eq('id', id)
+  }
+
+  const springeZu = (id: string) => {
+    setBlatt(null)
+    const el = document.getElementById(`n-${id}`)
+    if (!el) { zeige('Diese Nachricht ist weiter oben. Lade ältere Nachrichten.'); return }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setLeuchtet(id)
+    setTimeout(() => setLeuchtet(l => (l === id ? null : l)), 1600)
+  }
+
+  // ── Anzeige ────────────────────────────────────────────────────────────
+  const online = props.mitglieder.length
+  const aktiveStumm = stumm.filter(s => new Date(s.until) > jetzt)
+  const aufsichtZahl = meldungen.length
+
+  const nameVon = (id: string | null) => {
+    const m = id ? mitgliedVon[id] : undefined
+    if (!m) return 'Jemand'
+    if (id === userId) return 'Du'
+    return chatName(m.name, m.istLehrperson)
+  }
+  const farbeVon = (id: string | null) => (id && farben[id]) || '#15363F'
+
+  const blattNachricht = blatt?.art === 'aktionen' ? nachrichtVon[blatt.id] : undefined
+
+  return (
+    <div
+      data-kein-pull
+      className="flex flex-col bg-[#F6F3ED] max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:border md:border-kh-border md:overflow-hidden"
+      style={hoehe !== null ? { height: hoehe, top: oben } : undefined}
+    >
+      {/* Kopfzeile */}
+      <header className="flex items-center gap-2 px-2 pt-[calc(env(safe-area-inset-top)+6px)] md:pt-2 pb-2 bg-white/95 backdrop-blur border-b border-kh-border">
+        <Link href="/" aria-label="Zurück" className="md:hidden w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg">
+          <span className="msym text-[24px]">arrow_back</span>
+        </Link>
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#0F8A82] to-[#15363F] text-white flex items-center justify-center flex-shrink-0 md:ml-2">
+          <span className="msym text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>forum</span>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="font-display font-bold text-[17px] text-kh-dark leading-tight">Klassenchat</div>
+          <div className="text-[13px] text-kh-muted leading-tight truncate">
+            {einstellungen.paused ? 'Pause' : offen ? `${online} in der Klasse` : `schläft · öffnet ${chatOeffnetWieder(jetzt)}`}
+          </div>
+        </div>
+        {istLehrperson && (
+          <button onClick={() => setBlatt({ art: 'aufsicht' })} aria-label="Aufsicht" className="relative w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
+            <span className="msym text-[23px]">shield</span>
+            {aufsichtZahl > 0 && (
+              <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-kh-red text-white text-[11px] font-bold flex items-center justify-center">{aufsichtZahl}</span>
+            )}
+          </button>
+        )}
+        <button onClick={() => setBlatt({ art: 'regeln' })} aria-label="Chatregeln" className="w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
+          <span className="msym text-[23px]">info</span>
+        </button>
+      </header>
+
+      {props.tabelleFehlt && (
+        <div className="m-3 rounded-2xl bg-kh-amber-light text-[#7A5518] px-4 py-3 text-[15px]">
+          Der Chat ist noch nicht eingerichtet (Migration <code>feature-klassenchat.sql</code> fehlt).
+        </div>
+      )}
+
+      {/* Verlauf */}
+      <div ref={scrollRef} onScroll={beimScrollen} className="relative flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-2">
+        {mehrVorhanden && (
+          <div className="flex justify-center mb-3">
+            <button onClick={ladeAeltere} disabled={laedtAeltere} className="rounded-full bg-white border border-kh-border px-4 py-2 text-[14px] font-semibold text-kh-dark">
+              {laedtAeltere ? 'Lädt …' : 'Ältere Nachrichten'}
+            </button>
+          </div>
+        )}
+
+        {nachrichten.length === 0 && !props.tabelleFehlt && (
+          <div className="h-full flex flex-col items-center justify-center text-center px-8 py-10">
+            <div className="text-[56px] leading-none mb-3" aria-hidden>👋</div>
+            <div className="font-display font-bold text-[19px] text-kh-dark">Noch ist es still hier</div>
+            <div className="text-[15px] text-kh-muted mt-1">Schreib die erste Nachricht an deine Klasse!</div>
+          </div>
+        )}
+
+        {nachrichten.map((n, i) => {
+          const vorher = nachrichten[i - 1]
+          const neuerTag = !vorher || chatTag(vorher.created_at) !== chatTag(n.created_at)
+          const zusammen = !neuerTag && gehoertZusammen(vorher, n)
+          const zeigeNeuLinie = n.id === ersteNeue
+          return (
+            <div key={n.id}>
+              {neuerTag && (
+                <div className="flex justify-center my-3">
+                  <span className="rounded-full bg-white/80 border border-kh-border px-3 py-1 text-[13px] font-semibold text-kh-muted">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
+                </div>
+              )}
+              {zeigeNeuLinie && (
+                <div className="flex items-center gap-2 my-2 text-[13px] font-semibold text-kh-teal">
+                  <div className="flex-1 h-px bg-kh-teal/40" /> Neu <div className="flex-1 h-px bg-kh-teal/40" />
+                </div>
+              )}
+              <Blase
+                n={n}
+                eigen={n.author_id === userId}
+                zusammen={zusammen}
+                leuchtet={leuchtet === n.id}
+                ausgeblendet={ausgeblendet.has(n.id)}
+                name={nameVon(n.author_id)}
+                farbe={farbeVon(n.author_id)}
+                mitglied={n.author_id ? mitgliedVon[n.author_id] : undefined}
+                zitat={n.reply_to ? (nachrichtVon[n.reply_to] ?? null) : undefined}
+                zitatName={n.reply_to ? nameVon(nachrichtVon[n.reply_to]?.author_id ?? null) : ''}
+                hue={n.homework_id ? hueKarten[n.homework_id] : undefined}
+                reaktionen={reaktionen.filter(r => r.message_id === n.id)}
+                userId={userId}
+                hilfreichZahl={hilfreich.filter(h => h.message_id === n.id).length}
+                darfHilfreich={darfHilfreich(n)}
+                hilfreichVonMir={hilfreich.some(h => h.message_id === n.id && h.marked_by === userId)}
+                onAktionen={() => setBlatt({ art: 'aktionen', id: n.id })}
+                onAntworten={() => antworten(n.id)}
+                onReagieren={e => reagieren(n.id, e)}
+                onZitat={() => n.reply_to && springeZu(n.reply_to)}
+                onHilfreich={() => hilfreichUmschalten(n)}
+              />
+            </div>
+          )
+        })}
+      </div>
+
+      {neuUnten > 0 && (
+        <button onClick={() => nachUnten(true)} className="absolute left-1/2 -translate-x-1/2 bottom-[96px] z-10 rounded-full bg-kh-dark text-white pl-4 pr-3 py-2 text-[14px] font-semibold shadow-lg flex items-center gap-1">
+          {neuUnten} neue <span className="msym text-[20px]">keyboard_arrow_down</span>
+        </button>
+      )}
+
+      {hinweis && (
+        <div role="status" className="absolute left-1/2 -translate-x-1/2 bottom-[100px] z-20 max-w-[88%] rounded-2xl bg-kh-dark text-white px-4 py-2.5 text-[15px] shadow-lg text-center">
+          {hinweis}
+        </div>
+      )}
+
+      {/* Eingabe oder Sperre */}
+      <footer className="bg-white border-t border-kh-border px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)]">
+        {sperre ? (
+          <Sperre art={sperre} pauseText={einstellungen.pause_text} oeffnet={chatOeffnetWieder(jetzt)} />
+        ) : (
+          <>
+            {istLehrperson && !offen && (
+              <div className="text-[13px] text-kh-muted px-2 pb-1.5">Für die Kinder ist der Chat gerade zu. Du kannst trotzdem schreiben.</div>
+            )}
+            {(antwortAuf || hueId) && (
+              <div className="flex flex-col gap-1.5 px-1 pb-2">
+                {antwortAuf && nachrichtVon[antwortAuf] && (
+                  <div className="flex items-center gap-2 rounded-xl bg-kh-bg pl-3 pr-1 py-1.5 border-l-4" style={{ borderColor: farbeVon(nachrichtVon[antwortAuf].author_id) }}>
+                    <span className="msym text-[18px] text-kh-muted">reply</span>
+                    <div className="flex-1 min-w-0 text-[14px]">
+                      <span className="font-semibold" style={{ color: farbeVon(nachrichtVon[antwortAuf].author_id) }}>{nameVon(nachrichtVon[antwortAuf].author_id)}</span>
+                      <span className="text-kh-muted truncate block">{nachrichtVon[antwortAuf].body}</span>
+                    </div>
+                    <button onClick={() => setAntwortAuf(null)} aria-label="Antwort abbrechen" className="w-9 h-9 rounded-full flex items-center justify-center text-kh-muted"><span className="msym text-[20px]">close</span></button>
+                  </div>
+                )}
+                {hueId && hueKarten[hueId] && (
+                  <div className="flex items-center gap-2 rounded-xl pl-3 pr-1 py-1.5" style={{ background: `${hueKarten[hueId].subject_color}1A` }}>
+                    <span className="rounded-md px-1.5 py-0.5 text-[12px] font-bold text-white" style={{ background: hueKarten[hueId].subject_color }}>{hueKarten[hueId].subject_short}</span>
+                    <span className="flex-1 min-w-0 text-[14px] text-kh-dark truncate">Frage zu: {hueKarten[hueId].title}</span>
+                    <button onClick={() => setHueId(null)} aria-label="HÜ entfernen" className="w-9 h-9 rounded-full flex items-center justify-center text-kh-muted"><span className="msym text-[20px]">close</span></button>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex items-end gap-1.5">
+              <button
+                onClick={() => setBlatt({ art: 'hue' })}
+                aria-label="Frage zu einer Hausübung"
+                className={`h-11 px-3 rounded-full flex items-center gap-1 text-[14px] font-bold flex-shrink-0 ${hueId ? 'bg-kh-teal text-white' : 'bg-kh-teal-light text-kh-teal'}`}
+              >
+                <span className="msym text-[20px]">assignment</span>HÜ
+              </button>
+              <textarea
+                ref={eingabeRef}
+                value={text}
+                onChange={e => setText(e.target.value.slice(0, CHAT_MAX_ZEICHEN))}
+                onKeyDown={tastendruck}
+                rows={1}
+                placeholder={hueId ? 'Was ist deine Frage?' : 'Nachricht …'}
+                enterKeyHint="enter"
+                className="flex-1 min-w-0 resize-none max-h-[132px] rounded-[22px] border border-kh-border bg-kh-bg px-4 py-[10px] text-[16px] leading-[22px] text-kh-dark outline-none focus:border-kh-teal"
+              />
+              <button
+                onClick={senden}
+                disabled={!text.trim() || sendet}
+                aria-label="Senden"
+                className="w-11 h-11 rounded-full bg-kh-teal text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40 active:scale-90 transition-transform"
+              >
+                <span className="msym text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
+              </button>
+            </div>
+            {text.length > CHAT_MAX_ZEICHEN - 60 && (
+              <div className="text-right text-[12px] text-kh-muted pr-14 pt-1">{text.length}/{CHAT_MAX_ZEICHEN}</div>
+            )}
+          </>
+        )}
+      </footer>
+
+      {/* Blätter */}
+      {blatt && (
+        <BlattRahmen onClose={() => setBlatt(null)}>
+          {blatt.art === 'aktionen' && blattNachricht && (
+            <div>
+              <div className="flex justify-between px-2 pb-3">
+                {CHAT_REAKTIONEN.map(e => {
+                  const meine = reaktionen.find(r => r.message_id === blattNachricht.id && r.user_id === userId)?.emoji === e
+                  return (
+                    <button key={e} onClick={() => reagieren(blattNachricht.id, e)} disabled={!!sperre}
+                      className={`w-12 h-12 rounded-full text-[28px] flex items-center justify-center transition-transform active:scale-125 disabled:opacity-40 ${meine ? 'bg-kh-teal-light ring-2 ring-kh-teal' : 'bg-kh-bg'}`}>
+                      {e}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="flex flex-col">
+                {!sperre && <BlattKnopf icon="reply" text="Antworten" onClick={() => antworten(blattNachricht.id)} />}
+                {darfHilfreich(blattNachricht) && !sperre && (
+                  <BlattKnopf icon="favorite" text={hilfreich.some(h => h.message_id === blattNachricht.id && h.marked_by === userId) ? '„Hat geholfen“ zurücknehmen' : 'Hat geholfen!'} onClick={() => hilfreichUmschalten(blattNachricht)} />
+                )}
+                {blattNachricht.author_id !== userId && !istLehrperson && (
+                  <BlattKnopf icon="flag" text="Melden" leise="Nur deine Lehrperson sieht das." onClick={() => melden(blattNachricht)} />
+                )}
+                {istLehrperson && (
+                  <>
+                    <BlattKnopf icon={ausgeblendet.has(blattNachricht.id) ? 'visibility' : 'visibility_off'} text={ausgeblendet.has(blattNachricht.id) ? 'Wieder einblenden' : 'Ausblenden'} onClick={() => ausblenden(blattNachricht)} />
+                    {blattNachricht.author_id && mitgliedVon[blattNachricht.author_id] && !mitgliedVon[blattNachricht.author_id].istLehrperson && (
+                      aktiveStumm.some(s => s.user_id === blattNachricht.author_id)
+                        ? <BlattKnopf icon="volume_off" text={`Stummschaltung von ${nameVon(blattNachricht.author_id)} aufheben`} onClick={() => { stummAufheben(blattNachricht.author_id!); setBlatt(null) }} />
+                        : <BlattKnopf icon="volume_off" text={`${nameVon(blattNachricht.author_id)} für heute stummschalten`} onClick={() => stummschalten(blattNachricht.author_id!)} />
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {blatt.art === 'hue' && (
+            <div>
+              <div className="font-display font-bold text-[18px] text-kh-dark px-2">Frage zu welcher HÜ?</div>
+              <div className="text-[14px] text-kh-muted px-2 mt-0.5 mb-3">Deine Nachricht wird zur Frage-Karte. Erklären ja, Lösung abschreiben nein!</div>
+              {props.hueAuswahl.length === 0 ? (
+                <div className="text-[15px] text-kh-muted px-2 py-6 text-center">Gerade gibt es keine offenen Hausübungen. 🎉</div>
+              ) : (
+                <div className="flex flex-col gap-2 max-h-[50vh] overflow-y-auto">
+                  {props.hueAuswahl.map(h => (
+                    <button key={h.id} onClick={() => { setHueId(h.id); setBlatt(null); eingabeRef.current?.focus() }}
+                      className={`flex items-center gap-3 rounded-2xl border px-3 py-3 text-left ${hueId === h.id ? 'border-kh-teal bg-kh-teal-light' : 'border-kh-border bg-white'}`}>
+                      <span className="rounded-lg w-10 h-10 flex items-center justify-center text-[14px] font-bold text-white flex-shrink-0" style={{ background: h.subject_color }}>{h.subject_short}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-[16px] font-semibold text-kh-dark truncate">{h.title}</span>
+                        <span className="block text-[13px] text-kh-muted">{h.subject} · bis {new Date(`${h.due_date}T12:00:00`).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {blatt.art === 'regeln' && (
+            <div className="px-2">
+              <div className="font-display font-bold text-[18px] text-kh-dark">Unsere Chatregeln</div>
+              <ul className="mt-3 space-y-2.5 text-[16px] text-kh-dark">
+                <li className="flex gap-2.5"><span aria-hidden>🤝</span> Wir schreiben freundlich, so wie wir auch miteinander reden.</li>
+                <li className="flex gap-2.5"><span aria-hidden>📚</span> Bei HÜ-Fragen erklären wir, wie es geht. Lösungen schicken wir nicht.</li>
+                <li className="flex gap-2.5"><span aria-hidden>🙅</span> Niemand wird ausgelacht oder ausgeschlossen.</li>
+                <li className="flex gap-2.5"><span aria-hidden>🚩</span> Wenn dich etwas stört: lange drücken und „Melden“.</li>
+                <li className="flex gap-2.5"><span aria-hidden>🌙</span> Der Chat ist Mo–Fr von 7 bis 19 Uhr offen.</li>
+                <li className="flex gap-2.5"><span aria-hidden>👀</span> Deine Lehrperson kann alles lesen.</li>
+              </ul>
+              <div className="text-[14px] text-kh-muted mt-4">Tipp: Nach rechts wischen = antworten. Lange drücken = reagieren.</div>
+            </div>
+          )}
+
+          {blatt.art === 'aufsicht' && (
+            <Aufsicht
+              einstellungen={einstellungen}
+              meldungen={meldungen}
+              stumm={aktiveStumm}
+              nachrichtVon={nachrichtVon}
+              nameVon={nameVon}
+              onPause={pauseSetzen}
+              onErledigt={meldungErledigt}
+              onSpringe={springeZu}
+              onStummAufheben={stummAufheben}
+              onAusblenden={id => { const n = nachrichtVon[id]; if (n) ausblenden(n) }}
+              ausgeblendet={ausgeblendet}
+            />
+          )}
+        </BlattRahmen>
+      )}
+    </div>
+  )
+}
+
+// ── Sprechblase ──────────────────────────────────────────────────────────
+
+interface BlaseProps {
+  n: ChatNachricht
+  eigen: boolean
+  zusammen: boolean
+  leuchtet: boolean
+  ausgeblendet: boolean
+  name: string
+  farbe: string
+  mitglied?: ChatMitglied
+  /** undefined = keine Antwort; null = Antwort auf eine nicht (mehr) sichtbare Nachricht */
+  zitat?: ChatNachricht | null
+  zitatName: string
+  hue?: ChatHue
+  reaktionen: ChatReaktionZeile[]
+  userId: string
+  hilfreichZahl: number
+  darfHilfreich: boolean
+  hilfreichVonMir: boolean
+  onAktionen: () => void
+  onAntworten: () => void
+  onReagieren: (emoji: string) => void
+  onZitat: () => void
+  onHilfreich: () => void
+}
+
+function Blase(p: BlaseProps) {
+  const [dx, setDx] = useState(0)
+  const start = useRef<{ x: number; y: number; t: ReturnType<typeof setTimeout> | null; wisch: boolean } | null>(null)
+
+  const beginn = (e: React.TouchEvent) => {
+    const t = e.touches[0]
+    const timer = setTimeout(() => {
+      if (start.current && !start.current.wisch) {
+        navigator.vibrate?.(10)
+        p.onAktionen()
+        start.current = null
+      }
+    }, 450)
+    start.current = { x: t.clientX, y: t.clientY, t: timer, wisch: false }
+  }
+  const bewegung = (e: React.TouchEvent) => {
+    const s = start.current
+    if (!s) return
+    const t = e.touches[0]
+    const ddx = t.clientX - s.x
+    const ddy = t.clientY - s.y
+    if (Math.abs(ddx) > 8 || Math.abs(ddy) > 8) { if (s.t) clearTimeout(s.t); s.t = null }
+    if (!s.wisch && ddx > 12 && Math.abs(ddy) < 24) s.wisch = true
+    if (s.wisch) setDx(Math.max(0, Math.min(ddx, 90)))
+  }
+  const ende = () => {
+    const s = start.current
+    if (s?.t) clearTimeout(s.t)
+    if (s?.wisch && dx > 60) { navigator.vibrate?.(8); p.onAntworten() }
+    start.current = null
+    setDx(0)
+  }
+
+  // Reaktionen gruppieren: Emoji → Anzahl, eigene markiert.
+  const gruppen = CHAT_REAKTIONEN
+    .map(e => ({ e, zahl: p.reaktionen.filter(r => r.emoji === e).length, meine: p.reaktionen.some(r => r.emoji === e && r.user_id === p.userId) }))
+    .filter(g => g.zahl > 0)
+
+  const nurEmoji = !p.hue && !p.zitat && p.zitat !== null && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,8}$/u.test(p.n.body) && !/\d/.test(p.n.body)
+
+  return (
+    <div id={`n-${p.n.id}`} className={`relative flex gap-2 ${p.eigen ? 'justify-end' : 'justify-start'} ${p.zusammen ? 'mt-0.5' : 'mt-3'}`}>
+      {/* Antwort-Pfeil, der beim Wischen erscheint */}
+      <div aria-hidden className="absolute left-1 top-1/2 -translate-y-1/2 text-kh-teal transition-opacity" style={{ opacity: Math.min(dx / 60, 1) }}>
+        <span className="msym text-[22px]">reply</span>
+      </div>
+
+      {!p.eigen && (
+        <div className="w-8 flex-shrink-0 self-end">
+          {!p.zusammen && p.mitglied && (
+            <Avatar name={p.mitglied.name} color={p.mitglied.avatar.color} seed={p.mitglied.avatar.seed} hairColor={p.mitglied.avatar.hairColor} skinColor={p.mitglied.avatar.skinColor} size={32} />
+          )}
+        </div>
+      )}
+
+      <div
+        className={`group max-w-[78%] md:max-w-[62%] flex flex-col ${p.eigen ? 'items-end' : 'items-start'}`}
+        style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform .2s cubic-bezier(.22,1,.36,1)' }}
+        onTouchStart={beginn}
+        onTouchMove={bewegung}
+        onTouchEnd={ende}
+        onTouchCancel={ende}
+        onContextMenu={e => { e.preventDefault(); p.onAktionen() }}
+      >
+        <div className="relative flex items-center gap-1">
+          {/* Am Computer: kleiner Knopf statt langem Drücken */}
+          {p.eigen && <AktionenKnopf onClick={p.onAktionen} />}
+          <div
+            className={[
+              'relative select-none md:select-text',
+              nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4] shadow-[0_1px_1px_rgba(20,40,45,.06)]',
+              !nurEmoji && (p.eigen ? 'bg-kh-teal text-white rounded-br-[6px]' : 'bg-white text-kh-dark rounded-bl-[6px]'),
+              p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
+              p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
+            ].join(' ')}
+          >
+            {!p.eigen && !p.zusammen && !nurEmoji && (
+              <div className="text-[13px] font-bold mb-0.5" style={{ color: p.farbe }}>
+                {p.name}{p.mitglied?.istLehrperson && <span className="ml-1.5 rounded bg-kh-dark/10 px-1 py-px text-[11px] text-kh-dark">LP</span>}
+              </div>
+            )}
+            {p.hue && (
+              <div className={`-mx-1 mb-1.5 rounded-xl px-2.5 py-1.5 flex items-center gap-2 ${p.eigen ? 'bg-white/15' : ''}`} style={p.eigen ? undefined : { background: `${p.hue.subject_color}14` }}>
+                <span className="rounded-md px-1.5 py-0.5 text-[12px] font-bold text-white" style={{ background: p.hue.subject_color }}>{p.hue.subject_short}</span>
+                <span className="text-[13px] font-semibold truncate">Frage zu: {p.hue.title}</span>
+              </div>
+            )}
+            {p.zitat !== undefined && (
+              <button onClick={p.onZitat} className={`block w-full text-left -mx-1 mb-1.5 rounded-xl px-2.5 py-1.5 border-l-[3px] ${p.eigen ? 'bg-white/15 border-white/70' : 'bg-kh-bg border-kh-teal'}`}>
+                {p.zitat ? (
+                  <>
+                    <div className="text-[12px] font-bold opacity-90">{p.zitatName}</div>
+                    <div className="text-[13px] opacity-85 line-clamp-2">{p.zitat.body}</div>
+                  </>
+                ) : (
+                  <div className="text-[13px] italic opacity-75">Nachricht weiter oben</div>
+                )}
+              </button>
+            )}
+            <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{p.n.body}</span>
+            {!nurEmoji && (
+              <span className={`float-right ml-2 mt-[6px] text-[11px] leading-none ${p.eigen ? 'text-white/75' : 'text-kh-muted'}`}>{chatUhrzeit(p.n.created_at)}</span>
+            )}
+            {p.ausgeblendet && <div className="text-[12px] font-semibold text-kh-red mt-1">ausgeblendet · nur du siehst das</div>}
+          </div>
+          {!p.eigen && <AktionenKnopf onClick={p.onAktionen} />}
+        </div>
+
+        {(gruppen.length > 0 || p.hilfreichZahl > 0 || (p.darfHilfreich && !p.hilfreichVonMir && p.zitat?.homework_id)) && (
+          <div className={`flex flex-wrap gap-1 -mt-1.5 ${p.eigen ? 'justify-end pr-2' : 'pl-2'} relative z-[1]`}>
+            {p.hilfreichZahl > 0 && (
+              <span className="rounded-full bg-kh-green-light text-kh-green border border-white px-2 py-0.5 text-[13px] font-bold shadow-sm">💚 Hat geholfen</span>
+            )}
+            {gruppen.map(g => (
+              <button key={g.e} onClick={() => p.onReagieren(g.e)}
+                className={`rounded-full border px-1.5 py-0.5 text-[14px] leading-none shadow-sm flex items-center gap-1 active:scale-110 transition-transform reaktion-plopp ${g.meine ? 'bg-kh-teal-light border-kh-teal' : 'bg-white border-white'}`}>
+                <span>{g.e}</span>{g.zahl > 1 && <span className="text-[12px] font-bold text-kh-dark">{g.zahl}</span>}
+              </button>
+            ))}
+            {/* Unter Antworten auf die eigene HÜ-Frage: gleich hier danken können */}
+            {p.darfHilfreich && !p.hilfreichVonMir && p.zitat?.homework_id && (
+              <button onClick={p.onHilfreich} className="rounded-full bg-white border border-kh-green/40 text-kh-green px-2 py-0.5 text-[13px] font-semibold shadow-sm">Hat geholfen?</button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AktionenKnopf({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} aria-label="Mehr" className="hidden md:flex opacity-0 group-hover:opacity-100 focus:opacity-100 w-8 h-8 rounded-full items-center justify-center text-kh-muted hover:bg-white transition-opacity">
+      <span className="msym text-[20px]">add_reaction</span>
+    </button>
+  )
+}
+
+// ── Sperren (Nacht, Pause, Stumm) ────────────────────────────────────────
+
+function Sperre({ art, pauseText, oeffnet }: { art: 'aus' | 'pause' | 'nacht' | 'stumm'; pauseText: string | null; oeffnet: string }) {
+  if (art === 'nacht') {
+    return (
+      <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#1E2B4A] to-[#15363F] text-white px-4 py-4 flex items-center gap-3.5">
+        <div aria-hidden className="absolute inset-0 opacity-60 chat-sterne" />
+        <div aria-hidden className="relative text-[40px] leading-none chat-mond">🌙</div>
+        <div className="relative">
+          <div className="font-display font-bold text-[17px]">Der Chat schläft</div>
+          <div className="text-[15px] text-white/80">Er wacht {oeffnet} wieder auf. Gute Nacht! 💤</div>
+        </div>
+      </div>
+    )
+  }
+  const inhalt = {
+    aus: { emoji: '🔒', titel: 'Der Chat ist noch nicht eingeschaltet', text: 'Deine Lehrperson schaltet ihn frei.' },
+    pause: { emoji: '⏸️', titel: 'Kurze Pause', text: pauseText || 'Deine Lehrperson hat den Chat angehalten.' },
+    stumm: { emoji: '🤫', titel: 'Heute nur lesen', text: 'Du kannst heute nicht mehr schreiben. Morgen geht es wieder.' },
+  }[art]
+  return (
+    <div className="rounded-[20px] bg-kh-bg px-4 py-3.5 flex items-center gap-3">
+      <div aria-hidden className="text-[32px] leading-none">{inhalt.emoji}</div>
+      <div>
+        <div className="font-bold text-[16px] text-kh-dark">{inhalt.titel}</div>
+        <div className="text-[15px] text-kh-muted">{inhalt.text}</div>
+      </div>
+    </div>
+  )
+}
+
+// ── Blatt von unten ──────────────────────────────────────────────────────
+
+function BlattRahmen({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  return (
+    <div className="absolute inset-0 z-30 flex items-end md:items-center justify-center" role="dialog" aria-modal="true">
+      <button aria-label="Schließen" onClick={onClose} className="absolute inset-0 bg-black/35 modal-backdrop" />
+      <div className="modal-panel relative w-full md:w-[440px] max-h-[85%] overflow-y-auto bg-white rounded-t-[28px] md:rounded-[28px] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[0_-10px_40px_rgba(20,40,45,.2)]">
+        <div className="mx-auto w-10 h-1.5 rounded-full bg-kh-border mb-3 md:hidden" />
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function BlattKnopf({ icon, text, leise, onClick }: { icon: string; text: string; leise?: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex items-center gap-3.5 rounded-2xl px-3 py-3 text-left active:bg-kh-bg hover:bg-kh-bg">
+      <span className="msym text-[24px] text-kh-dark">{icon}</span>
+      <span>
+        <span className="block text-[16px] font-semibold text-kh-dark">{text}</span>
+        {leise && <span className="block text-[13px] text-kh-muted">{leise}</span>}
+      </span>
+    </button>
+  )
+}
+
+// ── Aufsicht (nur Lehrperson) ────────────────────────────────────────────
+
+function Aufsicht(p: {
+  einstellungen: ChatEinstellungen
+  meldungen: ChatMeldung[]
+  stumm: { user_id: string; until: string }[]
+  nachrichtVon: Record<string, ChatNachricht>
+  nameVon: (id: string | null) => string
+  ausgeblendet: Set<string>
+  onPause: (paused: boolean, text: string | null) => void
+  onErledigt: (id: string) => void
+  onSpringe: (id: string) => void
+  onStummAufheben: (id: string) => void
+  onAusblenden: (messageId: string) => void
+}) {
+  const [pauseText, setPauseText] = useState(p.einstellungen.pause_text ?? '')
+  return (
+    <div className="px-2 space-y-5">
+      <div className="font-display font-bold text-[18px] text-kh-dark">Aufsicht</div>
+
+      <section>
+        <div className="text-[13px] font-bold text-kh-muted uppercase tracking-wide mb-2">Pause</div>
+        {p.einstellungen.paused ? (
+          <div className="rounded-2xl bg-kh-amber-light px-4 py-3">
+            <div className="text-[15px] text-[#7A5518]">Der Chat ist für die Kinder angehalten{p.einstellungen.pause_text ? `: „${p.einstellungen.pause_text}“` : '.'}</div>
+            <button onClick={() => p.onPause(false, null)} className="mt-2.5 rounded-full bg-kh-dark text-white px-4 py-2 text-[15px] font-semibold flex items-center gap-1.5">
+              <span className="msym text-[20px]">play_arrow</span> Chat fortsetzen
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <input value={pauseText} onChange={e => setPauseText(e.target.value.slice(0, 200))} placeholder="Hinweis für die Kinder (optional), z. B. „Wir besprechen das morgen.“"
+              className="w-full rounded-xl border border-kh-border bg-kh-bg px-3 py-2.5 text-[16px] outline-none focus:border-kh-teal" />
+            <button onClick={() => p.onPause(true, pauseText.trim() || null)} className="rounded-full bg-kh-dark text-white px-4 py-2 text-[15px] font-semibold flex items-center gap-1.5">
+              <span className="msym text-[20px]">pause</span> Chat anhalten
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <div className="text-[13px] font-bold text-kh-muted uppercase tracking-wide mb-2">Meldungen</div>
+        {p.meldungen.length === 0 ? (
+          <div className="text-[15px] text-kh-muted">Keine offenen Meldungen.</div>
+        ) : (
+          <ul className="space-y-2">
+            {p.meldungen.map(m => {
+              const n = p.nachrichtVon[m.message_id]
+              return (
+                <li key={m.id} className="rounded-2xl border border-kh-border px-3 py-2.5">
+                  <div className="text-[13px] text-kh-muted">gemeldet von {p.nameVon(m.reported_by)}</div>
+                  <div className="text-[15px] text-kh-dark mt-0.5">
+                    <span className="font-semibold">{n ? p.nameVon(n.author_id) : 'Nachricht'}:</span> {n ? n.body : '(weiter oben im Verlauf)'}
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {n && <button onClick={() => p.onSpringe(m.message_id)} className="rounded-full bg-kh-bg px-3 py-1.5 text-[14px] font-semibold">Zeigen</button>}
+                    {n && !p.ausgeblendet.has(m.message_id) && <button onClick={() => p.onAusblenden(m.message_id)} className="rounded-full bg-kh-red-light text-kh-red px-3 py-1.5 text-[14px] font-semibold">Ausblenden</button>}
+                    <button onClick={() => p.onErledigt(m.id)} className="rounded-full bg-kh-green-light text-kh-green px-3 py-1.5 text-[14px] font-semibold">Erledigt</button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <div className="text-[13px] font-bold text-kh-muted uppercase tracking-wide mb-2">Heute stumm</div>
+        {p.stumm.length === 0 ? (
+          <div className="text-[15px] text-kh-muted">Niemand. (Stummschalten: lange auf eine Nachricht drücken.)</div>
+        ) : (
+          <ul className="space-y-1.5">
+            {p.stumm.map(s => (
+              <li key={s.user_id} className="flex items-center justify-between rounded-2xl bg-kh-bg px-3 py-2">
+                <span className="text-[15px] font-semibold text-kh-dark">{p.nameVon(s.user_id)}</span>
+                <button onClick={() => p.onStummAufheben(s.user_id)} className="text-[14px] font-semibold text-kh-teal">Aufheben</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}

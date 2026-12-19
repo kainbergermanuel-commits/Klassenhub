@@ -1,6 +1,7 @@
 ac_unit
 account_tree
 add
+add_reaction
 admin_panel_settings
 alt_route
 anchor
@@ -43,6 +44,7 @@ cleaning_services
 close
 cloud_off
 co_present
+code
 compost
 construction
 content_copy
@@ -107,6 +109,7 @@ insights
 ios_share
 iso
 key
+keyboard_arrow_down
 label
 landscape
 leaderboard
@@ -145,6 +148,7 @@ pending
 pending_actions
 person
 person_add
+play_arrow
 portrait
 potted_plant
 power_settings_new
@@ -161,6 +165,7 @@ radio_button_unchecked
 redeem
 refresh
 reminder
+reply
 resize
 rocket
 rocket_launch
@@ -212,6 +217,7 @@ verified
 view_week
 visibility
 visibility_off
+volume_off
 volunteer_activism
 warning
 water

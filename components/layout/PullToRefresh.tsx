@@ -29,7 +29,9 @@ function blockedByScrollArea(target: EventTarget | null): boolean {
 function modalOpen(): boolean {
   // Auch Menü-Schublade und Fenster, die nur aus einer Vollflächen-Abdeckung
   // bestehen (fixed inset-0, anklickbar). Schnee-Ebene ist pointer-events-none.
-  return !!document.querySelector('.modal-panel, [role="dialog"], [aria-modal="true"], .fixed.inset-0:not(.pointer-events-none)')
+  // [data-kein-pull]: Vollbild-Ansichten mit eigenem Verlauf (Klassenchat),
+  // dort heißt nach unten ziehen „ältere Nachrichten ansehen“.
+  return !!document.querySelector('.modal-panel, [role="dialog"], [aria-modal="true"], [data-kein-pull], .fixed.inset-0:not(.pointer-events-none)')
 }
 
 export default function PullToRefresh() {
