@@ -447,11 +447,11 @@ export default function ChatRoom(props: Props) {
   return (
     <div
       data-kein-pull
-      className="chat-ui flex flex-col bg-[#F6F3ED] max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:border md:border-kh-border md:overflow-hidden"
+      className="chat-ui chat-nebel isolate flex flex-col max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:overflow-hidden md:shadow-[0_10px_40px_rgba(21,54,63,.12)]"
       style={hoehe !== null ? { height: hoehe, top: oben } : undefined}
     >
       {/* Kopfzeile */}
-      <header className="flex items-center gap-2 px-2 pt-[calc(env(safe-area-inset-top)+6px)] md:pt-2 pb-2 bg-white/95 backdrop-blur border-b border-kh-border">
+      <header className="relative z-10 flex items-center gap-2 px-2 pt-[calc(env(safe-area-inset-top)+6px)] md:pt-2 pb-2 bg-white/55 backdrop-blur-xl border-b border-white/70">
         <Link href="/" aria-label="Zurück" className="md:hidden w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
           <span className="msym text-[24px]">arrow_back</span>
         </Link>
@@ -485,16 +485,18 @@ export default function ChatRoom(props: Props) {
 
       {/* Verlauf */}
       <div ref={scrollRef} onScroll={beimScrollen} className="relative flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-2">
+        {/* Am Computer nicht über die volle Breite: lesbare Zeilen, eigene Blasen nicht am Rand */}
+        <div className="mx-auto max-w-[860px] min-h-full flex flex-col">
         {mehrVorhanden && (
           <div className="flex justify-center mb-3">
-            <button onClick={ladeAeltere} disabled={laedtAeltere} className="rounded-full bg-white border border-kh-border px-4 py-2 text-[14px] font-semibold text-kh-dark">
+            <button onClick={ladeAeltere} disabled={laedtAeltere} className="rounded-full bg-white/70 backdrop-blur border border-white/90 px-4 py-2 text-[14px] font-semibold text-kh-dark shadow-sm">
               {laedtAeltere ? 'Lädt …' : 'Ältere Nachrichten'}
             </button>
           </div>
         )}
 
         {nachrichten.length === 0 && !props.tabelleFehlt && (
-          <div className="h-full flex flex-col items-center justify-center text-center px-8 py-10">
+          <div className="flex-1 flex flex-col items-center justify-center text-center px-8 py-10">
             <div className="text-[56px] leading-none mb-3" aria-hidden>👋</div>
             <div className="font-display font-bold text-[19px] text-kh-dark">Noch ist es still hier</div>
             <div className="text-[15px] text-kh-muted mt-1">Schreib die erste Nachricht an deine Klasse!</div>
@@ -510,7 +512,7 @@ export default function ChatRoom(props: Props) {
             <div key={n.id}>
               {neuerTag && (
                 <div className="flex justify-center my-3">
-                  <span className="rounded-full bg-white/80 border border-kh-border px-3 py-1 text-[13px] font-semibold text-kh-muted">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
+                  <span className="rounded-full bg-white/60 backdrop-blur-md px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(chatTag(n.created_at), jetzt)}</span>
                 </div>
               )}
               {zeigeNeuLinie && (
@@ -529,6 +531,7 @@ export default function ChatRoom(props: Props) {
                 mitglied={n.author_id ? mitgliedVon[n.author_id] : undefined}
                 zitat={n.reply_to ? (nachrichtVon[n.reply_to] ?? null) : undefined}
                 zitatName={n.reply_to ? nameVon(nachrichtVon[n.reply_to]?.author_id ?? null) : ''}
+                zitatFarbe={farbeVon(n.reply_to ? (nachrichtVon[n.reply_to]?.author_id ?? null) : null)}
                 hue={n.homework_id ? hueKarten[n.homework_id] : undefined}
                 reaktionen={reaktionen.filter(r => r.message_id === n.id)}
                 userId={userId}
@@ -544,6 +547,7 @@ export default function ChatRoom(props: Props) {
             </div>
           )
         })}
+        </div>
       </div>
 
       {neuUnten > 0 && (
@@ -559,18 +563,19 @@ export default function ChatRoom(props: Props) {
       )}
 
       {/* Eingabe oder Sperre */}
-      <footer className="bg-white border-t border-kh-border px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)]">
+      <footer className="relative z-10 px-2.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+10px)]">
+        <div className="mx-auto max-w-[860px]">
         {sperre ? (
           <Sperre art={sperre} pauseText={einstellungen.pause_text} oeffnet={chatOeffnetWieder(jetzt)} />
         ) : (
           <>
             {istLehrperson && !offen && (
-              <div className="text-[13px] text-kh-muted px-2 pb-1.5">Für die Kinder ist der Chat gerade zu. Du kannst trotzdem schreiben.</div>
+              <div className="text-[13px] text-kh-muted px-3 pb-1.5">Für die Kinder ist der Chat gerade zu. Du kannst trotzdem schreiben.</div>
             )}
             {(antwortAuf || hueId) && (
               <div className="flex flex-col gap-1.5 px-1 pb-2">
                 {antwortAuf && nachrichtVon[antwortAuf] && (
-                  <div className="flex items-center gap-2 rounded-xl bg-kh-bg pl-3 pr-1 py-1.5 border-l-4" style={{ borderColor: farbeVon(nachrichtVon[antwortAuf].author_id) }}>
+                  <div className="flex items-center gap-2 rounded-2xl bg-white/70 backdrop-blur-xl pl-3 pr-1 py-1.5 border-l-4 shadow-[0_4px_14px_rgba(21,54,63,.08)]" style={{ borderColor: farbeVon(nachrichtVon[antwortAuf].author_id) }}>
                     <span className="msym text-[18px] text-kh-muted">reply</span>
                     <div className="flex-1 min-w-0 text-[14px]">
                       <span className="font-semibold" style={{ color: farbeVon(nachrichtVon[antwortAuf].author_id) }}>{nameVon(nachrichtVon[antwortAuf].author_id)}</span>
@@ -588,11 +593,11 @@ export default function ChatRoom(props: Props) {
                 )}
               </div>
             )}
-            <div className="flex items-end gap-1.5">
+            <div className="flex items-end gap-1.5 rounded-[28px] p-1.5 bg-white/55 backdrop-blur-xl border border-white/80 shadow-[0_8px_24px_rgba(21,54,63,.14)]">
               <button
                 onClick={() => setBlatt({ art: 'hue' })}
                 aria-label="Frage zu einer Hausübung"
-                className={`h-11 px-3 rounded-full flex items-center gap-1 text-[14px] font-bold flex-shrink-0 ${hueId ? 'bg-kh-teal text-white' : 'bg-kh-teal-light text-kh-teal'}`}
+                className={`h-11 px-3 rounded-full flex items-center gap-1 text-[14px] font-bold flex-shrink-0 ${hueId ? 'bg-kh-teal text-white' : 'bg-kh-teal/15 text-kh-teal'}`}
               >
                 <span className="msym text-[20px]">assignment</span>HÜ
               </button>
@@ -604,13 +609,13 @@ export default function ChatRoom(props: Props) {
                 rows={1}
                 placeholder={hueId ? 'Was ist deine Frage?' : 'Nachricht …'}
                 enterKeyHint="enter"
-                className="flex-1 min-w-0 resize-none max-h-[132px] rounded-[22px] border border-kh-border bg-kh-bg px-4 py-[10px] text-[16px] leading-[22px] text-kh-dark outline-none focus:border-kh-teal"
+                className="flex-1 min-w-0 resize-none max-h-[132px] bg-transparent px-2 py-[10px] text-[16px] leading-[22px] text-kh-dark placeholder:text-[#5D7486] outline-none"
               />
               <button
                 onClick={senden}
                 disabled={!text.trim() || sendet}
                 aria-label="Senden"
-                className="w-11 h-11 rounded-full bg-kh-teal text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40 active:scale-90 transition-transform"
+                className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0F8A82] to-[#1E5A78] text-white flex items-center justify-center flex-shrink-0 shadow-[0_4px_12px_rgba(30,90,120,.3)] disabled:opacity-40 disabled:shadow-none"
               >
                 <span className="msym text-[22px]" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
               </button>
@@ -620,6 +625,7 @@ export default function ChatRoom(props: Props) {
             )}
           </>
         )}
+        </div>
       </footer>
 
       {/* Blätter */}
@@ -733,6 +739,8 @@ interface BlaseProps {
   /** undefined = keine Antwort; null = Antwort auf eine nicht (mehr) sichtbare Nachricht */
   zitat?: ChatNachricht | null
   zitatName: string
+  /** Namensfarbe der zitierten Person: tönt den Zitat-Kasten */
+  zitatFarbe: string
   hue?: ChatHue
   reaktionen: ChatReaktionZeile[]
   userId: string
@@ -833,8 +841,10 @@ function Blase(p: BlaseProps) {
           <div
             className={[
               'relative select-none md:select-text',
-              nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4] shadow-[0_1px_1px_rgba(20,40,45,.06)]',
-              !nurEmoji && (p.eigen ? 'bg-kh-teal text-white rounded-br-[6px]' : 'bg-white text-kh-dark rounded-bl-[6px]'),
+              nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4]',
+              !nurEmoji && (p.eigen
+                ? 'bg-kh-dark text-white rounded-br-[6px] shadow-[0_6px_18px_rgba(21,54,63,.25)]'
+                : 'bg-white/80 backdrop-blur-md border border-white/90 text-kh-dark rounded-bl-[6px] shadow-[0_6px_20px_rgba(21,54,63,.08)]'),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
               p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
             ].join(' ')}
@@ -851,7 +861,8 @@ function Blase(p: BlaseProps) {
               </div>
             )}
             {p.zitat !== undefined && (
-              <button onClick={p.onZitat} className={`block w-full text-left -mx-1 mb-1.5 rounded-xl px-2.5 py-1.5 border-l-[3px] ${p.eigen ? 'bg-white/15 border-white/70' : 'bg-kh-bg border-kh-teal'}`}>
+              <button onClick={p.onZitat} className={`block w-full text-left -mx-1 mb-1.5 rounded-xl px-2.5 py-1.5 border-l-[3px] ${p.eigen ? 'bg-white/[.12] border-[#5FD3C8]' : ''}`}
+                style={p.eigen ? undefined : { background: `${p.zitatFarbe}1F`, borderColor: p.zitatFarbe }}>
                 {p.zitat ? (
                   <>
                     <div className="text-[12px] font-bold opacity-90">{p.zitatName}</div>
@@ -878,7 +889,7 @@ function Blase(p: BlaseProps) {
             )}
             {gruppen.map(g => (
               <button key={g.e} onClick={() => p.onReagieren(g.e)}
-                className={`rounded-full border px-1.5 py-0.5 text-[14px] leading-none shadow-sm flex items-center gap-1 active:scale-110 transition-transform reaktion-plopp ${g.meine ? 'bg-kh-teal-light border-kh-teal' : 'bg-white border-white'}`}>
+                className={`rounded-full border px-1.5 py-0.5 text-[14px] leading-none shadow-sm flex items-center gap-1 active:scale-110 transition-transform reaktion-plopp ${g.meine ? 'bg-kh-teal-light border-kh-teal' : 'bg-white/90 border-white'} shadow-[0_2px_6px_rgba(21,54,63,.12)]`}>
                 <span>{g.e}</span>{g.zahl > 1 && <span className="text-[12px] font-bold text-kh-dark">{g.zahl}</span>}
               </button>
             ))}

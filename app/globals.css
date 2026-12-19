@@ -215,6 +215,16 @@
      Flächen) und wird beim Überfahren mit der Maus etwas dunkler. Einmal
      hier statt an zwei Dutzend Knöpfen einzeln. .kein-tap: die
      Abdunklung hinter einem Blatt, die darf nicht schrumpfen. */
+  /* Klassenchat-Hintergrund „Petrol-Nebel“: deckend, damit am Computer das
+     Saison-Bild der App nicht durchscheint und unruhig wird. */
+  .chat-nebel { background: linear-gradient(170deg, #DDEFEC 0%, #EEF4F1 45%, #F7F1E7 100%); }
+  .chat-nebel::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(circle at 85% 12%, rgba(15,138,130,.20), transparent 40%),
+      radial-gradient(circle at 8% 72%, rgba(89,101,184,.11), transparent 45%);
+  }
+
   .chat-ui button:not(.kein-tap), .chat-ui a {
     transition: scale .2s cubic-bezier(.22,1,.36,1), filter .15s, background-color .15s;
   }
