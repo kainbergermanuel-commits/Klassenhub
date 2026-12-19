@@ -887,11 +887,11 @@ function Blase(p: BlaseProps) {
               nurEmoji ? 'text-[40px] leading-[1.15] px-1' : 'rounded-[20px] px-3.5 py-2 text-[16px] leading-[1.4]',
               !nurEmoji && (p.eigen
                 // Petrol-Verlauf, gerade dunkel genug für weiße Schrift (Kontrast AA)
-                ? `bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white ${p.zusammen ? '' : 'rounded-br-[4px]'} shadow-[0_6px_18px_rgba(15,138,130,.28)]`
+                ? `bg-gradient-to-br from-[#10827A] to-[#0B6F69] text-white ${p.zusammen ? '' : 'rounded-br-none'} shadow-[0_6px_18px_rgba(15,138,130,.28)]`
                 // Bewusst ohne backdrop-blur: hinter den Blasen liegt nur der ruhige
                 // Verlauf, Glas brächte optisch nichts, kostet aber beim Scrollen
                 // auf älteren Handys spürbar Rechenleistung (je Blase eine Ebene).
-                : `bg-white/[.88] border border-white/90 text-kh-dark ${p.zusammen ? '' : 'rounded-bl-[4px]'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
+                : `bg-white text-kh-dark ${p.zusammen ? '' : 'rounded-bl-none'} shadow-[0_6px_20px_rgba(21,54,63,.08)]`),
               p.ausgeblendet ? 'opacity-45 outline-dashed outline-2 outline-kh-red' : '',
               p.leuchtet ? 'ring-4 ring-kh-amber/60' : '',
             ].join(' ')}
@@ -928,9 +928,11 @@ function Blase(p: BlaseProps) {
             {/* Spitze zum Avatar hin: nur an der ersten Blase einer Gruppe,
                 dort, wo auch der Avatar steht. Farbe = Blasenfarbe an dieser Ecke. */}
             {!p.zusammen && !nurEmoji && (
-              <svg aria-hidden width="10" height="14" viewBox="0 0 10 14"
-                className={`absolute bottom-0 ${p.eigen ? '-right-[7px]' : '-left-[7px] -scale-x-100'}`}>
-                <path d="M0 0 C0 7 3 12 10 14 L0 14 Z" fill={p.eigen ? '#0B6F69' : 'rgba(255,255,255,.88)'} />
+              <svg aria-hidden width="9" height="13" viewBox="0 0 9 13"
+                className={`absolute bottom-0 ${p.eigen ? '-right-[8px]' : '-left-[8px] -scale-x-100'}`}>
+                {/* Deckend und bündig an der Ecke ohne Rundung: halbdurchsichtige
+                    Flächen übereinander zeigten sonst einen sichtbaren Rand. */}
+                <path d="M0 0 C0.5 7 3.5 11 9 13 L0 13 Z" fill={p.eigen ? '#0B6F69' : '#FFFFFF'} />
               </svg>
             )}
           </div>
