@@ -26,7 +26,7 @@ const MOBILE_SKY = '#c4cad6'
 
 export default function ClassGoalWatermark() {
   const pathname = usePathname()
-  // In der Weihnachtszeit (gleiche Regel wie der Schnee) das Winterdorf statt
+  // In der Weihnachtszeit (gleiche Regel wie das Winter-Theme) das Winterdorf statt
   // der Berge. Erst nach dem Mounten prüfen, sonst Hydration-Mismatch.
   // Weitere Varianten (Tag-Dorf) für ein späteres Jahr: /images/season-christmas-day.webp
   // /images/season-christmas-alt.webp und /images/season-christmas-evening-2.webp
