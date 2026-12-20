@@ -19,8 +19,11 @@ export function isWinterSeason(d = new Date()): boolean {
   return m === 11 || (m === 0 && day <= 6)
 }
 
-const FLAKES = 64
-const CRYSTALS = 18
+// Schnee vorerst AUS (20.12.2026): Bewegung hinter den Glas-Karten zwingt
+// den Browser, jede Karte bei jedem Bild neu zu verwischen. Im Stromspar-
+// modus brach die Bildrate ein. Früher 64 Flocken + 18 Kristalle.
+const FLAKES = 0
+const CRYSTALS = 0
 
 export default function WinterTheme() {
   const [on, setOn] = useState(false)
