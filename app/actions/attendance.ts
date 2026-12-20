@@ -275,3 +275,37 @@ export async function withdrawReport(id: string) {
     .eq('id', id).eq('reported_by', user.id).is('confirmed_at', null)
   if (error) throw new Error(error.message)
 }
+
+/** Elternteil: „kommt heute später" ankündigen.
+ *
+ *  Bewusst KEIN Anwesenheitseintrag: Die Meldung ist eine Nachricht im
+ *  Mitteilungsheft (an alle Lehrpersonen der Klasse, mit Push über den
+ *  bestehenden Webhook). Die Verspätung selbst trägt die Lehrperson ein,
+ *  wenn das Kind da ist, dann stimmt auch die Stunde. */
+export async function reportLateArrival(reason: string) {
+  const { user, profile } = await getEffectiveAuth()
+  if (!user || !profile) throw new Error('Nicht angemeldet')
+  if (profile.role !== 'parent') throw new Error('Keine Berechtigung')
+  const kindId = await getActiveChildId(profile)
+  if (!kindId) throw new Error('Kein Kind verknüpft')
+
+  const now = new Date()
+  if (!isSchoolday(now)) throw new Error('Heute ist kein Schultag')
+
+  const supabase = await createClient()
+  const { data: child } = await supabase
+    .from('profiles').select('full_name,class_id').eq('id', kindId).maybeSingle()
+  if (!child?.class_id) throw new Error('Kind ist keiner Klasse zugeordnet')
+
+  const vorname = child.full_name.split(' ')[0]
+  const grund = reason.trim().slice(0, 200)
+  const body = `⏰ ${vorname} kommt heute später.${grund ? ` Grund: ${grund}` : ''}`
+
+  const { error } = await supabase.from('messages').insert({
+    class_id: child.class_id,
+    parent_id: user.id,
+    sender_id: user.id,
+    body,
+  })
+  if (error) throw new Error('Die Meldung konnte nicht gesendet werden')
+}

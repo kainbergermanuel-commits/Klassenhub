@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { reportAbsence, withdrawReport } from '@/app/actions/attendance'
+import { reportAbsence, withdrawReport, reportLateArrival } from '@/app/actions/attendance'
 import DatePicker from '@/components/ui/DatePicker'
 import PersonalAttendanceStats from './PersonalAttendanceStats'
 import { isAbsence, partialLabel } from '@/lib/attendance'
+import { isSchoolday } from '@/lib/date'
 import type { WeekdaySlots } from '@/lib/attendanceHours'
 import type { Attendance } from '@/lib/types'
 
@@ -35,6 +36,27 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isPending, startTransition] = useTransition()
+
+  // „Kommt heute später": nur eine Nachricht ins Mitteilungsheft, kein
+  // Anwesenheitseintrag (siehe reportLateArrival).
+  const [lateOpen, setLateOpen] = useState(false)
+  const [lateReason, setLateReason] = useState('')
+  const [lateSent, setLateSent] = useState(false)
+  const [lateError, setLateError] = useState<string | null>(null)
+
+  function sendLate() {
+    setLateError(null)
+    startTransition(async () => {
+      try {
+        await reportLateArrival(lateReason)
+        setLateSent(true)
+        setLateOpen(false)
+        setLateReason('')
+      } catch (e) {
+        setLateError(e instanceof Error ? e.message : 'Senden fehlgeschlagen')
+      }
+    })
+  }
 
   function onStartDateChange(v: string) {
     setStartDate(v)
@@ -70,6 +92,70 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
 
   return (
     <div className="space-y-5">
+      {/* Kommt heute später */}
+      {isSchoolday(today) && (
+        <section className="kh-card p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="msym text-[20px] text-kh-teal">schedule</span>
+            <h2 className="font-extrabold text-[16px] text-kh-dark">{childFirstName} kommt heute später</h2>
+          </div>
+          {lateSent ? (
+            <p className="text-[13px] font-semibold text-kh-green">
+              Gesendet ✓ Die Lehrpersonen sehen es im Mitteilungsheft.
+            </p>
+          ) : !lateOpen ? (
+            <>
+              <p className="text-[12.5px] text-kh-muted mb-3">
+                Bus verpasst, Arzttermin am Morgen …? Die Lehrpersonen bekommen sofort eine Nachricht.
+              </p>
+              <button
+                onClick={() => setLateOpen(true)}
+                className="px-5 py-2.5 rounded-full text-[13.5px] font-bold text-kh-teal bg-kh-teal-light hover:brightness-95 transition-[filter] duration-150 tap"
+              >
+                Verspätung melden
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="text-xs font-bold text-kh-muted uppercase tracking-wider block mb-1.5 mt-2">Grund (freiwillig)</label>
+              <div className="seg seg-gruen inline-flex flex-wrap mb-2.5">
+                {['Bus verpasst', 'Arzttermin', 'Stau'].map(g => (
+                  <button
+                    key={g}
+                    onClick={() => setLateReason(g)}
+                    className={`px-3 py-1.5 text-[12.5px] font-bold ${lateReason === g ? 'seg-an' : ''}`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text" value={lateReason} maxLength={200}
+                onChange={e => setLateReason(e.target.value)}
+                placeholder="oder selbst schreiben"
+                className="w-full border border-kh-border rounded-xl px-4 py-3 text-[16px] md:text-sm font-medium text-kh-dark placeholder:text-[#B0BCBA] outline-none focus:border-kh-teal transition-colors"
+              />
+              <div className="flex items-center gap-3 mt-3 flex-wrap">
+                <button
+                  onClick={sendLate}
+                  disabled={isPending}
+                  className="px-5 py-2.5 rounded-full text-[13.5px] font-bold text-white gradient-teal hover:brightness-105 transition-[filter,opacity] duration-150 tap disabled:opacity-50 disabled:pointer-events-none"
+                >
+                  {isPending ? 'Wird gesendet …' : 'Senden'}
+                </button>
+                <button
+                  onClick={() => { setLateOpen(false); setLateReason('') }}
+                  className="text-[13px] font-bold text-kh-muted hover:text-kh-dark transition-colors"
+                >
+                  Abbrechen
+                </button>
+                {lateError && <span className="text-[13px] font-semibold text-kh-red">{lateError}</span>}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       {/* Abmelden */}
       <section className="kh-card p-5">
         <div className="flex items-center gap-2 mb-1">
