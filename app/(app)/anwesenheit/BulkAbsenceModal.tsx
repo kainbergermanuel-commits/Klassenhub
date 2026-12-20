@@ -6,7 +6,7 @@ import { setBulkAbsence } from '@/app/actions/attendance'
 import Avatar from '@/components/ui/Avatar'
 import IconButton from '@/components/ui/IconButton'
 import DatePicker from '@/components/ui/DatePicker'
-import { isSchoolday } from '@/lib/date'
+import { isSchoolday, stepSchoolday } from '@/lib/date'
 import type { Profile } from '@/lib/types'
 
 interface Props {
@@ -43,8 +43,10 @@ function countSchoolDays(startDate: string, endDate: string): number {
 export default function BulkAbsenceModal({ students, today, onClose }: Props) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [startDate, setStartDate] = useState(today)
-  const [endDate, setEndDate] = useState(today)
+  // Am Wochenende den nächsten Schultag vorbelegen (Sa/So sind gesperrt).
+  const firstDay = isSchoolday(today) ? today : stepSchoolday(today, 1)
+  const [startDate, setStartDate] = useState(firstDay)
+  const [endDate, setEndDate] = useState(firstDay)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()

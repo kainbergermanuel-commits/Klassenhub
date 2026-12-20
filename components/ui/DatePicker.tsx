@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import IconButton from '@/components/ui/IconButton'
 import { todayISO, isSchoolday } from '@/lib/date'
 
@@ -52,8 +53,13 @@ export default function DatePicker({
   disableWeekends?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [dropUp, setDropUp] = useState(false)
+  // Feste Bildschirmposition des Kalenders. Er hängt per Portal an <body>:
+  // Glas-Karten (backdrop-filter, z. B. im Winter-Theme) bilden je eine
+  // eigene Ebene, und die NÄCHSTE Karte läge sonst über dem Kalender, egal
+  // wie hoch sein z-index ist.
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const sel = new Date(`${value}T00:00:00`)
   const [viewYear, setViewYear] = useState(sel.getFullYear())
@@ -61,11 +67,30 @@ export default function DatePicker({
 
   useEffect(() => {
     function handle(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      const t = e.target as Node
+      if (ref.current?.contains(t) || panelRef.current?.contains(t)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', handle)
     return () => document.removeEventListener('mousedown', handle)
   }, [])
+
+  // Die Position ist beim Öffnen gemessen. Scrollt oder ändert sich das
+  // Fenster, schließen statt dem Feld hinterherzurechnen. Scrollen im
+  // Kalender selbst zählt nicht.
+  useEffect(() => {
+    if (!open) return
+    function close(e: Event) {
+      if (panelRef.current && e.target instanceof Node && panelRef.current.contains(e.target)) return
+      setOpen(false)
+    }
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
 
   // Springt der Wert von außen in einen anderen Monat (z.B. weil das Enddatum
   // dem Startdatum nachgezogen wird), muss die Kalenderansicht mitwandern.
@@ -93,9 +118,12 @@ export default function DatePicker({
       if (r && vh > 0) {
         const below = vh - r.bottom
         const above = r.top
-        setDropUp(below < PANEL_HEIGHT && above > below)
+        const up = below < PANEL_HEIGHT && above > below
+        // Nicht über den rechten Rand hinaus (280px Panelbreite).
+        const left = Math.max(8, Math.min(r.left, window.innerWidth - 288))
+        setPos(up ? { left, bottom: vh - r.top + 4 } : { left, top: r.bottom + 4 })
       } else {
-        setDropUp(false)
+        setPos(null)
       }
     }
     setOpen(o => !o)
@@ -119,8 +147,12 @@ export default function DatePicker({
         <span>{value ? formatDisplay(value) : placeholder}</span>
         <span className="msym text-[18px] text-kh-muted">calendar_month</span>
       </button>
-      {open && (
-        <div className={`absolute z-50 left-0 ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} bg-white rounded-2xl shadow-xl border border-kh-border p-4 w-[280px]`}>
+      {open && pos && createPortal(
+        <div
+          ref={panelRef}
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}
+          className="fixed z-[1000] bg-white rounded-2xl shadow-xl border border-kh-border p-4 w-[280px]"
+        >
           <div className="flex items-center justify-between mb-3">
             <IconButton type="button" onClick={prevMonth} icon="chevron_left" size="sm" aria-label="Vorheriger Monat" />
             <span className="font-extrabold text-[14px] text-kh-dark">{MONTHS[viewMonth]} {viewYear}</span>
@@ -153,7 +185,8 @@ export default function DatePicker({
               )
             })}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

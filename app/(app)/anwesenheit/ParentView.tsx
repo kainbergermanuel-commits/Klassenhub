@@ -6,7 +6,7 @@ import { reportAbsence, withdrawReport, reportLateArrival } from '@/app/actions/
 import DatePicker from '@/components/ui/DatePicker'
 import PersonalAttendanceStats from './PersonalAttendanceStats'
 import { isAbsence, partialLabel } from '@/lib/attendance'
-import { isSchoolday } from '@/lib/date'
+import { isSchoolday, stepSchoolday } from '@/lib/date'
 import type { WeekdaySlots } from '@/lib/attendanceHours'
 import type { Attendance } from '@/lib/types'
 
@@ -30,8 +30,11 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
   const absences = entries.filter(isAbsence)
   const partials = entries.filter(e => !isAbsence(e))
   const router = useRouter()
-  const [startDate, setStartDate] = useState(today)
-  const [endDate, setEndDate] = useState(today)
+  // Am Wochenende den nächsten Schultag vorbelegen: Samstag und Sonntag sind
+  // im Kalender gesperrt und dürfen nicht trotzdem schon drinstehen.
+  const firstDay = isSchoolday(today) ? today : stepSchoolday(today, 1)
+  const [startDate, setStartDate] = useState(firstDay)
+  const [endDate, setEndDate] = useState(firstDay)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
