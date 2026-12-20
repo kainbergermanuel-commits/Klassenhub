@@ -261,10 +261,28 @@ export default function ChatRoom(props: Props) {
       setJetzt(new Date())
       const { data } = await db.from('class_chat_messages').select('*').eq('class_id', classId)
         .order('created_at', { ascending: false }).limit(CHAT_SEITE)
-      if (data) setNachrichten(alt => {
-        const neu = (data as ChatNachricht[]).filter(n => !alt.some(x => x.id === n.id))
-        return neu.length ? sortiert([...alt, ...neu]) : alt
+      if (!data) return
+      const frisch = data as ChatNachricht[]
+      const ids = new Set(frisch.map(n => n.id))
+      const ab = frisch.length ? frisch[frisch.length - 1].created_at : null
+      setNachrichten(alt => {
+        // Kinder: was die Lehrperson in der Zwischenzeit ausgeblendet hat,
+        // fehlt in der frischen Liste und muss auch hier verschwinden (das
+        // Realtime-Signal dazu ging verloren, während das Handy schlief).
+        const behalten = istLehrperson || !ab ? alt : alt.filter(n => n.created_at < ab || ids.has(n.id))
+        const neu = frisch.filter(n => !behalten.some(x => x.id === n.id))
+        return neu.length || behalten.length !== alt.length ? sortiert([...behalten, ...neu]) : alt
       })
+      // Reaktionen und „Hat geholfen“ aus der Lücke ebenfalls nachziehen.
+      if (ids.size) {
+        const liste = [...ids]
+        const [{ data: r }, { data: h }] = await Promise.all([
+          db.from('class_chat_reactions').select('message_id,user_id,emoji').in('message_id', liste),
+          db.from('class_chat_helpful').select('message_id,marked_by').in('message_id', liste),
+        ])
+        if (r) setReaktionen(alt => [...alt.filter(x => !ids.has(x.message_id)), ...(r as ChatReaktionZeile[])])
+        if (h) setHilfreich(alt => [...alt.filter(x => !ids.has(x.message_id)), ...(h as ChatHilfreich[])])
+      }
       markiereGelesen()
     }
     document.addEventListener('visibilitychange', sichtbar)
@@ -388,6 +406,7 @@ export default function ChatRoom(props: Props) {
   }
   const hilfreichUmschalten = async (n: ChatNachricht) => {
     setBlatt(null)
+    if (sperre) { zeige('Gerade geht das nicht. Probier es, wenn der Chat offen ist.'); return }
     const schon = hilfreich.some(h => h.message_id === n.id && h.marked_by === userId)
     if (schon) {
       setHilfreich(alt => alt.filter(h => !(h.message_id === n.id && h.marked_by === userId)))
