@@ -8,6 +8,20 @@
  */
 
 export const CHAT_OEFFNUNG = { vonStunde: 7, bisStunde: 19 } as const
+
+/** Öffnungszeiten einer Klasse (volle Stunden, Wiener Zeit). Stellt die
+ *  Lehrperson im Chat ein; Standard Mo–Fr 7–19. */
+export type ChatZeiten = { von: number; bis: number; wochenende: boolean }
+export const STANDARD_ZEITEN: ChatZeiten = { von: CHAT_OEFFNUNG.vonStunde, bis: CHAT_OEFFNUNG.bisStunde, wochenende: false }
+
+/** Zeiten aus der Einstellungszeile (fehlen die Spalten noch: Standard). */
+export function zeitenAus(e: { open_from?: number | null; open_until?: number | null; open_weekend?: boolean | null }): ChatZeiten {
+  return {
+    von: e.open_from ?? STANDARD_ZEITEN.von,
+    bis: e.open_until ?? STANDARD_ZEITEN.bis,
+    wochenende: e.open_weekend ?? false,
+  }
+}
 export const CHAT_MAX_ZEICHEN = 500
 export const CHAT_SEITE = 50
 export const CHAT_REAKTIONEN = ['👍', '😂', '❤️', '😮', '🙏', '🔥'] as const
@@ -26,25 +40,26 @@ function wienerZeit(jetzt: Date): { tag: number; minute: number } {
   return { tag, minute: Number(wert('hour')) * 60 + Number(wert('minute')) }
 }
 
-/** Ist der Chat für Kinder gerade offen? (Mo–Fr, 7:00 bis 18:59) */
-export function chatOffen(jetzt: Date = new Date()): boolean {
+/** Ist der Chat für Kinder gerade offen? (Standard: Mo–Fr, 7:00 bis 18:59) */
+export function chatOffen(jetzt: Date = new Date(), z: ChatZeiten = STANDARD_ZEITEN): boolean {
   const { tag, minute } = wienerZeit(jetzt)
-  return tag >= 1 && tag <= 5
-    && minute >= CHAT_OEFFNUNG.vonStunde * 60
-    && minute < CHAT_OEFFNUNG.bisStunde * 60
+  return (z.wochenende || (tag >= 1 && tag <= 5))
+    && minute >= z.von * 60
+    && minute < z.bis * 60
 }
 
 /** Wann öffnet der Chat wieder? Als kurzer Satzteil: „heute um 7 Uhr“,
  *  „morgen um 7 Uhr“, „am Montag um 7 Uhr“. Nur sinnvoll, wenn er zu ist. */
-export function chatOeffnetWieder(jetzt: Date = new Date()): string {
+export function chatOeffnetWieder(jetzt: Date = new Date(), z: ChatZeiten = STANDARD_ZEITEN): string {
   const { tag, minute } = wienerZeit(jetzt)
-  const uhr = `um ${CHAT_OEFFNUNG.vonStunde} Uhr`
-  const vorOeffnung = minute < CHAT_OEFFNUNG.vonStunde * 60
-  if (tag >= 1 && tag <= 5 && vorOeffnung) return `heute ${uhr}`
-  // Nächster Werktag nach heute.
+  const uhr = `um ${z.von} Uhr`
+  const vorOeffnung = minute < z.von * 60
+  const offenerTag = (t: number) => z.wochenende || (t >= 1 && t <= 5)
+  if (offenerTag(tag) && vorOeffnung) return `heute ${uhr}`
+  // Nächster offene Tag nach heute.
   let naechster = (tag + 1) % 7
   let abstand = 1
-  while (naechster === 0 || naechster === 6) { naechster = (naechster + 1) % 7; abstand++ }
+  while (!offenerTag(naechster)) { naechster = (naechster + 1) % 7; abstand++ }
   if (abstand === 1) return `morgen ${uhr}`
   return `am ${WOCHENTAGE[naechster]} ${uhr}`
 }
@@ -132,7 +147,11 @@ export type ChatHue = {
 
 /** test_ignore_hours: Testmodus (nur 1t), hebt die Öffnungszeiten auf.
  *  Optional, weil die Spalte erst mit feature-klassenchat-testmodus.sql kommt. */
-export type ChatEinstellungen = { enabled: boolean; paused: boolean; pause_text: string | null; test_ignore_hours?: boolean }
+export type ChatEinstellungen = {
+  enabled: boolean; paused: boolean; pause_text: string | null; test_ignore_hours?: boolean
+  // Ab feature-klassenchat-einstellungen.sql (fehlen sie, gilt der Standard)
+  open_from?: number; open_until?: number; open_weekend?: boolean
+}
 
 export type ChatMeldung = { id: string; message_id: string; reported_by: string; created_at: string; resolved_at: string | null }
 
@@ -167,10 +186,10 @@ function satzFuer(tagISO: string, saetze: string[]): string {
   return saetze[h % saetze.length]
 }
 
-/** Hat der Chat an diesem Kalendertag Öffnungszeiten? (Mo–Fr) */
-export function istChatTag(tagISO: string): boolean {
+/** Hat der Chat an diesem Kalendertag Öffnungszeiten? (Standard Mo–Fr) */
+export function istChatTag(tagISO: string, z: ChatZeiten = STANDARD_ZEITEN): boolean {
   const t = wochentag(tagISO)
-  return t >= 1 && t <= 5
+  return z.wochenende || (t >= 1 && t <= 5)
 }
 
 /** Minute des Tages in Wiener Zeit, z. B. 19:05 → 1145. */
@@ -179,22 +198,29 @@ export function chatMinute(iso: string): number {
 }
 
 /** Ab dieser Minute gehört eine Nachricht hinter Valas Gute-Nacht. */
-export const CHAT_SCHLUSS_MINUTE = CHAT_OEFFNUNG.bisStunde * 60
+export function chatSchlussMinute(z: ChatZeiten = STANDARD_ZEITEN): number {
+  return z.bis * 60
+}
+
+/** „07:00“, „19:00“ für Valas Blasen. */
+export function chatStunde(h: number): string {
+  return `${String(h % 24).padStart(2, '0')}:00`
+}
 
 export function valaMorgen(tagISO: string): string {
   return satzFuer(tagISO, VALA_MORGEN)
 }
 
-export function valaAbend(tagISO: string): string {
-  const weiter = wochentag(tagISO) === 5
-    ? `Schönes Wochenende! Am Montag um ${CHAT_OEFFNUNG.vonStunde} geht's weiter.`
-    : `Morgen um ${CHAT_OEFFNUNG.vonStunde} bin ich wieder da.`
+export function valaAbend(tagISO: string, z: ChatZeiten = STANDARD_ZEITEN): string {
+  const weiter = wochentag(tagISO) === 5 && !z.wochenende
+    ? `Schönes Wochenende! Am Montag um ${z.von} geht's weiter.`
+    : `Morgen um ${z.von} bin ich wieder da.`
   return `${satzFuer(tagISO, VALA_ABEND)} ${weiter}`
 }
 
 /** Ist der Tag für Valas Gute-Nacht schon vorbei (vergangener Tag oder heute ab 19 Uhr)? */
-export function chatTagZuEnde(tagISO: string, jetzt: Date = new Date()): boolean {
+export function chatTagZuEnde(tagISO: string, jetzt: Date = new Date(), z: ChatZeiten = STANDARD_ZEITEN): boolean {
   const heute = chatTag(jetzt.toISOString())
   if (tagISO < heute) return true
-  return tagISO === heute && wienerZeit(jetzt).minute >= CHAT_SCHLUSS_MINUTE
+  return tagISO === heute && wienerZeit(jetzt).minute >= chatSchlussMinute(z)
 }

@@ -24,7 +24,7 @@ import EmojiPicker from '@/components/chat/EmojiPicker'
 import {
   CHAT_MAX_ZEICHEN, CHAT_REAKTIONEN, CHAT_SEITE, chatOffen, chatOeffnetWieder, namensFarben, chatName,
   gehoertZusammen, chatTag, chatTagTitel, chatUhrzeit,
-  istChatTag, chatMinute, CHAT_SCHLUSS_MINUTE, valaMorgen, valaAbend, chatTagZuEnde,
+  istChatTag, chatMinute, chatSchlussMinute, chatStunde, valaMorgen, valaAbend, chatTagZuEnde, zeitenAus,
   type ChatNachricht, type ChatMitglied, type ChatHue, type ChatEinstellungen,
   type ChatReaktionZeile, type ChatHilfreich, type ChatMeldung,
 } from '@/lib/chat'
@@ -48,7 +48,7 @@ interface Props {
   zuletztGelesen: string | null
 }
 
-type Blatt = null | { art: 'aktionen'; id: string } | { art: 'hue' } | { art: 'aufsicht' } | { art: 'regeln' }
+type Blatt = null | { art: 'aktionen'; id: string } | { art: 'hue' } | { art: 'aufsicht' } | { art: 'regeln' } | { art: 'einstellungen' }
 
 const sortiert = (liste: ChatNachricht[]) => [...liste].sort((a, b) => a.created_at.localeCompare(b.created_at))
 
@@ -117,7 +117,8 @@ export default function ChatRoom(props: Props) {
   }, [])
 
   // Testmodus (nur 1t): Öffnungszeiten aufgehoben, die Datenbank weiß das auch.
-  const offen = chatOffen(jetzt) || !!einstellungen.test_ignore_hours
+  const zeiten = zeitenAus(einstellungen)
+  const offen = chatOffen(jetzt, zeiten) || !!einstellungen.test_ignore_hours
   const binStumm = stumm.some(s => s.user_id === userId && new Date(s.until) > jetzt)
   const sperre: null | 'aus' | 'pause' | 'nacht' | 'stumm' =
     !einstellungen.enabled ? 'aus'
@@ -241,7 +242,7 @@ export default function ChatRoom(props: Props) {
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'class_chat_settings', filter }, ({ new: s }) => {
         const z = s as ChatEinstellungen
-        setEinstellungen({ enabled: z.enabled, paused: z.paused, pause_text: z.pause_text, test_ignore_hours: z.test_ignore_hours })
+        setEinstellungen(e => ({ ...e, ...z }))
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'class_chat_mutes', filter }, ({ eventType, new: m }) => {
         if (eventType === 'DELETE') return
@@ -467,6 +468,20 @@ export default function ChatRoom(props: Props) {
     if (error) zeige('Das hat nicht geklappt.')
   }
 
+  // Einstellungen der Klasse (nur Lehrperson): sofort übernehmen, bei
+  // Fehler zurückdrehen. Die Datenbank prüft Rolle und gültige Zeiten.
+  const einstellungAendern = async (teil: Partial<ChatEinstellungen>) => {
+    const vorher = einstellungen
+    setEinstellungen(e => ({ ...e, ...teil }))
+    const { error } = await db.from('class_chat_settings').update({ ...teil, updated_at: new Date().toISOString() }).eq('class_id', classId)
+    if (error) {
+      setEinstellungen(vorher)
+      zeige(error.message.includes('open_') ? 'Für die Zeiten fehlt noch die Datenbank-Erweiterung.' : 'Das hat nicht geklappt.')
+    } else {
+      zeige('Gespeichert')
+    }
+  }
+
   const meldungErledigt = async (id: string) => {
     setMeldungen(alt => alt.filter(m => m.id !== id))
     await db.from('class_chat_reports').update({ resolved_at: new Date().toISOString() }).eq('id', id)
@@ -513,7 +528,7 @@ export default function ChatRoom(props: Props) {
         <div className="flex-1 min-w-0">
           <div className="font-display font-bold text-[17px] text-kh-dark leading-tight">Klassenchat</div>
           <div className="text-[13px] text-kh-muted leading-tight truncate">
-            {einstellungen.paused ? 'Pause' : einstellungen.test_ignore_hours ? 'Testmodus · immer offen' : offen ? `${online} in der Klasse` : `schläft · öffnet ${chatOeffnetWieder(jetzt)}`}
+            {einstellungen.paused ? 'Pause' : einstellungen.test_ignore_hours ? 'Testmodus · immer offen' : offen ? `${online} in der Klasse` : `schläft · öffnet ${chatOeffnetWieder(jetzt, zeiten)}`}
           </div>
         </div>
         {istLehrperson && (
@@ -522,6 +537,11 @@ export default function ChatRoom(props: Props) {
             {aufsichtZahl > 0 && (
               <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-kh-red text-white text-[11px] font-bold flex items-center justify-center">{aufsichtZahl}</span>
             )}
+          </button>
+        )}
+        {istLehrperson && (
+          <button onClick={() => setBlatt({ art: 'einstellungen' })} aria-label="Einstellungen" className="w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
+            <span className="msym text-[23px]">settings</span>
           </button>
         )}
         <button onClick={() => setBlatt({ art: 'regeln' })} aria-label="Chatregeln" className="w-11 h-11 rounded-full flex items-center justify-center text-kh-dark active:bg-kh-bg hover:bg-kh-bg">
@@ -563,12 +583,12 @@ export default function ChatRoom(props: Props) {
           // Vala: Gruß nach dem Tagestrenner, Gute-Nacht vor der ersten
           // Nachricht ab 19 Uhr oder am Ende eines abgeschlossenen Tages.
           const tag = chatTag(n.created_at)
-          const valaTag = istChatTag(tag)
-          const spaet = chatMinute(n.created_at) >= CHAT_SCHLUSS_MINUTE
-          const abendDavor = valaTag && spaet && (neuerTag || chatMinute(vorher.created_at) < CHAT_SCHLUSS_MINUTE)
+          const valaTag = istChatTag(tag, zeiten)
+          const spaet = chatMinute(n.created_at) >= chatSchlussMinute(zeiten)
+          const abendDavor = valaTag && spaet && (neuerTag || chatMinute(vorher.created_at) < chatSchlussMinute(zeiten))
           const naechste = nachrichten[i + 1]
           const letzteDesTages = !naechste || chatTag(naechste.created_at) !== tag
-          const abendDanach = valaTag && !spaet && letzteDesTages && chatTagZuEnde(tag, jetzt)
+          const abendDanach = valaTag && !spaet && letzteDesTages && chatTagZuEnde(tag, jetzt, zeiten)
           return (
             <div key={n.id}>
               {neuerTag && (
@@ -576,8 +596,8 @@ export default function ChatRoom(props: Props) {
                   <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">{chatTagTitel(tag, jetzt)}</span>
                 </div>
               )}
-              {neuerTag && valaTag && <ValaBlase art="morgen" text={valaMorgen(tag)} />}
-              {abendDavor && <ValaBlase art="abend" text={valaAbend(tag)} />}
+              {neuerTag && valaTag && <ValaBlase art="morgen" text={valaMorgen(tag)} zeit={chatStunde(zeiten.von)} />}
+              {abendDavor && <ValaBlase art="abend" text={valaAbend(tag, zeiten)} zeit={chatStunde(zeiten.bis)} />}
               {zeigeNeuLinie && (
                 <div className="flex items-center gap-2 my-2 text-[13px] font-semibold text-kh-teal">
                   <div className="flex-1 h-px bg-kh-teal/40" /> Neu <div className="flex-1 h-px bg-kh-teal/40" />
@@ -607,7 +627,7 @@ export default function ChatRoom(props: Props) {
                 onZitat={() => n.reply_to && springeZu(n.reply_to)}
                 onHilfreich={() => hilfreichUmschalten(n)}
               />
-              {abendDanach && <ValaBlase art="abend" text={valaAbend(tag)} />}
+              {abendDanach && <ValaBlase art="abend" text={valaAbend(tag, zeiten)} zeit={chatStunde(zeiten.bis)} />}
             </div>
           )
         })}
@@ -617,13 +637,13 @@ export default function ChatRoom(props: Props) {
         {(() => {
           const heute = chatTag(jetzt.toISOString())
           const letzte = nachrichten[nachrichten.length - 1]
-          if (!istChatTag(heute) || !chatOffen(jetzt) || (letzte && chatTag(letzte.created_at) === heute)) return null
+          if (!istChatTag(heute, zeiten) || !chatOffen(jetzt, zeiten) || (letzte && chatTag(letzte.created_at) === heute)) return null
           return (
             <>
               <div className="flex justify-center my-3">
                 <span className="rounded-full bg-white/70 px-3 py-1 text-[13px] font-semibold text-kh-muted shadow-[0_2px_8px_rgba(21,54,63,.06)]">Heute</span>
               </div>
-              <ValaBlase art="morgen" text={valaMorgen(heute)} />
+              <ValaBlase art="morgen" text={valaMorgen(heute)} zeit={chatStunde(zeiten.von)} />
             </>
           )
         })()}
@@ -648,7 +668,7 @@ export default function ChatRoom(props: Props) {
       <footer ref={fussRef} className="absolute inset-x-0 bottom-0 z-20 px-2.5 pt-6 pb-[calc(env(safe-area-inset-bottom)+10px)] pointer-events-none bg-gradient-to-t from-[#F7F1E7]/70 via-[#F7F1E7]/30 to-transparent [&>*]:pointer-events-auto">
         <div className="mx-auto max-w-[860px]">
         {sperre ? (
-          <Sperre art={sperre} pauseText={einstellungen.pause_text} oeffnet={chatOeffnetWieder(jetzt)} />
+          <Sperre art={sperre} pauseText={einstellungen.pause_text} oeffnet={chatOeffnetWieder(jetzt, zeiten)} />
         ) : (
           <>
             {istLehrperson && !offen && (
@@ -793,11 +813,15 @@ export default function ChatRoom(props: Props) {
                 <li className="flex gap-2.5"><span aria-hidden>📚</span> Bei HÜ-Fragen erklären wir, wie es geht. Lösungen schicken wir nicht.</li>
                 <li className="flex gap-2.5"><span aria-hidden>🙅</span> Niemand wird ausgelacht oder ausgeschlossen.</li>
                 <li className="flex gap-2.5"><span aria-hidden>🚩</span> Wenn dich etwas stört: lange drücken und „Melden“.</li>
-                <li className="flex gap-2.5"><span aria-hidden>🌙</span> Der Chat ist Mo–Fr von 7 bis 19 Uhr offen.</li>
+                <li className="flex gap-2.5"><span aria-hidden>🌙</span> Der Chat ist {zeiten.wochenende ? 'jeden Tag' : 'Mo–Fr'} von {zeiten.von} bis {zeiten.bis} Uhr offen.</li>
                 <li className="flex gap-2.5"><span aria-hidden>👀</span> Deine Lehrperson kann alles lesen.</li>
               </ul>
               <div className="text-[14px] text-kh-muted mt-4">Tipp: Nach rechts wischen = antworten. Lange drücken = reagieren.</div>
             </div>
+          )}
+
+          {blatt.art === 'einstellungen' && (
+            <Einstellungen einstellungen={einstellungen} onAendern={einstellungAendern} />
           )}
 
           {blatt.art === 'aufsicht' && (
@@ -907,11 +931,9 @@ function Blase(p: BlaseProps) {
       </div>
 
       {!p.eigen && (
-        <div className="w-8 flex-shrink-0 self-end">
-          {!p.zusammen && p.mitglied && (
-            <Avatar name={p.mitglied.name} color={p.mitglied.avatar.color} seed={p.mitglied.avatar.seed} hairColor={p.mitglied.avatar.hairColor} skinColor={p.mitglied.avatar.skinColor} size={32} />
-          )}
-        </div>
+        // Nur Platzhalter: das Bild selbst hängt an der Blase (siehe unten),
+        // sonst rutscht es unter die Reaktionsleiste und löst sich von der Spitze.
+        <div className="w-8 flex-shrink-0" />
       )}
 
       <div
@@ -955,6 +977,11 @@ function Blase(p: BlaseProps) {
               p.leuchtet ? (p.eigen ? 'chat-leuchten-eigen' : 'chat-leuchten') : '',
             ].join(' ')}
           >
+            {!p.eigen && !p.zusammen && p.mitglied && (
+              <div className="absolute bottom-0 -left-10 pointer-events-none">
+                <Avatar name={p.mitglied.name} color={p.mitglied.avatar.color} seed={p.mitglied.avatar.seed} hairColor={p.mitglied.avatar.hairColor} skinColor={p.mitglied.avatar.skinColor} size={32} />
+              </div>
+            )}
             {!p.eigen && !p.zusammen && !nurEmoji && (
               <div className="text-[13px] font-bold mb-0.5" style={{ color: p.farbe }}>
                 {p.name}{p.mitglied?.istLehrperson && <span title="Lehrperson" aria-label="Lehrperson" className="ml-1 inline-flex align-[-3px] w-[18px] h-[18px] rounded-full bg-kh-teal/15 text-kh-teal items-center justify-center"><span className="msym text-[13px]" style={{ fontVariationSettings: "'FILL' 1" }}>school</span></span>}
@@ -1033,7 +1060,7 @@ function AktionenKnopf({ onClick }: { onClick: () => void }) {
 // Sperrt morgens auf und dreht abends das Licht ab. Nur Anzeige: nicht
 // gespeichert, nicht antippbar, keine Reaktionen.
 
-function ValaBlase({ art, text }: { art: 'morgen' | 'abend'; text: string }) {
+function ValaBlase({ art, text, zeit }: { art: 'morgen' | 'abend'; text: string; zeit: string }) {
   const abend = art === 'abend'
   return (
     <div className="flex gap-2 justify-start mt-3" role="note" aria-label={`Vala: ${text}`}>
@@ -1055,7 +1082,7 @@ function ValaBlase({ art, text }: { art: 'morgen' | 'abend'; text: string }) {
         </svg>
         <div className={`text-[13px] font-bold mb-0.5 ${abend ? 'text-[#F6D58A]' : 'text-[#8A5D0F]'}`}>Vala</div>
         {text}
-        <span className={`ml-2 text-[12px] align-[-1px] ${abend ? 'text-white/60' : 'text-kh-muted'}`}>{abend ? '19:00' : '07:00'}</span>
+        <span className={`ml-2 text-[12px] align-[-1px] ${abend ? 'text-white/60' : 'text-kh-muted'}`}>{zeit}</span>
       </div>
     </div>
   )
@@ -1077,7 +1104,7 @@ function Sperre({ art, pauseText, oeffnet }: { art: 'aus' | 'pause' | 'nacht' | 
     )
   }
   const inhalt = {
-    aus: { emoji: '🔒', titel: 'Der Chat ist noch nicht eingeschaltet', text: 'Deine Lehrperson schaltet ihn frei.' },
+    aus: { emoji: '🔒', titel: 'Der Chat ist ausgeschaltet', text: 'Deine Lehrperson schaltet ihn wieder ein.' },
     pause: { emoji: '⏸️', titel: 'Kurze Pause', text: pauseText || 'Deine Lehrperson hat den Chat angehalten.' },
     stumm: { emoji: '🤫', titel: 'Heute nur lesen', text: 'Du kannst heute nicht mehr schreiben. Morgen geht es wieder.' },
   }[art]
@@ -1120,6 +1147,63 @@ function BlattKnopf({ icon, text, leise, onClick }: { icon: string; text: string
         {leise && <span className="block text-[13px] text-kh-muted">{leise}</span>}
       </span>
     </button>
+  )
+}
+
+// ── Einstellungen (nur Lehrperson) ───────────────────────────────────────
+
+function Schalter({ an, onClick, label }: { an: boolean; onClick: () => void; label: string }) {
+  return (
+    <button role="switch" aria-checked={an} aria-label={label} onClick={onClick}
+      className={`kein-tap relative w-[52px] h-[30px] rounded-full flex-shrink-0 transition-colors ${an ? 'bg-kh-teal' : 'bg-kh-dark/20'}`}>
+      <span className={`absolute top-[3px] w-6 h-6 rounded-full bg-white shadow transition-[left] ${an ? 'left-[25px]' : 'left-[3px]'}`} />
+    </button>
+  )
+}
+
+function Einstellungen({ einstellungen: e, onAendern }: { einstellungen: ChatEinstellungen; onAendern: (t: Partial<ChatEinstellungen>) => void }) {
+  const z = zeitenAus(e)
+  const stunden = (von: number, bis: number) => Array.from({ length: bis - von + 1 }, (_, i) => von + i)
+  const auswahl = 'rounded-xl border border-kh-border bg-white px-3 py-2 text-[16px] text-kh-dark outline-none focus:border-kh-teal'
+  return (
+    <div className="px-2 space-y-5">
+      <div className="font-display font-bold text-[18px] text-kh-dark">Einstellungen</div>
+
+      <section className="rounded-2xl bg-kh-bg px-4 py-3.5 flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="text-[16px] font-semibold text-kh-dark">Chat eingeschaltet</div>
+          <div className="text-[14px] text-kh-muted">{e.enabled ? 'Die Klasse kann lesen und schreiben.' : 'Ausgeschaltet: niemand kann schreiben, auch du nicht.'}</div>
+        </div>
+        <Schalter an={e.enabled} label="Chat eingeschaltet" onClick={() => onAendern({ enabled: !e.enabled })} />
+      </section>
+
+      <section>
+        <div className="text-[13px] font-bold text-kh-muted uppercase tracking-wide mb-2">Öffnungszeiten für die Kinder</div>
+        <div className="flex items-center gap-2 text-[16px] text-kh-dark">
+          von
+          <select aria-label="Öffnet um" className={auswahl} value={z.von}
+            onChange={ev => onAendern({ open_from: Number(ev.target.value) })}>
+            {stunden(0, z.bis - 1).map(h => <option key={h} value={h}>{h}:00</option>)}
+          </select>
+          bis
+          <select aria-label="Schließt um" className={auswahl} value={z.bis}
+            onChange={ev => onAendern({ open_until: Number(ev.target.value) })}>
+            {stunden(z.von + 1, 24).map(h => <option key={h} value={h}>{h}:00</option>)}
+          </select>
+          Uhr
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex-1 text-[16px] text-kh-dark">Auch am Wochenende offen</div>
+          <Schalter an={z.wochenende} label="Auch am Wochenende offen" onClick={() => onAendern({ open_weekend: !z.wochenende })} />
+        </div>
+        <div className="text-[14px] text-kh-muted mt-2">Du selbst kannst jederzeit schreiben. Vala begrüßt und verabschiedet die Klasse zu diesen Zeiten.</div>
+        {e.test_ignore_hours && (
+          <div className="mt-2 rounded-xl bg-kh-amber-light text-[#7A5518] px-3 py-2 text-[14px]">Testmodus ist an: die Zeiten gelten in dieser Klasse gerade nicht.</div>
+        )}
+      </section>
+
+      <div className="text-[14px] text-kh-muted">Pause, Meldungen und Stummschaltungen findest du unter <span className="msym text-[17px] align-[-3px]">shield</span> Aufsicht.</div>
+    </div>
   )
 }
 
