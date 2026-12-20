@@ -108,6 +108,51 @@ pruefe('LP kann in der Pause schreiben', !lpInPause.error)
 if (lpInPause.data) testIds.push(lpInPause.data.id)
 await c.lp.from('class_chat_settings').update({ paused: false, pause_text: null }).eq('class_id', K1T)
 
+console.log('\nEinstellungen und Öffnungszeiten')
+const hatZeiten = !(await admin.from('class_chat_settings').select('open_from').eq('class_id', K1T)).error
+if (!hatZeiten) {
+  console.log('  (übersprungen: feature-klassenchat-einstellungen.sql noch nicht eingespielt)')
+} else {
+  const vorher = (await admin.from('class_chat_settings').select('*').eq('class_id', K1T).single()).data
+  try {
+    const lpZeit = await c.lp.from('class_chat_settings').update({ open_from: 8 }).eq('class_id', K1T).select()
+    pruefe('LP ändert die Öffnungszeit', !lpZeit.error && lpZeit.data?.length === 1)
+    const unsinn = await c.lp.from('class_chat_settings').update({ open_from: 20, open_until: 19 }).eq('class_id', K1T).select()
+    pruefe('Unsinnige Zeiten werden abgelehnt', !!unsinn.error)
+    const kindZeit = await c.kind.from('class_chat_settings').update({ open_from: 0 }).eq('class_id', K1T).select()
+    pruefe('Kind kann die Zeiten nicht ändern', !kindZeit.error && kindZeit.data.length === 0)
+    const lpTest = await c.lp.from('class_chat_settings').update({ test_ignore_hours: false }).eq('class_id', K1T).select()
+    pruefe('LP kann den Testmodus nicht umschalten', !!lpTest.error)
+
+    // Zeiten wirklich durchgesetzt? Testmodus kurz aus, Fenster um „jetzt“ legen.
+    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vienna', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
+    await admin.from('class_chat_settings').update({ test_ignore_hours: false }).eq('class_id', K1T)
+    const zu = h < 23 ? { open_from: h + 1, open_until: 24 } : { open_from: 0, open_until: 23 }
+    await c.lp.from('class_chat_settings').update({ ...zu, open_weekend: true }).eq('class_id', K1T)
+    const kindZu = await c.kind.from('class_chat_messages').insert({ class_id: K1T, author_id: KONTEN.kind, body: '[Test] zu' }).select()
+    pruefe('Kind kann außerhalb der Klassenzeiten nicht schreiben', !!kindZu.error)
+    if (kindZu.data?.[0]) testIds.push(kindZu.data[0].id)
+    await c.lp.from('class_chat_settings').update({ open_from: h, open_until: h + 1, open_weekend: true }).eq('class_id', K1T)
+    const kindOffen = await c.kind.from('class_chat_messages').insert({ class_id: K1T, author_id: KONTEN.kind, body: '[Test] offen' }).select()
+    pruefe('Kind schreibt innerhalb der Klassenzeiten (auch am Wochenende)', !kindOffen.error)
+    if (kindOffen.data?.[0]) testIds.push(kindOffen.data[0].id)
+
+    const aus = await c.lp.from('class_chat_settings').update({ enabled: false }).eq('class_id', K1T).select()
+    pruefe('LP schaltet den Chat aus', !aus.error && aus.data?.length === 1)
+    const lpAus = await c.lp.from('class_chat_messages').insert({ class_id: K1T, author_id: KONTEN.lp, body: '[Test] aus' }).select()
+    pruefe('Ausgeschaltet kann niemand schreiben', !!lpAus.error)
+    if (lpAus.data?.[0]) testIds.push(lpAus.data[0].id)
+    const an = await c.lp.from('class_chat_settings').update({ enabled: true }).eq('class_id', K1T).select()
+    pruefe('LP schaltet ihn wieder ein', !an.error && an.data?.length === 1)
+  } finally {
+    // Ausgangszustand wiederherstellen (Testmodus, Zeiten, Freigabe)
+    await admin.from('class_chat_settings').update({
+      enabled: vorher.enabled, open_from: vorher.open_from, open_until: vorher.open_until,
+      open_weekend: vorher.open_weekend, test_ignore_hours: vorher.test_ignore_hours,
+    }).eq('class_id', K1T)
+  }
+}
+
 console.log('\nEltern')
 const elternLesen = await c.eltern.from('class_chat_messages').select('id').eq('class_id', K1T)
 pruefe('Eltern lesen nichts', !elternLesen.error && elternLesen.data.length === 0)
