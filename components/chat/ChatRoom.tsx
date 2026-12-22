@@ -140,10 +140,17 @@ export default function ChatRoom(props: Props) {
       setOben(vv ? vv.offsetTop : 0)
     }
     anpassen()
+    // Die Seite dahinter darf nicht mitscrollen: sonst blendet Safari beim
+    // Wischen seine Leisten ein und aus, die sichtbare Höhe springt, und der
+    // Chat wurde jedes Mal wieder nach unten gezogen (wirkte „festgesteckt“).
+    const html = document.documentElement
+    const vorherOverflow = html.style.overflow
+    if (mq.matches) html.style.overflow = 'hidden'
     vv?.addEventListener('resize', anpassen)
     vv?.addEventListener('scroll', anpassen)
     mq.addEventListener('change', anpassen)
     return () => {
+      html.style.overflow = vorherOverflow
       vv?.removeEventListener('resize', anpassen)
       vv?.removeEventListener('scroll', anpassen)
       mq.removeEventListener('change', anpassen)
@@ -159,8 +166,19 @@ export default function ChatRoom(props: Props) {
   }, [])
 
   useLayoutEffect(() => { nachUnten() }, [nachUnten])
-  // Tastatur geht auf → letzte Nachricht sichtbar halten.
-  useEffect(() => { if (amEndeRef.current) nachUnten() }, [hoehe, fussHoehe, nachUnten])
+  // Nur wenn die Tastatur aufgeht (Eingabefeld hat den Fokus und die
+  // sichtbare Fläche wird kleiner) die letzte Nachricht sichtbar halten.
+  // NICHT bei jeder Höhenänderung: Safari ändert sie auch beim Wischen
+  // (Leisten), und dann kam man vom unteren Ende nie weg.
+  const letzteHoehe = useRef<number | null>(null)
+  useEffect(() => {
+    const vorher = letzteHoehe.current
+    letzteHoehe.current = hoehe
+    if (hoehe === null || vorher === null || hoehe >= vorher) return
+    if (document.activeElement === eingabeRef.current && amEndeRef.current) nachUnten()
+  }, [hoehe, nachUnten, eingabeRef])
+  // Eingabeleiste wird höher (Antwort-Vorschau, Emojis, mehrere Zeilen).
+  useEffect(() => { if (amEndeRef.current) nachUnten() }, [fussHoehe, nachUnten])
 
   const beimScrollen = () => {
     const el = scrollRef.current
