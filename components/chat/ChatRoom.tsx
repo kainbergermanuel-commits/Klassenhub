@@ -136,9 +136,16 @@ export default function ChatRoom(props: Props) {
     const vv = window.visualViewport
     const anpassen = () => {
       if (!mq.matches) { setHoehe(null); setOben(0); return }
-      setHoehe(vv ? vv.height : window.innerHeight)
-      setOben(vv ? vv.offsetTop : 0)
+      // iOS meldet nach dem Aufwachen aus dem Hintergrund manchmal eine
+      // veraltete oder leere Höhe. Nie größer als das Fenster, nie 0: sonst
+      // ragt der Chat über den Bildschirm hinaus und lässt sich nicht scrollen.
+      const h = vv && vv.height > 0 ? Math.min(vv.height, window.innerHeight) : window.innerHeight
+      setHoehe(h)
+      setOben(vv ? Math.max(0, vv.offsetTop) : 0)
     }
+    // Nach dem Zurückkehren in die App kommt nicht immer ein resize-Ereignis:
+    // dann selbst nachmessen (sofort und nach dem ersten Bild).
+    const neuMessen = () => { if (document.visibilityState === 'visible') { anpassen(); requestAnimationFrame(anpassen) } }
     anpassen()
     // Die Seite dahinter darf nicht mitscrollen: sonst blendet Safari beim
     // Wischen seine Leisten ein und aus, die sichtbare Höhe springt, und der
@@ -149,7 +156,13 @@ export default function ChatRoom(props: Props) {
     vv?.addEventListener('resize', anpassen)
     vv?.addEventListener('scroll', anpassen)
     mq.addEventListener('change', anpassen)
+    window.addEventListener('resize', anpassen)
+    window.addEventListener('pageshow', neuMessen)
+    document.addEventListener('visibilitychange', neuMessen)
     return () => {
+      window.removeEventListener('resize', anpassen)
+      window.removeEventListener('pageshow', neuMessen)
+      document.removeEventListener('visibilitychange', neuMessen)
       html.style.overflow = vorherOverflow
       vv?.removeEventListener('resize', anpassen)
       vv?.removeEventListener('scroll', anpassen)
@@ -533,7 +546,7 @@ export default function ChatRoom(props: Props) {
     <div
       data-kein-pull
       className="chat-ui chat-nebel isolate flex flex-col max-md:fixed max-md:inset-x-0 max-md:z-[70] md:relative md:h-[calc(100dvh-112px)] md:rounded-[24px] md:overflow-hidden md:shadow-[0_10px_40px_rgba(21,54,63,.12)]"
-      style={hoehe !== null ? { height: hoehe, top: oben } : undefined}
+      style={hoehe !== null ? { height: hoehe, top: oben, maxHeight: '100dvh' } : undefined}
     >
       {/* Kopfzeile */}
       <header className="relative z-10 flex items-center gap-2 px-2 pt-[calc(env(safe-area-inset-top)+6px)] md:pt-2 pb-2 bg-white/55 backdrop-blur-xl border-b border-white/70">
