@@ -48,6 +48,8 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   const einwilligung = eigeneAntwort(erlaubnisse, kind.id, EINWILLIGUNG, elternId, heute)
   const eingewilligt = einwilligung?.antwort === true
 
+  const allesBeantwortet = FRAGEN.every(f => f.key in getippt || stand(erlaubnisse, kind.id, f, heute) !== 'offen')
+
   const neuLaden = () => startTransition(() => router.refresh())
 
   async function tue(id: string, was: () => Promise<{ error?: string }>) {
@@ -102,8 +104,11 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   const fehlerZeile = (wo: string) => fehler?.wo === wo && <p role="alert" className="text-[13px] font-semibold text-[#B23F30] mt-1.5">{fehler.text}</p>
 
   return (
-    <div className="flex flex-col gap-7 max-w-2xl">
-      {isPreview && <Hinweis>Vorschau: Hier lässt sich nichts ändern.</Hinweis>}
+    <div className="max-w-2xl xl:max-w-none">
+      {isPreview && <Hinweis className="mb-5">Vorschau: Hier lässt sich nichts ändern.</Hinweis>}
+      {/* Am Rechner nebeneinander, sonst bliebe das rechte Drittel leer. */}
+      <div className="grid gap-7 xl:grid-cols-2 xl:items-start">
+      <div className="flex flex-col gap-7 min-w-0">
 
       {/* Vorschläge der Lehrpersonen */}
       {vorschlaege.length > 0 && (
@@ -166,6 +171,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
           <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80">
             Was Lehrpersonen länger wissen sollen: eine Allergie, eine Turnbefreiung, der Heimweg. Die Angaben sind freiwillig. Alles andere passt ins Mitteilungsheft.
           </p>
+          {gueltig.length === 0 && <p className="mt-3 text-[14px] font-bold text-kh-dark">Noch keine Angaben zu {vorname}.</p>}
           {gueltig.length > 0 && (
             <div className="flex flex-col gap-2 mt-4">
               {gueltig.map(a => (
@@ -180,7 +186,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
               ))}
             </div>
           )}
-          <button disabled={isPreview} onClick={() => setFormular({})} className="mt-4 w-full min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold flex items-center justify-center gap-1.5 tap disabled:opacity-50">
+          <button disabled={isPreview} onClick={() => setFormular({})} className="mt-4 w-full sm:w-auto sm:px-6 min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold flex items-center justify-center gap-1.5 tap disabled:opacity-50">
             <span className="msym text-[20px]" aria-hidden="true">add</span>Angabe machen
           </button>
           <Sichtbar lehrer={lehrer} klasse={klasse} />
@@ -194,15 +200,17 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
         </div>
       </AnimateIn>
 
+      </div>
+
       {/* Erlaubnisse */}
-      <AnimateIn delay={60}>
+      <AnimateIn delay={60} className="min-w-0">
         <div id="erlaubnisse" className="scroll-mt-20" />
         <AbschnittsBadge titel="Erlaubnisse" icon="photo_camera" />
         <div className="kh-card p-4 sm:p-5">
           <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80">{FOTO_RAHMEN}</p>
           <h3 className="text-[15px] font-extrabold text-kh-dark mt-4">Wo darf {vorname} zu sehen sein?</h3>
           <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80 mt-0.5">
-            Jede Antwort gilt für sich, bis zum Ende des Schuljahres. Sie können sie jederzeit ändern, Ihrem Kind entsteht dadurch kein Nachteil.
+            Gilt bis zum Ende des Schuljahres und ist jederzeit änderbar. Ein Nein hat keine Nachteile.
           </p>
               <div className="divide-y divide-kh-border/70 mt-2">
                 {FRAGEN.map(f => {
@@ -216,15 +224,12 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
                     ? [...erlaubnisse].reverse().find(z => z.frage === f.key && z.fassung === f.fassung && z.answered_by === elternId && z.valid_until < heute)
                     : undefined
                   return (
-                    <div key={f.key} className="py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p id={`f-${f.key}`} className="flex items-start gap-1.5 text-[15px] font-bold leading-snug text-kh-dark">
-                            <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{f.icon}</span>{f.kurz}
-                          </p>
-                          <p className="text-[14px] font-medium leading-snug text-kh-dark/80 mt-0.5">{f.text}</p>
-                        </div>
-                        <div role="group" aria-labelledby={`f-${f.key}`} className="seg seg-gruen flex flex-shrink-0">
+                    // Symbol in eigener Spalte, alles andere bündig. Am Handy steht
+                    // der Text unter Titel und Schalter, damit er die Breite hat.
+                    <div key={f.key} className="py-4 grid grid-cols-[20px_1fr_auto] gap-x-2.5 gap-y-1 items-center">
+                      <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{f.icon}</span>
+                      <p id={`f-${f.key}`} className="min-w-0 text-[15px] font-bold leading-snug text-kh-dark">{f.kurz}</p>
+                        <div role="group" aria-labelledby={`f-${f.key}`} className="seg seg-gruen flex flex-shrink-0 sm:row-span-2 sm:ml-2">
                           {([true, false] as const).map(w => (
                             <button key={String(w)} disabled={isPreview} aria-pressed={wert === w} onClick={() => { if (wert !== w) antworte(f, w) }}
                               className={`min-w-[52px] min-h-[44px] text-[14px] font-bold tap-sm ${wert === w ? 'seg-an !bg-none !bg-kh-teal-tief' : '!text-kh-dark'}`}>
@@ -232,23 +237,33 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
                             </button>
                           ))}
                         </div>
-                      </div>
-                      <p className="text-[13px] font-medium text-kh-leise mt-0.5">
+                      <div className="col-start-2 col-end-4 sm:col-end-3 min-w-0">
+                      <p className="text-[14px] font-medium leading-snug text-kh-dark/80">{f.text}</p>
+                      <p className="text-[13px] font-medium text-kh-leise mt-1.5">
                         {wert === undefined
                           ? gesamt !== 'offen' ? `Gilt als ${gesamt === 'ja' ? 'Ja' : 'Nein'}: Ein anderes Elternteil hat geantwortet.`
                           : frueher ? `Offen. Letztes Mal: ${frueher.antwort ? 'Ja' : 'Nein'}` : 'Offen, zählt als Nein'
-                          : f.key in getippt && eigene?.antwort !== wert ? 'Wird gespeichert…' : eigene ? `${eigene.antwort ? 'Ja' : 'Nein'} seit ${tag(eigene.answered_at)}` : ''}
+                          : f.key in getippt && eigene?.antwort !== wert ? 'Wird gespeichert…' : eigene ? `Seit ${tag(eigene.answered_at)}` : ''}
                       </p>
                       {zurueckgezogen && <p className="text-[13px] font-medium text-kh-dark/75 mt-0.5">Gilt ab jetzt als Nein. Digitale Bilder werden entfernt. Was schon gedruckt ist, lässt sich nicht zurückholen.</p>}
                       {andere && <p className="text-[13px] font-semibold text-[#8A5E14] mt-0.5">Gilt derzeit als Nein: Ein anderes Elternteil hat Nein gewählt.</p>}
                       {fehlerZeile(f.key)}
+                      </div>
                     </div>
                   )
                 })}
               </div>
-          <Hinweis className="mt-2">Auf Website und Social Media stehen keine Namen neben den Bildern. Soll ein bestimmtes Bild nicht verwendet werden, schreiben Sie es bitte ins Mitteilungsheft.</Hinweis>
+          <div aria-live="polite">
+            {allesBeantwortet && (
+              <p className="flex items-center gap-2 rounded-xl bg-kh-green-light text-[#1D6E4C] px-3.5 py-3 mt-1 text-[14px] font-bold">
+                <span className="msym text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">check_circle</span>Alles beantwortet, danke!
+              </p>
+            )}
+          </div>
+          <p className="text-[13px] font-medium leading-relaxed text-kh-leise mt-3">Soll ein bestimmtes Bild nicht verwendet werden, schreiben Sie es bitte ins Mitteilungsheft.</p>
         </div>
       </AnimateIn>
+      </div>
 
       {formular && (
         <AngabeDialog

@@ -205,14 +205,18 @@ export const FOTO_RAHMEN = 'Fotos und kurze Videos entstehen bei uns im Unterric
  */
 export const FRAGEN: Frage[] = [
   { key: 'schulalltag', fassung: 1, icon: 'groups', kurz: 'Klasse und Schulalltag', text: 'Klassenfoto, Ausflüge, Feste und Unterricht. Zu sehen nur in der Schule und für die Familien der Klasse.' },
-  { key: 'website', fassung: 2, icon: 'public', kurz: 'Website und Jahresbericht', text: 'Öffentlich, also auch für Menschen außerhalb der Schule zu sehen.' },
-  { key: 'social', fassung: 2, icon: 'campaign', kurz: 'Social Media der Schule', text: 'Öffentlich. Andere können die Bilder leicht weiterverbreiten.' },
+  { key: 'website', fassung: 2, icon: 'public', kurz: 'Website und Jahresbericht', text: 'Öffentlich, also auch für Menschen außerhalb der Schule zu sehen. Auf der Website ohne Namen neben den Bildern.' },
+  { key: 'social', fassung: 2, icon: 'campaign', kurz: 'Social Media der Schule', text: 'Öffentlich. Andere können die Bilder leicht weiterverbreiten. Ohne Namen neben den Bildern.' },
 ]
+
+/** Der Satz neben dem Häkchen und das Kleingedruckte darunter. */
+export const EINWILLIGUNG_SATZ = 'Ich bin einverstanden, dass ClassHaven Gesundheitsangaben zu meinem Kind speichert und den Lehrpersonen der Klasse zeigt.'
+export const EINWILLIGUNG_DETAIL = 'Das ist freiwillig und gilt bis zum Ende des Schuljahres. Sie können es jederzeit zurückziehen, dann werden die Angaben gelöscht.'
 
 /** Einwilligung nach Art. 9 DSGVO. Kein Teil des Katalogs, eigene Stelle. */
 export const EINWILLIGUNG: Frage = {
   key: 'gesundheit', fassung: 1, icon: 'lightbulb', kurz: 'Gesundheitsangaben',
-  text: 'Ich bin einverstanden, dass ClassHaven meine Angaben zur Gesundheit meines Kindes bis zum Ende des Schuljahres speichert und den Lehrpersonen der Klasse zeigt. Die Angaben sind freiwillig. Ich kann das jederzeit zurückziehen, dann werden sie gelöscht.',
+  text: `${EINWILLIGUNG_SATZ} ${EINWILLIGUNG_DETAIL}`,
 }
 
 export function findeFrage(key: string): Frage | null {

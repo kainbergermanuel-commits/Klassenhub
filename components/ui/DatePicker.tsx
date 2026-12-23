@@ -41,7 +41,7 @@ function formatDisplay(iso: string) {
  *  abhängt und die Panelhöhe kaum schwankt. */
 const PANEL_HEIGHT = 330
 export default function DatePicker({
-  value, min, onChange, placeholder = 'Datum wählen', disableWeekends = false,
+  value, min, onChange, placeholder = 'Datum wählen', disableWeekends = false, sofortOffen = false,
 }: {
   value: string
   min?: string
@@ -51,6 +51,8 @@ export default function DatePicker({
    *  Wochenende kein Schultag ist. Bewusst abschaltbar: Termine und
    *  Erinnerungen dürfen sehr wohl auf ein Wochenende fallen. */
   disableWeekends?: boolean
+  /** Kalender gleich beim Erscheinen aufklappen („Anderes Datum“). */
+  sofortOffen?: boolean
 }) {
   const [open, setOpen] = useState(false)
   // Feste Bildschirmposition des Kalenders. Er hängt per Portal an <body>:
@@ -129,6 +131,15 @@ export default function DatePicker({
     }
     setOpen(o => !o)
   }
+
+  // Erst ins Bild holen, dann öffnen: Scrollen würde ihn sonst gleich schließen.
+  useEffect(() => {
+    if (!sofortOffen) return
+    triggerRef.current?.scrollIntoView({ block: 'nearest' })
+    const t = setTimeout(() => triggerRef.current?.click(), 80)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function selectDay(day: number) {
     const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`

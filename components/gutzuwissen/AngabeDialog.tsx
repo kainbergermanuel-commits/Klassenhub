@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Blatt from './Blatt'
 import AngabeKarte from './AngabeKarte'
 import DatePicker from '@/components/ui/DatePicker'
 import { Hinweis } from '@/components/ui/Abschnitt'
-import { ARTEN, EINWILLIGUNG, TEXT_MAX, artInfo, brauchtEinwilligung, hatBeispiel, plusTage, schuljahrEnde, tippeBeispiel, type Angabe, type Art } from '@/lib/gutZuWissen'
+import { ARTEN, EINWILLIGUNG_DETAIL, EINWILLIGUNG_SATZ, TEXT_MAX, artInfo, brauchtEinwilligung, hatBeispiel, plusTage, schuljahrEnde, tippeBeispiel, type Angabe, type Art } from '@/lib/gutZuWissen'
 import { loescheAngabe, schlageAngabeVor, speichereAngabe } from '@/app/actions/gutZuWissen'
 
 type Kind = { id: string; full_name: string }
@@ -39,6 +39,13 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const [notfall, setNotfall] = useState(vorhanden?.notfall ?? false)
   const [bis, setBis] = useState<string | null>(vorhanden && vorhanden.valid_until >= heute ? vorhanden.valid_until : null)
   const [ja, setJa] = useState(false)
+  // Kalender nur auf Wunsch: „getippt“ klappt ihn gleich auf.
+  const [eigenesDatum, setEigenesDatum] = useState<'nein' | 'vorhanden' | 'getippt'>(
+    bis && ![plusTage(heute, 7), plusTage(heute, 30), ende].includes(bis) ? 'vorhanden' : 'nein')
+  const [versucht, setVersucht] = useState(false)
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const datumRef = useRef<HTMLDivElement>(null)
+  const jaRef = useRef<HTMLInputElement>(null)
   const [loeschFrage, setLoeschFrage] = useState(false)
   const [laedt, setLaedt] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -48,6 +55,8 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 
   function waehleArt(a: Art) {
     setArt(a)
+    setVersucht(false)
+    if (!bis) setEigenesDatum('nein')
     if (!artInfo(a).datumPflicht && !bis) setBis(ende)
     // Turnbefreiungen enden fast nie erst im Sommer: bewusst wählen lassen.
     if (artInfo(a).datumPflicht && bis === ende) setBis(null)
@@ -77,11 +86,11 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const info = artInfo(art)
   const fragtEinwilligung = eltern && brauchtEinwilligung(art) && !eingewilligt
   const datumOk = !!bis && bis >= heute && bis <= ende
-  const bereit = body.trim().length > 0 && datumOk && (!fragtEinwilligung || ja) && !laedt
-  // Ein grauer Knopf ohne Grund lässt Menschen ratlos zurück.
-  const fehlt = !body.trim() ? 'Bitte noch kurz beschreiben, worum es geht.'
-    : !bis ? 'Bitte noch wählen, bis wann das gilt.'
-    : fragtEinwilligung && !ja ? 'Bitte noch oben das Häkchen für die Zustimmung setzen.' : null
+  // Speichern bleibt immer antippbar. Fehlt etwas, springt das Formular hin und
+  // sagt es dort, statt schon vor der ersten Eingabe zu mahnen.
+  const fehltText = !body.trim() ? 'Bitte kurz beschreiben, worum es geht.' : null
+  const fehltDatum = !bis ? 'Bitte wählen, bis wann das gilt.' : !datumOk ? 'Angaben gelten längstens bis zum Ende des Schuljahres (31. August).' : null
+  const fehltJa = fragtEinwilligung && !ja ? 'Ohne Ihre Zustimmung dürfen wir das nicht speichern.' : null
   const chips: { label: string; wert: string }[] = [
     { label: '1 Woche', wert: plusTage(heute, 7) },
     { label: '1 Monat', wert: plusTage(heute, 30) },
@@ -89,7 +98,14 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   ].filter(c => c.wert <= ende)
 
   async function speichern() {
-    if (!bereit || !art || !bis || !kind) return
+    if (laedt || !art || !kind) return
+    const ziel = fehltText ? textRef : fehltDatum ? datumRef : fehltJa ? jaRef : null
+    if (ziel || !bis) {
+      setVersucht(true)
+      ziel?.current?.scrollIntoView({ block: 'center' })
+      ziel?.current?.focus({ preventScroll: true })
+      return
+    }
     setLaedt(true)
     setFehler(null)
     const eingabe = { studentId: kind.id, art, body: body.trim(), zusatz: info.zusatz ? zusatz.trim() || null : null, notfall: info.notfall && notfall, bis }
@@ -111,14 +127,17 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   }
 
   return (
-    <Blatt titel={info.titel} untertitel={eltern ? `Angabe zu ${vorname}` : 'Vorschlag an die Familie'} icon={info.icon} farbe={info.farbe} onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        {!vorhanden && (
-          <button onClick={() => setArt(null)} className="self-start -mt-1 min-h-[44px] flex items-center gap-1 text-[13px] font-bold text-kh-teal-tief">
-            <span className="msym text-[18px]" aria-hidden="true">arrow_back</span>Andere Auswahl
+    <Blatt titel={info.titel} untertitel={eltern ? `Angabe zu ${vorname}` : 'Vorschlag an die Familie'} icon={info.icon} farbe={info.farbe} onClose={onClose}
+      onZurueck={vorhanden ? undefined : () => setArt(null)}
+      fuss={
+        <>
+          {fehler && <p role="alert" className="text-[14px] font-semibold text-[#B23F30] mb-2">{fehler}</p>}
+          <button onClick={speichern} disabled={laedt} className="w-full min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold disabled:opacity-50 tap">
+            {laedt ? 'Wird gespeichert…' : !eltern ? 'An die Familie senden' : vorhanden?.status === 'vorschlag' ? 'Zustimmen und speichern' : 'Speichern'}
           </button>
-        )}
-
+        </>
+      }>
+      <div className="flex flex-col gap-4">
         {!eltern && kinder.length > 1 && (
           <div>
             <p className="text-[14px] font-bold text-kh-dark mb-1.5">Für welches Kind?</p>
@@ -142,7 +161,8 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
               {info.beispiele.map(b => <Chip key={b} an={hatBeispiel(body, b)} onClick={() => setBody(t => tippeBeispiel(t, b))}>{b}</Chip>)}
             </div>
           )}
-          <textarea id="gzw-body" value={body} onChange={e => setBody(e.target.value)} maxLength={TEXT_MAX} rows={2} placeholder={info.platzhalter} className={`${FELD} resize-none`} />
+          <textarea ref={textRef} id="gzw-body" aria-invalid={versucht && !!fehltText} aria-describedby="gzw-body-fehlt" value={body} onChange={e => setBody(e.target.value)} maxLength={TEXT_MAX} rows={2} placeholder={info.beispiele.length ? 'Oder in eigenen Worten' : info.platzhalter} className={`${FELD} resize-none ${versucht && fehltText ? '!border-[#B23F30]' : ''}`} />
+          <Fehlt id="gzw-body-fehlt">{versucht && fehltText}</Fehlt>
           {!eltern && <p className="text-[13px] font-medium text-kh-leise mt-1">Bitte kurz fassen: nur, was in vier Wochen noch wichtig ist.</p>}
         </div>
 
@@ -168,13 +188,16 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 
         {info.hinweis && <Hinweis>{info.hinweis}</Hinweis>}
 
-        <div>
-          <p className="text-[14px] font-bold text-kh-dark mb-1.5">Gilt bis</p>
-          <div className="flex flex-wrap gap-2 mb-2">
-            {chips.map(c => <Chip key={c.label} an={bis === c.wert} onClick={() => setBis(c.wert)}>{c.label}</Chip>)}
+        <div ref={datumRef} tabIndex={-1} role="group" aria-labelledby="gzw-bis" aria-describedby="gzw-bis-fehlt" className="outline-none">
+          <p id="gzw-bis" className="text-[14px] font-bold text-kh-dark mb-1.5">Gilt bis</p>
+          <div className="flex flex-wrap gap-2">
+            {chips.map(c => <Chip key={c.label} an={eigenesDatum === 'nein' && bis === c.wert} onClick={() => { setEigenesDatum('nein'); setBis(c.wert) }}>{c.label}</Chip>)}
+            <Chip an={eigenesDatum !== 'nein'} onClick={() => { if (eigenesDatum === 'nein') { setEigenesDatum('getippt'); setBis(null) } }}>Anderes Datum</Chip>
           </div>
-          <DatePicker key={bis ?? 'leer'} value={bis ?? ''} min={heute} onChange={setBis} placeholder="Oder ein Datum wählen" />
-          {bis && !datumOk && <p className="text-[13px] font-semibold text-[#B23F30] mt-1.5">Angaben gelten längstens bis zum Ende des Schuljahres (31. August).</p>}
+          {eigenesDatum !== 'nein' && (
+            <div className="mt-2"><DatePicker value={bis ?? ''} min={heute} onChange={setBis} sofortOffen={eigenesDatum === 'getippt'} /></div>
+          )}
+          <Fehlt id="gzw-bis-fehlt">{(versucht || !!bis) && fehltDatum}</Fehlt>
         </div>
 
         {body.trim() && bis && (
@@ -185,20 +208,20 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
         )}
 
         {fragtEinwilligung && (
-          <label className="flex items-start gap-3 rounded-xl bg-kh-teal-light/60 p-3 cursor-pointer">
-            <input type="checkbox" checked={ja} onChange={e => setJa(e.target.checked)} className="w-6 h-6 mt-0.5 flex-shrink-0 accent-[#0F8A82]" />
-            <span className="text-[14px] font-medium leading-relaxed text-kh-dark">{EINWILLIGUNG.text}</span>
+          <div>
+          <label className={`flex items-start gap-3 rounded-xl bg-kh-teal-light/60 p-3 cursor-pointer ${versucht && fehltJa ? 'ring-1 ring-inset ring-[#B23F30]' : ''}`}>
+            <input ref={jaRef} type="checkbox" aria-invalid={versucht && !!fehltJa} aria-describedby="gzw-ja-detail gzw-ja-fehlt" checked={ja} onChange={e => setJa(e.target.checked)} className="w-6 h-6 mt-0.5 flex-shrink-0 accent-[#0F8A82]" />
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold leading-snug text-kh-dark">{EINWILLIGUNG_SATZ}</span>
+              <span id="gzw-ja-detail" className="block text-[13px] font-medium leading-snug text-kh-leise mt-1">{EINWILLIGUNG_DETAIL}</span>
+            </span>
           </label>
+          <Fehlt id="gzw-ja-fehlt">{versucht && fehltJa}</Fehlt>
+          </div>
         )}
 
-        {fehler && <p role="alert" className="text-[14px] font-semibold text-[#B23F30]">{fehler}</p>}
-
-        {fehlt && <p className="text-[14px] font-semibold text-[#8A5E14] text-center -mb-2" aria-live="polite">{fehlt}</p>}
-        <button onClick={speichern} disabled={!bereit} className="w-full min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold disabled:opacity-40 tap">
-          {laedt ? 'Wird gespeichert…' : !eltern ? 'An die Familie senden' : vorhanden?.status === 'vorschlag' ? 'Zustimmen und speichern' : 'Speichern'}
-        </button>
         {eltern && vorhanden?.status === 'aktiv' && (loeschFrage ? (
-          <div className="rounded-xl bg-kh-red-light p-3.5" role="alert">
+          <div ref={el => { el?.scrollIntoView({ block: 'nearest' }) }} className="rounded-xl bg-kh-red-light p-3.5" role="alert">
             <p className="text-[14px] font-bold text-kh-dark">Angabe wirklich löschen?</p>
             <p className="text-[14px] font-medium text-kh-dark/80 mt-0.5">Sie ist dann sofort und endgültig weg, auch für die Lehrpersonen.</p>
             <div className="flex flex-wrap gap-2 mt-3">
@@ -211,10 +234,15 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
             <span className="msym text-[20px]" aria-hidden="true">delete</span>Angabe löschen
           </button>
         ))}
-        {!eltern && <p className="text-[13px] font-medium text-kh-leise text-center -mt-2">Bis die Familie zustimmt, sehen nur du und die Familie den Vorschlag.</p>}
+        {!eltern && <p className="text-[13px] font-medium text-kh-leise text-center">Bis die Familie zustimmt, sehen nur du und die Familie den Vorschlag.</p>}
       </div>
     </Blatt>
   )
+}
+
+/** Was fehlt, steht direkt am Feld. */
+function Fehlt({ id, children }: { id: string; children: React.ReactNode }) {
+  return <div id={id} aria-live="polite">{children && <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#B23F30] mt-1.5"><span className="msym text-[18px]" aria-hidden="true">error</span>{children}</p>}</div>
 }
 
 function Chip({ an, onClick, children }: { an: boolean; onClick: () => void; children: React.ReactNode }) {

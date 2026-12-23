@@ -6,11 +6,15 @@ import IconButton from '@/components/ui/IconButton'
 
 /** Dialog für „Gut zu wissen“: am Handy von unten, am Rechner mittig. Liegt
  *  über dem Termin-Formular (z 200), damit er auch dort aufgehen kann. */
-export default function Blatt({ titel, untertitel, icon, farbe = '#0F8A82', onClose, children }: {
+export default function Blatt({ titel, untertitel, icon, farbe = '#0F8A82', onZurueck, fuss, onClose, children }: {
   titel: string
   untertitel?: string
   icon?: string
   farbe?: string
+  /** Zurück-Pfeil anstelle des Symbols. */
+  onZurueck?: () => void
+  /** Bleibt unten stehen, während der Inhalt darüber scrollt. */
+  fuss?: React.ReactNode
   onClose: () => void
   children: React.ReactNode
 }) {
@@ -44,7 +48,8 @@ export default function Blatt({ titel, untertitel, icon, farbe = '#0F8A82', onCl
         className="modal-panel w-full sm:max-w-md max-h-[92dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl outline-none"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          {icon && (
+          {onZurueck && <IconButton icon="arrow_back" onClick={onZurueck} aria-label="Zurück zur Auswahl" className="!w-11 !h-11" />}
+          {icon && !onZurueck && (
             <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${farbe}1f` }}>
               <span className="msym text-[22px]" style={{ color: farbe, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{icon}</span>
             </span>
@@ -55,7 +60,8 @@ export default function Blatt({ titel, untertitel, icon, farbe = '#0F8A82', onCl
           </div>
           <IconButton icon="close" onClick={onClose} aria-label="Schließen" className="!w-11 !h-11" />
         </div>
-        <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 ${fuss ? 'pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'}`}>{children}</div>
+        {fuss && <div className="flex-shrink-0 border-t border-kh-border/70 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{fuss}</div>}
       </div>
     </div>,
     document.body,
