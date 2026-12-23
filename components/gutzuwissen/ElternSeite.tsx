@@ -207,6 +207,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
 
       {/* Erlaubnisse */}
       <AnimateIn delay={60}>
+        <div id="erlaubnisse" className="scroll-mt-20" />
         <AbschnittsBadge titel="Erlaubnisse" icon="photo_camera" />
         <div className="kh-card p-4 sm:p-5">
           <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80">

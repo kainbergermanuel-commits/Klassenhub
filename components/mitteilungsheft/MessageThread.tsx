@@ -346,7 +346,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                       className="-mb-2 min-h-[40px] flex items-center gap-1 px-1 text-[12px] font-semibold text-kh-muted hover:text-kh-teal transition-colors"
                     >
                       <span className="msym text-[15px]" aria-hidden="true">lightbulb</span>
-                      Dauerhaft merken
+                      Den Eltern vorschlagen
                     </button>
                   )
                 )}

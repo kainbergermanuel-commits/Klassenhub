@@ -373,19 +373,18 @@ export function elternZeilen(kinder: KindRef[], aktivesKind: string | null, anga
   return kinder.flatMap(k => {
     const vorname = k.full_name.split(' ')[0]
     const wechselt = k.id !== aktivesKind
-    const ziel = '/gut-zu-wissen'
-    const href = wechselt ? `/api/active-child?childId=${k.id}&next=${encodeURIComponent(ziel)}` : ziel
+    const link = (ziel: string) => wechselt ? `/api/active-child?childId=${k.id}&next=${encodeURIComponent(ziel)}` : ziel
     const eigene = angaben.filter(a => a.student_id === k.id)
     const { vorschlaege, abgelaufen } = teileAngaben(eigene, heute)
     const bald = eigene.filter(a => laeuftBaldAb(a, heute))
     const offen = offeneFragen(zeilen, k.id, heute)
     const text = `Gut zu wissen · ${vorname}`
-    const z = (key: string, icon: string, titel: string): ElternHinweis => ({ key: `${k.id}-${key}`, icon, titel, text, href, wechselt })
+    const z = (key: string, icon: string, titel: string, anker = ''): ElternHinweis => ({ key: `${k.id}-${key}`, icon, titel, text, href: link(`/gut-zu-wissen${anker}`), wechselt })
     return [
       ...(vorschlaege.length ? [z('vorschlag', 'lightbulb', vorschlaege.length === 1 ? 'Dürfen wir uns das merken?' : `${vorschlaege.length} Vorschläge ansehen`)] : []),
       ...(bald.length ? [z('ablauf', 'event_repeat', bald.length === 1 ? 'Eine Angabe läuft bald aus' : `${bald.length} Angaben laufen bald aus`)] : []),
       ...(abgelaufen.length ? [z('aktuell', 'history', abgelaufen.length === 1 ? 'Eine Angabe ist ausgelaufen: noch aktuell?' : `${abgelaufen.length} Angaben sind ausgelaufen: noch aktuell?`)] : []),
-      ...(offen ? [z('erlaubnis', 'photo_camera', offen === 1 ? '1 Erlaubnis offen' : `${offen} Erlaubnisse offen`)] : []),
+      ...(offen ? [z('erlaubnis', 'photo_camera', offen === 1 ? '1 Erlaubnis offen' : `${offen} Erlaubnisse offen`, '#erlaubnisse')] : []),
     ]
   })
 }

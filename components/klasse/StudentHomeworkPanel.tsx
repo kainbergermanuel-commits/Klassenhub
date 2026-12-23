@@ -115,7 +115,7 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
                 aria-label={`Gut zu wissen: ${s.full_name}`}
                 title="Gut zu wissen"
               >
-                <span className="msym text-[20px]">info</span>
+                <span className="msym text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
               </button>
             )}
             <button

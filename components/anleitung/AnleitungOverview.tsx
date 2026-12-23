@@ -20,6 +20,8 @@ interface Guide {
   title: string
   roles: Role[]
   body: React.ReactNode
+  /** Nur in Klassen, für die „Gut zu wissen“ freigegeben ist. */
+  nurGutZuWissen?: boolean
 }
 
 const GUIDES: Guide[] = [
@@ -120,6 +122,24 @@ const GUIDES: Guide[] = [
     ),
   },
   {
+    icon: 'lightbulb',
+    title: 'Gut zu wissen',
+    roles: ['parent'],
+    nurGutZuWissen: true,
+    body: (
+      <>Hier steht, was Lehrpersonen länger wissen sollen, zum Beispiel eine Allergie oder eine Turnbefreiung, und welche Fotos Sie erlauben. Tippen Sie auf <b>Angabe machen</b>, wählen Sie ein Thema und wie lange es gilt. Sie können alles jederzeit ändern oder löschen. Ist Ihr Kind nur heute krank, melden Sie es bitte unter <b>Anwesenheit</b> ab.</>
+    ),
+  },
+  {
+    icon: 'lightbulb',
+    title: 'Gut zu wissen',
+    roles: ['teacher'],
+    nurGutZuWissen: true,
+    body: (
+      <>Unter <b>Klasse</b> sehen Sie, was die Eltern eingetragen haben, geordnet nach Situation: Ausflug, Sport, Foto oder Heimweg. Eintragen können nur die Eltern. Steht etwas Wichtiges im Mitteilungsheft, tippen Sie dort auf <b>Den Eltern vorschlagen</b>. Es gilt, sobald die Familie zustimmt.</>
+    ),
+  },
+  {
     icon: 'fact_check',
     title: 'Anwesenheit & Abmelden',
     roles: ['parent'],
@@ -147,8 +167,8 @@ const GUIDES: Guide[] = [
 
 /** "Erste Schritte" — der durchblätterbare Anleitungs-Hub. Akkordeon-Karten,
  *  die erste ist offen. Rollen-gefiltert (siehe GUIDES.roles). */
-export default function AnleitungOverview({ role, season }: { role: Role; season: string }) {
-  const guides = GUIDES.filter(g => g.roles.includes(role))
+export default function AnleitungOverview({ role, season, mitGutZuWissen = false }: { role: Role; season: string; mitGutZuWissen?: boolean }) {
+  const guides = GUIDES.filter(g => g.roles.includes(role) && (!g.nurGutZuWissen || mitGutZuWissen))
   const [open, setOpen] = useState<number>(0)
 
   // Die Seite wird von der Figur der LAUFENDEN Welt gesprochen, nicht mehr

@@ -117,6 +117,9 @@ function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubn
             ))}
           </div>
         )}
+        {nicht.some(n => n.stand === 'offen') && (
+          <p className="text-[13px] font-medium leading-snug text-kh-muted mt-3"><b>Offen:</b> Die Familie hat noch nicht geantwortet. Das zählt als Nein.</p>
+        )}
         {duerfen.length > 0 && (
           <details className="mt-3 group">
             <summary className="min-h-[44px] flex items-center gap-1 text-[13.5px] font-bold text-kh-teal cursor-pointer list-none [&::-webkit-details-marker]:hidden">

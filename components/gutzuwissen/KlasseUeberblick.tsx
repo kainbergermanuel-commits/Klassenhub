@@ -59,10 +59,11 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
 
   return (
     <section className="kh-card p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark mb-3">
+      <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark mb-1">
         <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
         Gut zu wissen
       </h2>
+      <p className="text-[13.5px] font-medium leading-snug text-kh-dark/75 mb-3">Die Eltern tragen ein, du schaust nach. Vorschlagen kannst du ihnen etwas beim einzelnen Kind oder im Mitteilungsheft.</p>
       {!daten ? (
         <Hinweis ton="achtung">Die Angaben der Eltern können gerade nicht geladen werden. Bitte nicht als „keine Angaben“ verstehen.</Hinweis>
       ) : (

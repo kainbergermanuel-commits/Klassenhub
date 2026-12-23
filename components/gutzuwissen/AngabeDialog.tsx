@@ -77,6 +77,10 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const fragtEinwilligung = eltern && brauchtEinwilligung(art) && !eingewilligt
   const datumOk = !!bis && bis >= heute && bis <= ende
   const bereit = body.trim().length > 0 && datumOk && (!fragtEinwilligung || ja) && !laedt
+  // Ein grauer Knopf ohne Grund lässt Menschen ratlos zurück.
+  const fehlt = !body.trim() ? 'Bitte noch kurz beschreiben, worum es geht.'
+    : !bis ? 'Bitte noch wählen, bis wann das gilt.'
+    : fragtEinwilligung && !ja ? 'Bitte noch oben das Häkchen für die Zustimmung setzen.' : null
   const chips: { label: string; wert: string }[] = [
     { label: '1 Woche', wert: plusTage(heute, 7) },
     { label: '1 Monat', wert: plusTage(heute, 30) },
@@ -147,6 +151,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
                 <span className={`block w-6 h-6 rounded-full bg-white shadow transition-[translate] ${notfall ? 'translate-x-5' : ''}`} />
               </span>
             </button>
+            <p className="text-[13px] font-medium text-kh-muted -mt-0.5">Steht dann bei den Lehrpersonen ganz oben.</p>
             {notfall && <Hinweis ton="achtung" className="mt-1.5">Bitte besprechen Sie das zusätzlich persönlich mit dem Klassenvorstand. Die App ersetzt kein Gespräch.</Hinweis>}
           </div>
         )}
@@ -178,6 +183,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 
         {fehler && <p role="alert" className="text-[13.5px] font-semibold text-[#B23F30]">{fehler}</p>}
 
+        {fehlt && <p className="text-[13.5px] font-semibold text-[#8A5E14] text-center -mb-2" aria-live="polite">{fehlt}</p>}
         <button onClick={speichern} disabled={!bereit} className="w-full min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold disabled:opacity-40 tap">
           {laedt ? 'Wird gespeichert…' : !eltern ? 'An die Familie senden' : vorhanden?.status === 'vorschlag' ? 'Zustimmen und speichern' : 'Speichern'}
         </button>
