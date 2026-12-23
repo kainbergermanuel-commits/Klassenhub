@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client'
 import Avatar from '@/components/ui/Avatar'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import type { Message } from '@/lib/types'
+import { weihnachtspost } from '@/lib/weihnachtspost'
+import WeihnachtsKarte from './WeihnachtsKarte'
 
 export type SenderAvatar = {
   name: string
@@ -109,7 +111,15 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
   const erledigterSprung = useRef<number | null>(null)
   const [leuchtet, setLeuchtet] = useState<string | null>(null)
   useEffect(() => {
-    if (!springt.current) endRef.current?.scrollIntoView({ block: 'end' })
+    if (springt.current) return
+    // Die Weihnachtskarte ist höher als das Heft: oben beim Bild beginnen.
+    const letzte = messages[messages.length - 1]
+    if (letzte && !letzte.deleted_at && weihnachtspost(letzte)) {
+      document.getElementById(`nachricht-${letzte.id}`)?.scrollIntoView({ block: 'start' })
+      return
+    }
+    endRef.current?.scrollIntoView({ block: 'end' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, expanded])
   useEffect(() => {
     if (!ziel || erledigterSprung.current === ziel.nr) return
@@ -219,6 +229,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
         const name = m.sender_id ? senderNames[m.sender_id] : undefined
         const avatar = m.sender_id ? senderAvatars[m.sender_id] : undefined
         const deleted = !!m.deleted_at || deletedLocal.has(m.id)
+        const post = deleted ? null : weihnachtspost(m)
         // Bestätigte Nachrichten bleiben stehen — sonst verlöre die Bestätigung ihren Sinn.
         const deletable = own && !deleted && !m.acknowledged_at && !ackedLocal.has(m.id)
         // Gezielt angeschrieben? Nur Elternnachrichten tragen einen Adressaten.
@@ -255,7 +266,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                   <Avatar name={avatar?.name ?? name ?? ''} color={avatar?.color ?? '#E8E4DC'} seed={avatar?.seed ?? null} hairColor={avatar?.hairColor} skinColor={avatar?.skinColor} size={32} />
                 </div>
               )}
-              <div className={`flex flex-col min-w-0 max-w-[78%] ${own ? 'items-end' : 'items-start'}`}>
+              <div className={`flex flex-col min-w-0 ${post ? 'flex-1' : 'max-w-[78%]'} ${own ? 'items-end' : 'items-start'}`}>
                 <div className="flex items-center gap-1.5 mb-1 px-1 text-[10.5px]">
                   {own ? (
                     <>
@@ -296,6 +307,8 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                     <span className="msym text-[16px] not-italic">block</span>
                     Nachricht gelöscht
                   </div>
+                ) : post ? (
+                  <WeihnachtsKarte titel={post.titel} leuchtet={leuchtet === m.id}>{linkify(post.text, false)}</WeihnachtsKarte>
                 ) : (
                 <div
                   className={`relative ${leuchtet === m.id ? 'heft-leuchten' : ''} px-4 py-2.5 text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] shadow-sm ${
