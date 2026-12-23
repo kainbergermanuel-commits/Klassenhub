@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { dispatch } from '@/lib/push/send'
-import { planeBriefing, planeKinder, planeNeueErinnerungen, planeVorabend, type GeplanterPush } from '@/lib/push/geplant'
+import { planeBriefing, planeGutZuWissen, planeKinder, planeNeueErinnerungen, planeVorabend, type GeplanterPush } from '@/lib/push/geplant'
 import { briefingDran, flammeTag, istRuhezeit, kinderDran, plusTage, vorabendDran, wienZeit } from '@/lib/push/zeitplan'
 
 export const maxDuration = 60
@@ -18,6 +18,7 @@ function secretMatches(given: string | null, expected: string | undefined): bool
  * auf (supabase/feature-push-ausbau.sql), geschützt über x-push-secret.
  *
  *  - neue Erinnerungen → Eltern, sofort (in der Ruhezeit 20–7 Uhr gewartet)
+ *  - Gut zu wissen     → Eltern: neuer Vorschlag, Angabe läuft bald aus
  *  - 18:00 So–Do       → Eltern: alles für morgen in einem Push
  *  - 7:15 Mo–Fr        → Lehrpersonen: Morgen-Briefing
  *  - 17:00 So–Do       → Kinder: Morgen fällig (Do: Flamme)
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   if (istRuhezeit(minuten)) return NextResponse.json({ skipped: 'Ruhezeit', datum, minuten })
 
   const db = createServiceClient()
-  const plaene: GeplanterPush[] = [...await planeNeueErinnerungen(db, datum)]
+  const plaene: GeplanterPush[] = [...await planeNeueErinnerungen(db, datum), ...await planeGutZuWissen(db, datum)]
   if (vorabendDran(minuten, wochentag)) plaene.push(...await planeVorabend(db, datum, plusTage(datum, 1)))
   if (briefingDran(minuten, wochentag)) plaene.push(...await planeBriefing(db, datum, wochentag))
   if (kinderDran(minuten, wochentag)) plaene.push(...await planeKinder(db, datum, flammeTag(wochentag)))

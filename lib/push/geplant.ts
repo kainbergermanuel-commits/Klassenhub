@@ -5,7 +5,9 @@ import { briefingText, flammeText, morgenText, vorabendText, zeile } from './zei
 import { isHwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
 import { naechsterSchultag, vorherigerSchultag } from '@/lib/woche'
-import { zeigtMeineWoche } from '@/lib/vorschau'
+import { gutZuWissenFrei, zeigtMeineWoche } from '@/lib/vorschau'
+import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
+import { laeuftBaldAb, neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
 
 // Pläne für die zeitgesteuerten Push-Nachrichten. Jeder Plan trägt einen
 // Protokoll-Schlüssel (logKey): der Cron-Endpunkt verschickt nur, was unter
@@ -102,7 +104,9 @@ export async function planeBriefing(db: SupabaseClient, heute: string, wochentag
       db.from('events').select('class_id,title,subject_short').in('class_id', ids).eq('category', 'schularbeit').eq('start_date', heute),
     ])
 
+    const gzw = await gutZuWissenZahlen(db, id, ids, heute)
     const text = briefingText({
+      ...gzw,
       abwesend: klassen.map(k => ({ klasse: k.name, anzahl: (att ?? []).filter(a => a.class_id === k.id).length })),
       offeneMeldungen: (offen ?? []).length,
       aufsichten: (aufs ?? []).sort((a, b) => a.break_slot - b.break_slot)
@@ -117,6 +121,54 @@ export async function planeBriefing(db: SupabaseClient, heute: string, wochentag
     })
   }
   return plaene
+}
+
+/** Gut zu wissen fürs Briefing: nur Anzahlen, nie Namen oder Inhalte. */
+async function gutZuWissenZahlen(db: SupabaseClient, teacherId: string, klassen: string[], heute: string) {
+  let neu = 0, widerrufe = 0
+  for (const classId of klassen.filter(gutZuWissenFrei)) {
+    const { data: kinder } = await db.from('profiles').select('id').eq('class_id', classId).eq('role', 'student')
+    const [daten, zuletzt] = await Promise.all([
+      ladeGutZuWissen(db, (kinder ?? []).map((k: { id: string }) => k.id)),
+      ladeZuletztGesehen(db, teacherId, classId),
+    ])
+    if (!daten) continue
+    neu += neueAngaben(daten.angaben, zuletzt, heute).length
+    widerrufe += offeneWiderrufe(daten.erlaubnisse).length
+  }
+  return { neueAngaben: neu, widerrufe }
+}
+
+/**
+ * Gut zu wissen → Eltern: ein neuer Vorschlag, oder eine Angabe läuft in
+ * wenigen Tagen aus. Ohne Inhalt, der Text steht auf dem Sperrbildschirm.
+ */
+export async function planeGutZuWissen(db: SupabaseClient, heute: string): Promise<GeplanterPush[]> {
+  const { data: klassen } = await db.from('gut_zu_wissen_klassen').select('class_id').eq('enabled', true)
+  const frei = ((klassen ?? []) as { class_id: string }[]).map(k => k.class_id).filter(gutZuWissenFrei)
+  if (frei.length === 0) return []
+  const { data: kinder } = await db.from('profiles').select('id,class_id').in('class_id', frei).eq('role', 'student')
+  const liste = (kinder ?? []) as { id: string; class_id: string }[]
+  const daten = await ladeGutZuWissen(db, liste.map(k => k.id), false)
+  // Vorschläge nur vom letzten Tag: länger merkt sich push_log nur 30 Tage.
+  const seit = Date.now() - 24 * 3600 * 1000
+  const anlass = (daten?.angaben ?? []).filter(a =>
+    a.status === 'vorschlag' ? Date.parse(a.created_at) > seit : laeuftBaldAb(a, heute))
+  if (anlass.length === 0) return []
+  const { data: links } = await db.from('parent_children').select('parent_id,student_id').in('student_id', anlass.map(a => a.student_id))
+  return anlass.map(a => {
+    const neu = a.status === 'vorschlag'
+    return {
+      kind: neu ? 'messages' as const : 'reminders' as const,
+      classId: liste.find(k => k.id === a.student_id)!.class_id,
+      logKey: `gzw-${neu ? 'vorschlag' : 'ablauf'}-${a.id}-${neu ? '' : a.valid_until}`,
+      recipientIds: ((links ?? []) as { parent_id: string; student_id: string }[]).filter(l => l.student_id === a.student_id).map(l => l.parent_id),
+      title: 'Gut zu wissen',
+      body: neu ? 'Eine Lehrperson hat einen Vorschlag für Sie' : 'Eine Angabe läuft bald aus. Gilt sie weiter?',
+      url: `/api/active-child?childId=${a.student_id}&next=${encodeURIComponent('/gut-zu-wissen')}`,
+      tag: `gzw-${a.id}`,
+    }
+  })
 }
 
 type Hue = { id: string; class_id: string; due_date: string; subject: string | null; subject_short: string | null; title: string; excluded_student_ids: string[] | null }

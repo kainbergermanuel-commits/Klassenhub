@@ -68,6 +68,9 @@ export interface BriefingDaten {
   aufsichten: string[]
   /** Schularbeiten heute, z. B. "Englisch 1b". */
   schularbeiten: string[]
+  /** Gut zu wissen: neue Angaben und offene Widerrufe (nur Anzahl). */
+  neueAngaben?: number
+  widerrufe?: number
 }
 
 /** Text des Morgen-Briefings. null = nichts zu sagen, dann kein Push. */
@@ -78,6 +81,8 @@ export function briefingText(d: BriefingDaten): string | null {
   if (d.offeneMeldungen > 0) teile.push(`${d.offeneMeldungen} ${d.offeneMeldungen === 1 ? 'Meldung' : 'Meldungen'} offen`)
   if (d.aufsichten.length) teile.push(`Aufsicht ${d.aufsichten.join(', ')}`)
   if (d.schularbeiten.length) teile.push(`Schularbeit ${d.schularbeiten.join(', ')}`)
+  if (d.neueAngaben) teile.push(`Gut zu wissen: ${d.neueAngaben} neu`)
+  if (d.widerrufe) teile.push(`${d.widerrufe} ${d.widerrufe === 1 ? 'Foto-Erlaubnis' : 'Foto-Erlaubnisse'} zurückgezogen`)
   return teile.length ? zeile(teile) : null
 }
 

@@ -4,7 +4,11 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { getClass, getParentsOfStudents } from '@/lib/auth'
-import { todayISO } from '@/lib/date'
+import { todayISO, todayLocal } from '@/lib/date'
+import { gutZuWissenFrei } from '@/lib/vorschau'
+import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
+import { SITUATIONEN } from '@/lib/gutZuWissen'
+import KlasseUeberblick from '@/components/gutzuwissen/KlasseUeberblick'
 import StudentHomeworkPanel from '@/components/klasse/StudentHomeworkPanel'
 import KlasseManageBar from '@/components/klasse/KlasseManageBar'
 import Avatar from '@/components/ui/Avatar'
@@ -12,7 +16,8 @@ import PageHeader from '@/components/layout/PageHeader'
 import AnimateIn from '@/components/ui/AnimateIn'
 import type { Profile, Homework } from '@/lib/types'
 
-export default async function KlassePage() {
+export default async function KlassePage({ searchParams }: { searchParams: Promise<{ ansicht?: string }> }) {
+  const { ansicht } = await searchParams
   const { user, profile, activeClassId } = await getEffectiveAuth()
   if (!user) redirect('/login')
   if (!profile || profile.role !== 'teacher' || !activeClassId) redirect('/')
@@ -49,6 +54,16 @@ export default async function KlassePage() {
     }
   }
 
+  // Gut zu wissen: nur freigegebene Klassen (lib/vorschau.ts).
+  const mitGzw = gutZuWissenFrei(activeClassId)
+  const [gzw, gzwZuletzt] = mitGzw
+    ? await Promise.all([
+        ladeGutZuWissen(supabase, studentList.map(s => s.id)),
+        ladeZuletztGesehen(supabase, user.id, activeClassId),
+      ])
+    : [null, null]
+  const heute = todayLocal()
+
   return (
     <>
       <PageHeader
@@ -57,6 +72,20 @@ export default async function KlassePage() {
         subtitle={`${klass?.school} · ${studentList.length} Schüler:innen · ${parentList.length} Elternteile`}
         gradient="from-kh-violet to-[#7C86D6]"
       />
+
+      {mitGzw && (
+        <AnimateIn delay={0} className="mb-6">
+          <KlasseUeberblick
+            key={activeClassId}
+            classId={activeClassId}
+            kinder={studentList}
+            daten={gzw}
+            zuletzt={gzwZuletzt}
+            heute={heute}
+            start={SITUATIONEN.find(s => s.key === ansicht)?.key ?? null}
+          />
+        </AnimateIn>
+      )}
 
       {/* Schüler */}
       <AnimateIn delay={0} className="mb-6">
@@ -75,6 +104,7 @@ export default async function KlassePage() {
           homework={homeworkList}
           completionsByStudent={completionsByStudent}
           today={todayISO()}
+          gutZuWissen={gzw ? { ...gzw, heute } : null}
         />
       </AnimateIn>
 

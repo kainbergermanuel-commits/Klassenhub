@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { buildClassColorMap, classColorFrom } from '@/lib/classLabelColor'
 import { supervisionBreak, type SupervisionBreak } from '@/lib/supervisionSlots'
@@ -45,6 +46,8 @@ export interface AgendaData {
   /** Gangaufsichten der Lehrperson (nur Lehrer; Eltern lassen es weg). day 1=Mo…5=Fr,
    *  breakSlot 0=vor der 1. Stunde, N=Pause nach der N. Stunde, location Freitext. */
   supervisions?: { day: number; breakSlot: number; location: string }[]
+  /** „Turnen 1t: 2 Kinder befreit“, führt zur Klasse (nur Lehrer). */
+  turnHinweis?: string | null
 }
 
 
@@ -248,6 +251,14 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
           onOpenPlanning={(d) => { setPopupWeek(weekStart); setPopupDay(d) }}
           weekNote={showPlanningLinks ? weekNote : null}
         />
+      )}
+
+      {view === 'tag' && data.turnHinweis && (
+        <Link href="/klasse?ansicht=sport" className="mt-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-white/70 ring-1 ring-inset ring-[#7C8A89]/20 px-3 text-[13px] font-bold text-kh-dark tap">
+          <span className="msym text-[18px] text-kh-teal" aria-hidden="true">lightbulb</span>
+          <span className="flex-1 min-w-0">{data.turnHinweis}</span>
+          <span className="msym text-[18px] text-kh-muted" aria-hidden="true">chevron_right</span>
+        </Link>
       )}
 
       {popupDay !== null && (

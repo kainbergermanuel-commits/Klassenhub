@@ -59,3 +59,20 @@ export function chatStatus(classId: string | null | undefined): ChatStatus {
   if (CHAT_BALD_KLASSEN.has(classId)) return 'bald'
   return null
 }
+
+/**
+ * Gut zu wissen: Angaben und Erlaubnisse der Eltern (docs/plan-gut-zu-wissen.md).
+ *
+ * Freischalten braucht ZWEI Schritte: die Klasse hier eintragen und in der
+ * Datenbank `gut_zu_wissen_klassen` auf enabled = true setzen.
+ * ⚠️ Vor der ersten echten Klasse: Freigabe der Schulleitung (Plan, Abschnitt 6).
+ * ⚠️ Die Hinweise auf der Startseite gibt es nur in „Eltern-Woche“
+ * (zeigtMeineWoche), noch nicht in der bisherigen Eltern-Startseite.
+ */
+const GUT_ZU_WISSEN_KLASSEN = new Set<string>([
+  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t, seit 23.12.2026
+])
+
+export function gutZuWissenFrei(classId: string | null | undefined): boolean {
+  return !!classId && GUT_ZU_WISSEN_KLASSEN.has(classId)
+}

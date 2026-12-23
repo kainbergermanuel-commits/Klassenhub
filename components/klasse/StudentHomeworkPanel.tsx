@@ -10,12 +10,16 @@ import { dueInfo } from '@/lib/date'
 import { dueDateFor } from '@/lib/homework'
 import { hwForStudent } from '@/lib/homeworkScope'
 import type { Homework, Profile } from '@/lib/types'
+import { istGueltig, type Angabe, type ErlaubnisZeile } from '@/lib/gutZuWissen'
+import KindAngaben from '@/components/gutzuwissen/KindAngaben'
 
 interface Props {
   students: Profile[]
   homework: Homework[]
   completionsByStudent: Record<string, { homeworkId: string; completedAt: string; confirmedAt: string | null }[]>
   today: string
+  /** Angaben der Eltern. null = Klasse nicht freigegeben oder nicht geladen. */
+  gutZuWissen?: { angaben: Angabe[]; erlaubnisse: ErlaubnisZeile[]; heute: string } | null
 }
 
 function getWeekNumber(dateStr: string): number {
@@ -24,7 +28,7 @@ function getWeekNumber(dateStr: string): number {
   return Math.ceil(((d.getTime() - start.getTime()) / 86400000 + start.getDay() + 1) / 7)
 }
 
-export default function StudentHomeworkPanel({ students, homework, completionsByStudent, today }: Props) {
+export default function StudentHomeworkPanel({ students, homework, completionsByStudent, today, gutZuWissen = null }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeSubject, setActiveSubject] = useState<string | null>(null)
 
@@ -55,6 +59,12 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
     }
     return Array.from(seen.values())
   }, [studentHomework])
+
+  // Nur DASS es etwas gibt, nie was: die Liste steht oft am Beamer.
+  const mitAngabe = useMemo(
+    () => new Set((gutZuWissen?.angaben ?? []).filter(a => istGueltig(a, gutZuWissen!.heute)).map(a => a.student_id)),
+    [gutZuWissen],
+  )
 
   // Reset filter when switching student
   useEffect(() => { setActiveSubject(null) }, [selectedId])
@@ -98,10 +108,20 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
                 <SpecialRolePicker studentId={s.id} currentRole={s.special_role ?? null} />
               </div>
             </div>
+            {mitAngabe.has(s.id) && (
+              <button
+                onClick={() => setSelectedId(s.id)}
+                className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-kh-teal hover:bg-[#EEF9F7] transition-colors"
+                aria-label={`Gut zu wissen: ${s.full_name}`}
+                title="Gut zu wissen"
+              >
+                <span className="msym text-[20px]">info</span>
+              </button>
+            )}
             <button
               onClick={() => setSelectedId(s.id)}
               className="w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-teal hover:bg-[#EEF9F7] transition-colors"
-              title="Hausübungen anzeigen"
+              title={gutZuWissen ? 'Kinderblatt öffnen' : 'Hausübungen anzeigen'}
             >
               <span className="msym text-[20px]" style={{ fontVariationSettings: "'FILL' 0, 'wght' 300" }}>assignment</span>
             </button>
@@ -174,6 +194,11 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-6">
+              {gutZuWissen && (
+                <div className="pb-4 border-b border-kh-border/60">
+                  <KindAngaben key={selected.id} kind={selected} angaben={gutZuWissen.angaben} erlaubnisse={gutZuWissen.erlaubnisse} heute={gutZuWissen.heute} />
+                </div>
+              )}
               <StudentHomeworkStats
                 homework={studentHomework}
                 doneIds={doneIds}

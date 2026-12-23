@@ -8,6 +8,9 @@ import TeacherBooklets from '@/components/mitteilungsheft/TeacherBooklets'
 import AnimateIn from '@/components/ui/AnimateIn'
 import type { SenderAvatar } from '@/components/mitteilungsheft/MessageThread'
 import type { Message } from '@/lib/types'
+import { todayLocal } from '@/lib/date'
+import { gutZuWissenFrei } from '@/lib/vorschau'
+import { ladeGutZuWissen } from '@/lib/gutZuWissenDaten'
 import type { AddressableTeacher } from '@/lib/messages'
 
 export default async function MitteilungsheftPage({ searchParams }: { searchParams: Promise<{ heft?: string; nachricht?: string }> }) {
@@ -177,6 +180,9 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
     (childrenByParent[p.id] ?? []).some(id => idsAktiveKlasse.has(id)),
   )
 
+  // Gut zu wissen (nur freigegebene Klassen, lib/vorschau.ts)
+  const gzw = gutZuWissenFrei(activeClassId) ? await ladeGutZuWissen(supabase, students.map(s => s.id), false) : null
+
   return (
     <AnimateIn delay={0}>
       <TeacherBooklets
@@ -193,6 +199,7 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
         childrenByParent={childrenByParent}
         classId={activeClassId}
         andereKlassen={andereKlassen}
+        gutZuWissen={gzw ? { angaben: gzw.angaben, heute: todayLocal() } : null}
         initialParentId={heft && parents.some(p => p.id === heft) ? heft : null}
       />
     </AnimateIn>

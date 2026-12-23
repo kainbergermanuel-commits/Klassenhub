@@ -30,6 +30,10 @@ interface Props {
   // Elternteil bestaetigt eine Nachricht ("Zur Kenntnis genommen").
   // Liefert false, wenn nicht gespeichert wurde. Fehlt in der Rollenvorschau.
   onAcknowledge?: (id: string) => Promise<boolean>
+  /** Lehrperson: Elternnachricht für „Gut zu wissen“ vorschlagen. */
+  onMerken?: (m: Message) => void
+  /** Nachrichten, aus denen schon ein Vorschlag oder eine Angabe wurde. */
+  gemerkt?: Set<string>
   /** Zu dieser Nachricht springen und sie kurz hervorheben. */
   ziel?: { id: string; nr: number } | null
 }
@@ -101,7 +105,7 @@ function linkify(text: string, own: boolean) {
 
 const INITIAL_COUNT = 4
 
-export default function MessageThread({ messages, side, currentUserId, senderNames = {}, senderAvatars = {}, onAcknowledge, ziel = null }: Props) {
+export default function MessageThread({ messages, side, currentUserId, senderNames = {}, senderAvatars = {}, onAcknowledge, onMerken, gemerkt, ziel = null }: Props) {
   const endRef = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
   // Optimistisch: sofort als bestätigt anzeigen, bevor der Server-Refresh durch ist.
@@ -328,6 +332,23 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                 >
                   {linkify(m.body, own)}
                 </div>
+                )}
+                {onMerken && kind === 'parent' && !deleted && (
+                  gemerkt?.has(m.id) ? (
+                    <span className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-kh-teal">
+                      <span className="msym text-[15px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
+                      Bei „Gut zu wissen“
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => onMerken(m)}
+                      title="Der Familie für „Gut zu wissen“ vorschlagen"
+                      className="-mb-2 min-h-[40px] flex items-center gap-1 px-1 text-[12px] font-semibold text-kh-muted hover:text-kh-teal transition-colors"
+                    >
+                      <span className="msym text-[15px]" aria-hidden="true">lightbulb</span>
+                      Dauerhaft merken
+                    </button>
+                  )
                 )}
                 {m.requires_ack && !deleted && (() => {
                   const acked = !!m.acknowledged_at || ackedLocal.has(m.id)

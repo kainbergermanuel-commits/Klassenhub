@@ -4,9 +4,11 @@ import { createClient } from '@/lib/supabase/server'
 import { hwForStudent } from '@/lib/homeworkScope'
 import { getAuth, getClass, getTeacherClasses, getActiveChildId, getParentChildren, getParentsOfStudents } from '@/lib/auth'
 import { getEffectiveAuth } from '@/lib/previewAuth'
-import { todayISO } from '@/lib/date'
+import { todayISO, todayLocal } from '@/lib/date'
 import { isUnreadForTeacher } from '@/lib/messages'
-import { chatStatus } from '@/lib/vorschau'
+import { chatStatus, gutZuWissenFrei } from '@/lib/vorschau'
+import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
+import { neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
 import BodyTheme from '@/components/layout/BodyTheme'
 import Sidebar from '@/components/layout/Sidebar'
 import MobileHeader from '@/components/layout/MobileHeader'
@@ -21,7 +23,7 @@ import type { Profile, Class } from '@/lib/types'
  *  auf true setzen. Der Code dahinter bleibt unverändert. */
 const ROLE_PREVIEW_BAR_ENABLED = false
 
-function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, messageUnread: number, attendancePending: number, chatShown: boolean, chatUnread: number) {
+function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, messageUnread: number, attendancePending: number, chatShown: boolean, chatUnread: number, gzwShown: boolean, gzwNeu: number) {
   const isTeacher = profile.role === 'teacher'
   // Klassenchat: nur Kinder und Lehrpersonen, nie Eltern (siehe lib/vorschau.ts).
   const chat = chatShown ? [{ href: '/chat', icon: 'forum', label: 'Klassenchat', badge: chatUnread || undefined, badgeKind: 'new' as const }] : []
@@ -45,7 +47,7 @@ function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, mess
     ...chat,
     { href: '/erinnerungen', icon: 'push_pin', label: 'Erinnerungen', badge: reminderUnread || undefined, badgeKind: 'new' as const },
     { href: '/termine', icon: 'calendar_month', label: 'Termine' },
-    { href: '/klasse', icon: 'groups', label: 'Klasse', section: 'Verwaltung' },
+    { href: '/klasse', icon: 'groups', label: 'Klasse', badge: gzwNeu || undefined, badgeKind: 'new' as const, section: 'Verwaltung' },
     ...(profile.is_admin ? [
       { href: '/admin', icon: 'admin_panel_settings', label: 'Admin' },
     ] : []),
@@ -83,6 +85,7 @@ function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, mess
     { href: '/stundenplan', icon: 'calendar_view_week', label: 'Stundenplan' },
     { href: '/anwesenheit', icon: 'fact_check', label: 'Anwesenheit' },
     { href: '/dienste', icon: 'cleaning_services', label: 'Dienste' },
+    ...(gzwShown ? [{ href: '/gut-zu-wissen', icon: 'lightbulb', label: 'Gut zu wissen' }] : []),
     { href: '/mitteilungsheft', icon: 'menu_book', label: 'Mitteilungsheft', badge: messageUnread || undefined, badgeKind: 'new' as const, section: 'Kommunikation' },
     { href: '/erinnerungen', icon: 'push_pin', label: 'Erinnerungen', badge: reminderUnread || undefined, badgeKind: 'new' as const },
     { href: '/termine', icon: 'calendar_month', label: 'Termine' },
@@ -191,6 +194,18 @@ async function computeChatBadge(profile: Profile, userId: string, classId: strin
   return count ?? 0
 }
 
+/** Lehrperson: neue Angaben der Eltern und offene Widerrufe. */
+async function computeGzwBadge(profile: Profile, userId: string, classId: string | null): Promise<number> {
+  if (!classId || profile.role !== 'teacher' || !gutZuWissenFrei(classId)) return 0
+  const supabase = await createClient()
+  const { data: kinder } = await supabase.from('profiles').select('id').eq('class_id', classId).eq('role', 'student')
+  const [daten, zuletzt] = await Promise.all([
+    ladeGutZuWissen(supabase, (kinder ?? []).map(k => k.id)),
+    ladeZuletztGesehen(supabase, userId, classId),
+  ])
+  return daten ? neueAngaben(daten.angaben, zuletzt, todayLocal()).length + offeneWiderrufe(daten.erlaubnisse).length : 0
+}
+
 /** Anzahl für das HÜ-Badge je Rolle (offen bzw. aktiv). */
 async function computeHwBadge(profile: Profile, classId: string | null): Promise<number> {
   if (!classId) return 0
@@ -251,7 +266,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // gleichzeitig laden statt nacheinander. Das spart beim Kaltstart mehrere
   // Datenbank-Rundreisen, bevor das erste Byte zum Handy geht.
   // Kinder-Umschalter: nur für echte Elternkonten, und nur wenn mehr als eines.
-  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending, chatUnread] = await Promise.all([
+  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending, chatUnread, gzwNeu] = await Promise.all([
     getClass(activeClassId),
     realProfile.role === 'teacher' ? getTeacherClasses(realProfile.id) : Promise.resolve([]),
     profile.role === 'parent' ? getParentChildren(profile.id) : Promise.resolve([]),
@@ -261,9 +276,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     computeMessageBadge(profile, user.id, activeClassId),
     computeAttendanceBadge(profile, activeClassId),
     computeChatBadge(profile, user.id, activeClassId),
+    computeGzwBadge(profile, user.id, activeClassId),
   ])
   const chatShown = profile.role !== 'parent' && chatStatus(activeClassId) !== null
-  const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending, chatShown, chatUnread)
+  const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending, chatShown, chatUnread, gutZuWissenFrei(activeClassId), gzwNeu)
 
   // Preview bar: nur für echten Lehrer
   let previewRole: string | null = null

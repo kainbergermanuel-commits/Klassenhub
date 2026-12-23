@@ -1,4 +1,7 @@
 import { offeneBestaetigungen } from '@/lib/heftBestaetigungen'
+import { gutZuWissenFrei } from '@/lib/vorschau'
+import { ladeGutZuWissen } from '@/lib/gutZuWissenDaten'
+import { elternZeilen, istGueltig, istKlasse, istTurnfach } from '@/lib/gutZuWissen'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -321,7 +324,18 @@ export default async function HomePage() {
     const jsDay = new Date(`${today}T00:00:00`).getDay() // 0=So … 6=Sa
     const todayWeekday = jsDay === 0 ? 7 : jsDay // 1=Mo … 7=So
     const [{ data: timetableEntries }, { data: planningNotes }, { data: supervisionRows }] = await agendaP
+    // Turnen heute in einer freigegebenen Klasse: wie viele sind befreit?
+    // Nur die Anzahl, die Startseite steht oft am Beamer. Gilt für die gerade
+    // aktive Klasse, weil der eigene Stundenplan die Klasse nur als Text kennt.
+    let turnHinweis: string | null = null
+    if (gutZuWissenFrei(activeClassId) && (timetableEntries ?? []).some(e => e.day === todayWeekday && istTurnfach(e.subject) && istKlasse(e.class_label ?? '', klass?.name ?? ''))) {
+      const gzw = await ladeGutZuWissen(supabase, students.map(s => s.id), false)
+      const befreit = new Set((gzw?.angaben ?? []).filter(a => a.art === 'turnen' && istGueltig(a, todayLocal())).map(a => a.student_id)).size
+      if (befreit > 0) turnHinweis = `Turnen ${klass?.name}: ${befreit === 1 ? '1 Kind befreit' : `${befreit} Kinder befreit`}`
+    }
+
     const agenda = {
+      turnHinweis,
       title: 'Heutige Agenda',
       icon: 'today',
       entries: (timetableEntries ?? []).map(e => ({
@@ -841,10 +855,15 @@ export default async function HomePage() {
     // immer zusammen umgestellt werden. Maßgeblich ist die Klasse des gerade
     // gewählten Kindes (Geschwister in zwei Klassen sehen je ihre Ansicht).
     if (child && zeigtMeineWoche(activeClassId)) {
-      const daten = await ladeElternWoche({
-        supabase, childId: child.id, classId: activeClassId, heute: today,
-        homeworkAll, duties, dutyWeekStart,
-      })
+      // Gut zu wissen: Hinweise zu allen Kindern in freigegebenen Klassen.
+      const gzwKinder = kinder.filter(k => gutZuWissenFrei(k.class_id))
+      const [daten, gzw] = await Promise.all([
+        ladeElternWoche({
+          supabase, childId: child.id, classId: activeClassId, heute: today,
+          homeworkAll, duties, dutyWeekStart,
+        }),
+        gzwKinder.length > 0 ? ladeGutZuWissen(supabase, gzwKinder.map(k => k.id)) : null,
+      ])
       return (
         <ElternWocheHome
           fullName={profile.full_name}
@@ -862,6 +881,7 @@ export default async function HomePage() {
           dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
           pendingConfirmations={daten.pendingConfirmations}
           heftOffen={heftOffen}
+          gzwZeilen={gzw ? elternZeilen(gzwKinder, child.id, gzw.angaben, gzw.erlaubnisse, todayLocal()) : []}
           nudgedHomeworkIds={daten.nudgedHomeworkIds}
           absences={daten.absences}
           agenda={daten.agenda}

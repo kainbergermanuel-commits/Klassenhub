@@ -61,7 +61,8 @@ export default function DatePicker({
   const ref = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const sel = new Date(`${value}T00:00:00`)
+  // Ohne Wert (noch nichts gewählt) beginnt der Kalender im heutigen Monat.
+  const sel = new Date(`${value || todayISO()}T00:00:00`)
   const [viewYear, setViewYear] = useState(sel.getFullYear())
   const [viewMonth, setViewMonth] = useState(sel.getMonth())
 
@@ -95,7 +96,7 @@ export default function DatePicker({
   // Springt der Wert von außen in einen anderen Monat (z.B. weil das Enddatum
   // dem Startdatum nachgezogen wird), muss die Kalenderansicht mitwandern.
   useEffect(() => {
-    const d = new Date(`${value}T00:00:00`)
+    const d = new Date(`${value || todayISO()}T00:00:00`)
     setViewYear(d.getFullYear())
     setViewMonth(d.getMonth())
   }, [value])

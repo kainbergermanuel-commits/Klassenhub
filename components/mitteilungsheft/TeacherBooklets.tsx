@@ -12,6 +12,11 @@ import MessageThread, { type SenderAvatar } from './MessageThread'
 import PageHeader from '@/components/layout/PageHeader'
 import type { Message } from '@/lib/types'
 import { isUnreadForTeacher } from '@/lib/messages'
+import type { Angabe } from '@/lib/gutZuWissen'
+import HeftAngaben from '@/components/gutzuwissen/HeftAngaben'
+import AngabeDialog from '@/components/gutzuwissen/AngabeDialog'
+
+type GutZuWissen = { angaben: Angabe[]; heute: string } | null
 
 type ParentLite = {
   id: string
@@ -52,6 +57,8 @@ interface Props {
   childrenByParent: Record<string, string[]>
   /** Ungelesene Nachrichten an mich in meinen anderen Klassen. */
   andereKlassen?: { classId: string; className: string; count: number }[]
+  /** Angaben der Eltern. null = Klasse nicht freigegeben oder nicht geladen. */
+  gutZuWissen?: GutZuWissen
   /** Heft, das gleich offen sein soll (Push-Link ?heft=…). */
   initialParentId?: string | null
 }
@@ -63,7 +70,7 @@ function familyInitial(full: string) {
   return (full.replace(/^Fam\.\s*/i, '').trim()[0] ?? '?').toUpperCase()
 }
 
-export default function TeacherBooklets({ parents, students, allParents, allStudents, classes, messages, broadcastMessages, userId, ownName, classId, senderProfiles, childrenByParent, andereKlassen = [], initialParentId = null }: Props) {
+export default function TeacherBooklets({ parents, students, allParents, allStudents, classes, messages, broadcastMessages, userId, ownName, classId, senderProfiles, childrenByParent, andereKlassen = [], gutZuWissen = null, initialParentId = null }: Props) {
   const router = useRouter()
   const [openParentId, setOpenParentId] = useState<string | null>(initialParentId)
   const [wechselt, setWechselt] = useState<string | null>(null)
@@ -203,6 +210,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
         senderNames={senderNames}
         senderAvatars={senderAvatars}
         classId={classId}
+        gutZuWissen={gutZuWissen}
         onBack={() => setOpenParentId(null)}
       />
     )
@@ -332,7 +340,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
 }
 
 function TeacherThread({
-  parent, kinder, messages, userId, senderNames, senderAvatars, classId, onBack,
+  parent, kinder, messages, userId, senderNames, senderAvatars, classId, gutZuWissen, onBack,
 }: {
   parent: ParentLite
   kinder: StudentLite[]
@@ -341,9 +349,12 @@ function TeacherThread({
   senderNames: Record<string, string>
   senderAvatars: Record<string, SenderAvatar>
   classId: string
+  gutZuWissen: GutZuWissen
   onBack: () => void
 }) {
   const router = useRouter()
+  const [vorschlag, setVorschlag] = useState<Message | null>(null)
+  const gemerkt = useMemo(() => new Set((gutZuWissen?.angaben ?? []).map(a => a.message_id).filter((id): id is string => !!id)), [gutZuWissen])
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [fehler, setFehler] = useState(false)
@@ -405,11 +416,20 @@ function TeacherThread({
             </p>
           )}
         </div>
+        {gutZuWissen && <HeftAngaben kinder={kinder} angaben={gutZuWissen.angaben} heute={gutZuWissen.heute} />}
       </div>
 
       <FadingScroll>
-        <MessageThread messages={messages} side="teacher" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} />
+        <MessageThread messages={messages} side="teacher" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars}
+          onMerken={gutZuWissen && kinder.length > 0 ? setVorschlag : undefined} gemerkt={gemerkt} />
       </FadingScroll>
+
+      {vorschlag && gutZuWissen && (
+        <AngabeDialog
+          rolle="teacher" kinder={kinder} heute={gutZuWissen.heute} vorlage={{ messageId: vorschlag.id, text: vorschlag.body }}
+          onClose={() => setVorschlag(null)} onFertig={() => { setVorschlag(null); router.refresh() }}
+        />
+      )}
 
       {fehler && (
         <p role="alert" className="pt-2 text-[13px] font-semibold text-kh-red">

@@ -12,6 +12,8 @@ import Avatar from '@/components/ui/Avatar'
 import IconButton from '@/components/ui/IconButton'
 import DatePicker from '@/components/ui/DatePicker'
 import type { CalendarEvent } from '@/lib/types'
+import AusflugKnopf from '@/components/gutzuwissen/AusflugKnopf'
+import { gutZuWissenFrei } from '@/lib/vorschau'
 
 interface Props {
   today: string
@@ -233,6 +235,10 @@ export default function AddEventModal({
               ))}
             </div>
           </div>
+
+          {!isStudent && category === 'ausflug' && gutZuWissenFrei(classId) && (
+            <AusflugKnopf classId={classId} nurKinder={selectedIds.size > 0 ? [...selectedIds] : null} heute={today} mitDruck={false} className="-my-1 self-start" />
+          )}
 
           {/* Fach — nur bei Schularbeit und Prüfung, damit das Formular bei
               allen anderen Kategorien unverändert schlank bleibt. */}

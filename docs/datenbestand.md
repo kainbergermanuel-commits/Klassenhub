@@ -15,7 +15,8 @@ eine Tabelle dazukommt, muss die Seite nachgezogen werden.
 ## 1. Aktiv genutzte Tabellen
 
 31 Tabellen werden im Code tatsächlich abgefragt (28 im Stand vom 2026-08-14,
-dazu die drei Tabellen der Lerngruppen vom 2026-09-12).
+dazu die drei Tabellen der Lerngruppen vom 2026-09-12). Seit 2026-12-23 kommen
+die vier Tabellen von „Gut zu wissen“ dazu (nur Testklasse, siehe unten).
 
 `todos` und `todo_completions` werden **nicht mehr abgefragt**, seit das
 Wochen-To-Do entfernt wurde, und sind hier deshalb nicht mehr geführt. Laut
@@ -113,6 +114,22 @@ nur hineinschreiben sollen, was nötig ist.
 `messages` ist als Mitteilungsheft korrekt abgeschottet: ein Elternteil sieht
 ausschließlich das eigene Heft, auch bei einer Sammelnachricht, weil diese
 als einzelne Kopien je Elternteil ausgeliefert wird.
+
+### Gut zu wissen (seit 2026-12-23, vorerst nur Testklasse)
+
+| Tabelle | Felder | Lesezugriff |
+|---|---|---|
+| `child_infos` | Allergie, Turnbefreiung, Medikament, Sehen/Hören, Heimweg, Freitext (je 200 Zeichen), Ablaufdatum | Eltern des Kindes; Lehrpersonen der Klasse nur Gültiges; Vorschläge nur die vorschlagende Lehrperson und die Eltern |
+| `child_permissions` | jede Antwort zu Fotos und Namen mit Wortlaut, Datum und Person; Einwilligung zu Gesundheitsangaben | Eltern des Kindes; Lehrpersonen der Klasse (ohne die Einwilligung) |
+| `child_info_reads` | wann eine Lehrperson neue Angaben zuletzt ansah | nur sie selbst |
+| `gut_zu_wissen_klassen` | Freigabe je Klasse, kein Personenbezug | Klasse |
+
+**Das ist der sensibelste Bestand im System**, weil hier ausdrücklich
+Gesundheitsdaten nach Art. 9 DSGVO stehen. Schutz in der Datenbank
+(`supabase/feature-gut-zu-wissen.sql`): kein direktes Schreibrecht, Angaben zur
+Gesundheit nur nach ausdrücklicher Einwilligung, Löschung sofort beim
+Zurückziehen, Abgelaufenes nach 30 Tagen. Kinder und andere Eltern lesen nichts.
+Vor der ersten echten Klasse: Freigabe der Schulleitung und Klärung von Punkt 3.2.
 
 ### Push-Benachrichtigungen
 

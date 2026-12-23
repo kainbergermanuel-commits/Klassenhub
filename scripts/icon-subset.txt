@@ -44,6 +44,7 @@ cleaning_services
 close
 cloud_off
 co_present
+code
 compost
 construction
 content_copy
@@ -55,6 +56,7 @@ delete
 description
 diamond
 directions_bus
+directions_walk
 diversity_3
 dns
 do_not_disturb_on
@@ -72,6 +74,7 @@ event
 event_available
 event_busy
 event_note
+event_repeat
 expand_less
 expand_more
 explore
@@ -81,6 +84,7 @@ fact_check
 family_restroom
 favorite
 female
+fiber_new
 filter_alt_off
 flag
 flag_circle
@@ -94,6 +98,7 @@ grass
 group
 groups
 help
+hide_image
 hiking
 history
 history_edu
@@ -127,6 +132,7 @@ male
 map
 mark_email_read
 mark_email_unread
+medication
 menu
 menu_book
 message
@@ -136,9 +142,11 @@ mop
 more_vert
 move
 nights_stay
+note
 notifications
 notifications_active
 notifications_off
+nutrition
 outgoing_mail
 overview
 palette
@@ -149,12 +157,14 @@ pending
 pending_actions
 person
 person_add
+photo_camera
 play_arrow
 portrait
 potted_plant
 power_settings_new
 precision_manufacturing
 preview
+print
 priority_high
 progress_activity
 public
@@ -190,6 +200,7 @@ signature
 smartphone
 source
 speaker
+sprint
 stacked_bar_chart
 star
 star_half

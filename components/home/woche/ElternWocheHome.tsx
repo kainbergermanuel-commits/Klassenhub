@@ -35,6 +35,8 @@ import { planeWoche, type WocheEingabe } from '@/lib/woche'
 import { elternHinweise, hatHinweise, elternGrund } from '@/lib/elternWoche'
 import { HeftBestaetigungZeilen } from '@/components/home/HeftBestaetigungen'
 import type { OffeneBestaetigung } from '@/lib/heftBestaetigungen'
+import ElternZeilen from '@/components/gutzuwissen/ElternZeilen'
+import type { ElternHinweis } from '@/lib/gutZuWissen'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 
 interface Props {
@@ -48,6 +50,8 @@ interface Props {
   pendingConfirmations: PendingConfirmation[]
   /** Nachrichten im Heft, die noch bestätigt werden müssen. */
   heftOffen: OffeneBestaetigung[]
+  /** „Gut zu wissen“: was für die Familie zu tun ist. */
+  gzwZeilen?: ElternHinweis[]
   nudgedHomeworkIds: string[]
   absences: ChildAbsenceEntry[]
   agenda: AgendaData
@@ -152,11 +156,12 @@ function Abschnitt({ titel, farbe, zahl, children }: { titel: string; farbe: str
   )
 }
 
-function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, nudged, isPreview }: {
+function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, gzwZeilen, nudged, isPreview }: {
   childFirst: string
   hinweise: ReturnType<typeof elternHinweise>
   pending: PendingConfirmation[]
   heftOffen: OffeneBestaetigung[]
+  gzwZeilen: ElternHinweis[]
   nudged: Set<string>
   isPreview: boolean
 }) {
@@ -165,8 +170,8 @@ function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, nudged, isPrev
   // (auch in der Vorschau, wo nichts gespeichert wird).
   const [gesehen, setGesehen] = useState<Set<string>>(new Set())
   const offenHue = pending.filter(i => !gesehen.has(i.homework_id))
-  const nichts = offenHue.length === 0 && heftOffen.length === 0 && !hatHinweise(hinweise)
-  const zuTunZahl = heftOffen.length + offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
+  const nichts = offenHue.length === 0 && heftOffen.length === 0 && gzwZeilen.length === 0 && !hatHinweise(hinweise)
+  const zuTunZahl = heftOffen.length + gzwZeilen.length + offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
   const zuTunDa = zuTunZahl > 0
   const wissenDa = gutZuWissen.pruefungen.length + gutZuWissen.ferien.length + gutZuWissen.versaeumt.length > 0
 
@@ -188,6 +193,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, nudged, isPrev
             <Abschnitt titel="Zu tun" farbe="#0F8A82" zahl={zuTunZahl}>
               <HeftBestaetigungZeilen items={heftOffen} />
               <GesehenListe items={offenHue} childFirst={childFirst} nudged={nudged} isPreview={isPreview} onGesehen={ids => setGesehen(prev => new Set([...prev, ...ids]))} />
+              <ElternZeilen items={gzwZeilen} />
               {zuTun.erinnerungen.map(r => (
                 <div key={r.id} className={KACHEL}>
                   <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 bg-[#F8ECD6]">
@@ -219,7 +225,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, nudged, isPrev
           )}
 
           {wissenDa && (
-            <Abschnitt titel="Gut zu wissen" farbe="#5B7A99">
+            <Abschnitt titel="Zur Info" farbe="#5B7A99">
               {gutZuWissen.pruefungen.length > 0 && (
                 <div className={`${KACHEL} items-start`}>
                   <div className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: `${eventCategoryMeta(gutZuWissen.pruefungen[0].category).color}1f` }}>
@@ -301,7 +307,7 @@ export default function ElternWocheHome(p: Props) {
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
           <AnimateIn delay={20}>
-            <FuerSieKarte childFirst={childFirst} hinweise={hinweise} pending={p.pendingConfirmations} heftOffen={p.heftOffen} nudged={nudged} isPreview={p.isPreview} />
+            <FuerSieKarte childFirst={childFirst} hinweise={hinweise} pending={p.pendingConfirmations} heftOffen={p.heftOffen} gzwZeilen={p.gzwZeilen ?? []} nudged={nudged} isPreview={p.isPreview} />
           </AnimateIn>
           {/* Anwesenheit am Handy gleich unter „Für Sie“: wer ein krankes Kind
               meldet, tut das morgens in Eile. Am Desktop steht sie rechts. */}

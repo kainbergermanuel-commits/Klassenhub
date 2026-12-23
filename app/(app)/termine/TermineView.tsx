@@ -9,6 +9,8 @@ import { countdownLabel } from '@/lib/schularbeit'
 import type { SubjectOption } from '@/lib/subjectsCatalog'
 import { deleteEvent } from '@/app/actions/events'
 import AddEventModal from './AddEventModal'
+import AusflugKnopf from '@/components/gutzuwissen/AusflugKnopf'
+import { gutZuWissenFrei } from '@/lib/vorschau'
 import IconButton from '@/components/ui/IconButton'
 import type { CalendarEvent, Role } from '@/lib/types'
 
@@ -116,7 +118,7 @@ function RowActions({ onEdit, onDelete, title }: { onEdit?: () => void; onDelete
   )
 }
 
-function EventRow({ event, canDelete, canEdit, onDelete, onEdit, studentNames, subjects = [], today }: { event: CalendarEvent; canDelete: boolean; canEdit: boolean; onDelete: (id: string) => void; onEdit: (e: CalendarEvent) => void; studentNames?: Record<string, string>; subjects?: SubjectOption[]; today: string }) {
+function EventRow({ event, lehrer = false, canDelete, canEdit, onDelete, onEdit, studentNames, subjects = [], today }: { event: CalendarEvent; lehrer?: boolean; canDelete: boolean; canEdit: boolean; onDelete: (id: string) => void; onEdit: (e: CalendarEvent) => void; studentNames?: Record<string, string>; subjects?: SubjectOption[]; today: string }) {
   const meta = eventAccent(event, subjects)
   const badge = dateBadge(event.start_date)
   const isPersonal = !!event.target_student_ids
@@ -182,6 +184,7 @@ function EventRow({ event, canDelete, canEdit, onDelete, onEdit, studentNames, s
             </span>
           )}
         </div>
+        {lehrer && event.category === 'ausflug' && event.end_date >= today && gutZuWissenFrei(event.class_id) && <AusflugKnopf classId={event.class_id} nurKinder={event.target_student_ids} heute={today} mitDruck={!event.target_student_ids} className="-mb-2" />}
       </div>
       <RowActions
         title={event.title}
@@ -192,7 +195,7 @@ function EventRow({ event, canDelete, canEdit, onDelete, onEdit, studentNames, s
   )
 }
 
-function NextEventCard({ event, today, canDelete, canEdit, onDelete, onEdit, studentNames, subjects = [] }: { event: CalendarEvent; today: string; canDelete: boolean; canEdit: boolean; onDelete: (id: string) => void; onEdit: (e: CalendarEvent) => void; studentNames?: Record<string, string>; subjects?: SubjectOption[] }) {
+function NextEventCard({ event, lehrer = false, today, canDelete, canEdit, onDelete, onEdit, studentNames, subjects = [] }: { event: CalendarEvent; lehrer?: boolean; today: string; canDelete: boolean; canEdit: boolean; onDelete: (id: string) => void; onEdit: (e: CalendarEvent) => void; studentNames?: Record<string, string>; subjects?: SubjectOption[] }) {
   const meta = eventAccent(event, subjects)
   const badge = dateBadge(event.start_date)
   const isPersonal = !!event.target_student_ids
@@ -237,6 +240,7 @@ function NextEventCard({ event, today, canDelete, canEdit, onDelete, onEdit, stu
           {timeLabel && <span className="flex items-center gap-1"><span className="msym text-[13px]">schedule</span>{timeLabel}</span>}
           {event.location && <span className="flex items-center gap-1"><span className="msym text-[13px]">location_on</span>{event.location}</span>}
         </div>
+        {lehrer && event.category === 'ausflug' && event.end_date >= today && gutZuWissenFrei(event.class_id) && <AusflugKnopf classId={event.class_id} nurKinder={event.target_student_ids} heute={today} mitDruck={!event.target_student_ids} className="-mb-2" />}
       </div>
       <RowActions
         title={event.title}
@@ -589,7 +593,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
               <button onClick={() => setSelectedDate(null)} className="text-[12px] font-bold text-kh-teal hover:underline">Alle Termine</button>
             </div>
             {selectedDayEvents && selectedDayEvents.length > 0 ? (
-              selectedDayEvents.map(e => <EventRow key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)
+              selectedDayEvents.map(e => <EventRow lehrer={canManage} key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)
             ) : (
               <p className="text-sm text-kh-muted font-medium">Keine Termine an diesem Tag.</p>
             )}
@@ -622,14 +626,14 @@ export default function TermineView({ events, role, today, classId, userId, stud
               ) : (
                 <div className="flex flex-col gap-2.5">
                   {nextEvent && (
-                    <NextEventCard
+                    <NextEventCard lehrer={canManage}
                       event={nextEvent} today={today}
                       canDelete={canDeleteEvent(nextEvent)} canEdit={canEditEvent(nextEvent)}
                       onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames}
                       subjects={subjects}
                     />
                   )}
-                  {restUpcoming.map(e => <EventRow key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)}
+                  {restUpcoming.map(e => <EventRow lehrer={canManage} key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)}
                 </div>
               )}
             </div>
@@ -646,7 +650,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
                       <div key={g.label}>
                         <AbschnittsBadge titel={g.label} farbe={ABSCHNITT_FARBE.vergangen} className="mb-2" />
                         <div className="flex flex-col gap-2.5 opacity-70">
-                          {g.items.map(e => <EventRow key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)}
+                          {g.items.map(e => <EventRow lehrer={canManage} key={e.id} event={e} canDelete={canDeleteEvent(e)} canEdit={canEditEvent(e)} onDelete={handleDelete} onEdit={openEdit} studentNames={studentNames} subjects={subjects} today={today} />)}
                         </div>
                       </div>
                     ))}

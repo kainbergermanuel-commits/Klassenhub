@@ -25,6 +25,8 @@ import {
 
 interface Props {
   role: Role
+  /** Ist „Gut zu wissen“ in dieser Klasse freigegeben (lib/vorschau.ts)? */
+  mitGutZuWissen?: boolean
 }
 
 interface Group {
@@ -35,7 +37,7 @@ interface Group {
 
 // ─── Was gespeichert wird ─────────────────────────────────────────────────
 
-function storedGroups(role: Role): Group[] {
+function storedGroups(role: Role, mitGutZuWissen: boolean): Group[] {
   const isStudent = role === 'student'
 
   const konto: Group = {
@@ -134,11 +136,24 @@ function storedGroups(role: Role): Group[] {
     ],
   }
 
+  const gutZuWissen: Group = {
+    icon: 'lightbulb',
+    title: 'Gut zu wissen',
+    items: isStudent
+      ? ['Was deine Eltern der Schule über dich mitteilen, zum Beispiel eine Allergie oder eine Turnbefreiung', 'Ob Fotos von dir verwendet werden dürfen']
+      : [
+          'Freiwillige Angaben der Eltern, zum Beispiel Allergie, Turnbefreiung, Medikament oder Heimweg, jeweils mit Ablaufdatum',
+          'Die ausdrückliche Einwilligung der Eltern, bevor eine Angabe zur Gesundheit gespeichert wird',
+          'Erlaubnisse für Fotos und Namen: jede Antwort mit Datum, auch frühere Antworten als Nachweis',
+          'Gelöschte Angaben sind sofort weg, abgelaufene spätestens 31 Tage nach dem Ablauf',
+        ],
+  }
+
   // Kinder haben kein Mitteilungsheft — es läuft zwischen Lehrperson und
   // Elternteil, deshalb taucht es in der Schüler-Fassung nicht auf.
   return isStudent
-    ? [konto, hausuebungen, abenteuer, alltag, anwesenheit]
-    : [konto, hausuebungen, abenteuer, alltag, anwesenheit, heft]
+    ? [konto, hausuebungen, abenteuer, alltag, anwesenheit, ...(mitGutZuWissen ? [gutZuWissen] : [])]
+    : [konto, hausuebungen, abenteuer, alltag, anwesenheit, heft, ...(mitGutZuWissen ? [gutZuWissen] : [])]
 }
 
 // ─── Wer sieht was ────────────────────────────────────────────────────────
@@ -234,11 +249,17 @@ const NOT_STORED = [
   'Keine Weitergabe an Dritte. Einzige Ausnahme, wenn Sie Benachrichtigungen aktivieren: Der Hinweis läuft verschlüsselt über den Benachrichtigungsdienst Ihres Geräts (Apple, Google oder Mozilla), der ihn nicht lesen kann.',
 ]
 
-export default function PrivacyOverview({ role }: Props) {
+export default function PrivacyOverview({ role, mitGutZuWissen = false }: Props) {
   const isStudent = role === 'student'
   const isTeacher = role === 'teacher'
-  const groups = storedGroups(role)
-  const whoSeesWhat = visibility(role)
+  const groups = storedGroups(role, mitGutZuWissen)
+  const whoSeesWhat = [...visibility(role), ...(mitGutZuWissen ? [{
+    icon: 'lightbulb',
+    who: '„Gut zu wissen“',
+    text: isStudent
+      ? 'sehen nur deine Eltern und die Lehrpersonen deiner Klasse. In der App siehst du es nicht. Frag deine Eltern, wenn du wissen willst, was dort steht.'
+      : 'sehen nur die Eltern des Kindes und die Lehrpersonen seiner Klasse. Kinder und andere Eltern sehen nichts davon.',
+  }] : [])]
   const open = isTeacher ? openPrivacyInfoKeys() : []
 
   // Angaben, die noch Platzhalter sind, werden Kindern und Eltern gar nicht
@@ -351,7 +372,8 @@ export default function PrivacyOverview({ role }: Props) {
                 Die Notiz bei einer Abwesenheit ist ein freies Textfeld. Bitte
                 schreiben Sie dort nur hinein, was die Schule wirklich wissen muss.
                 Angaben zur Gesundheit sind besonders schützenswert und gehören nur
-                dann in die App, wenn sie für die Entschuldigung nötig sind.
+                dann dorthin, wenn sie für die Entschuldigung nötig sind.
+                {mitGutZuWissen && ' Was länger gilt, etwa eine Allergie, tragen Eltern freiwillig unter „Gut zu wissen“ ein.'}
               </p>
             )}
           </section>
