@@ -30,6 +30,8 @@ function getWeekNumber(dateStr: string): number {
 
 export default function StudentHomeworkPanel({ students, homework, completionsByStudent, today, gutZuWissen = null }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Vertrauliches klappt nur über die Glühbirne gleich auf.
+  const [gzwOffen, setGzwOffen] = useState(false)
   const [activeSubject, setActiveSubject] = useState<string | null>(null)
 
   const selected = selectedId ? students.find(s => s.id === selectedId) ?? null : null
@@ -85,6 +87,11 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
     return Array.from(map.values())
   }, [selectedId, studentHomework, activeSubject])
 
+  function oeffne(id: string, mitGutZuWissen: boolean) {
+    setGzwOffen(mitGutZuWissen)
+    setSelectedId(id)
+  }
+
   // Close on Escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -110,8 +117,8 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
             </div>
             {mitAngabe.has(s.id) && (
               <button
-                onClick={() => setSelectedId(s.id)}
-                className="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-kh-teal hover:bg-[#EEF9F7] transition-colors"
+                onClick={() => oeffne(s.id, true)}
+                className="w-11 h-11 -ml-2 -mr-3 flex-shrink-0 rounded-full flex items-center justify-center text-kh-teal hover:bg-[#EEF9F7] transition-colors"
                 aria-label={`Gut zu wissen: ${s.full_name}`}
                 title="Gut zu wissen"
               >
@@ -119,7 +126,7 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
               </button>
             )}
             <button
-              onClick={() => setSelectedId(s.id)}
+              onClick={() => oeffne(s.id, false)}
               className="w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-teal hover:bg-[#EEF9F7] transition-colors"
               title={gutZuWissen ? 'Kinderblatt öffnen' : 'Hausübungen anzeigen'}
             >
@@ -166,37 +173,48 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
               </button>
             </div>
 
-            {/* Subject filter */}
-            {subjects.length > 1 && (
-              <div className="flex gap-1.5 px-5 py-3 border-b border-kh-border/60 overflow-x-auto scrollbar-none flex-shrink-0">
-                <button
-                  onClick={() => setActiveSubject(null)}
-                  className={`flex-shrink-0 px-3 py-1 rounded-full text-[11.5px] font-bold transition-colors ${
-                    !activeSubject ? 'bg-kh-dark text-white' : 'bg-[#F2EFE8] text-kh-muted hover:text-kh-dark'
-                  }`}
-                >
-                  Alle
-                </button>
-                {subjects.map(s => (
-                  <button
-                    key={s.label}
-                    onClick={() => setActiveSubject(prev => prev === s.label ? null : s.label)}
-                    className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold transition-colors ${
-                      activeSubject === s.label ? 'text-white' : 'bg-[#F2EFE8] text-kh-muted hover:text-kh-dark'
-                    }`}
-                    style={activeSubject === s.label ? { background: s.color } : {}}
-                  >
-                    {s.short}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {/* Content */}
-            <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-6">
+            <div className={`flex-1 overflow-y-auto px-5 pb-4 flex flex-col gap-6 ${subjects.length > 1 ? '' : 'pt-4'}`}>
               {gutZuWissen && (
-                <div className="pb-4 border-b border-kh-border/60">
-                  <KindAngaben key={selected.id} kind={selected} angaben={gutZuWissen.angaben} erlaubnisse={gutZuWissen.erlaubnisse} heute={gutZuWissen.heute} />
+                <div className={subjects.length > 1 ? 'pt-2 -mb-4' : 'pb-2 border-b border-kh-border/60'}>
+                  <button aria-expanded={gzwOffen} onClick={() => setGzwOffen(o => !o)} className="w-full min-h-[48px] flex items-center gap-2.5 text-left">
+                    <span className="msym text-[22px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[15px] font-extrabold text-kh-dark leading-tight">Gut zu wissen</span>
+                      <span className="block text-[13px] font-medium text-kh-leise">Vertraulich. Nicht vor der Klasse öffnen.</span>
+                    </span>
+                    <span className={`msym text-[22px] text-kh-leise transition-[rotate] ${gzwOffen ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
+                  </button>
+                  {gzwOffen && (
+                    <div className="pt-2">
+                      <KindAngaben key={selected.id} kind={selected} angaben={gutZuWissen.angaben} erlaubnisse={gutZuWissen.erlaubnisse} heute={gutZuWissen.heute} />
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* Fachfilter: gilt nur für die Hausübungen darunter */}
+              {subjects.length > 1 && (
+                <div className={`sticky top-0 z-10 bg-white -mx-5 -mb-2 flex gap-1.5 px-5 py-3 border-kh-border/60 overflow-x-auto scrollbar-none flex-shrink-0 ${gutZuWissen ? 'border-y' : 'border-b'}`}>
+                  <button
+                    onClick={() => setActiveSubject(null)}
+                    className={`flex-shrink-0 px-3 py-1 rounded-full text-[11.5px] font-bold transition-colors ${
+                      !activeSubject ? 'bg-kh-dark text-white' : 'bg-[#F2EFE8] text-kh-muted hover:text-kh-dark'
+                    }`}
+                  >
+                    Alle
+                  </button>
+                  {subjects.map(s => (
+                    <button
+                      key={s.label}
+                      onClick={() => setActiveSubject(prev => prev === s.label ? null : s.label)}
+                      className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold transition-colors ${
+                        activeSubject === s.label ? 'text-white' : 'bg-[#F2EFE8] text-kh-muted hover:text-kh-dark'
+                      }`}
+                      style={activeSubject === s.label ? { background: s.color } : {}}
+                    >
+                      {s.short}
+                    </button>
+                  ))}
                 </div>
               )}
               <StudentHomeworkStats

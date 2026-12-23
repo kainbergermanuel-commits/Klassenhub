@@ -22,7 +22,7 @@ export default function HeftAngaben({ kinder, angaben, heute }: { kinder: { id: 
             {kinder.map(k => (
               <div key={k.id}>
                 {kinder.length > 1 && <h3 className="text-[15px] font-extrabold text-kh-dark mb-2">{k.full_name}</h3>}
-                <KindAngaben kind={k} angaben={angaben} heute={heute} ueberschrift={false} />
+                <KindAngaben kind={k} angaben={angaben} heute={heute} />
               </div>
             ))}
           </div>

@@ -136,7 +136,7 @@ const GUIDES: Guide[] = [
     roles: ['teacher'],
     nurGutZuWissen: true,
     body: (
-      <>Unter <b>Klasse</b> sehen Sie, was die Eltern eingetragen haben, geordnet nach Situation: Ausflug, Sport, Foto oder Heimweg. Eintragen können nur die Eltern. Steht etwas Wichtiges im Mitteilungsheft, tippen Sie dort auf <b>Den Eltern vorschlagen</b>. Es gilt, sobald die Familie zustimmt.</>
+      <>Unter <b>Klasse</b> sehen Sie, was die Eltern eingetragen haben, geordnet nach Situation: Ausflug, Sport, Foto oder Heimweg. Eintragen können nur die Eltern. Steht etwas Wichtiges im Mitteilungsheft, tippen Sie dort auf <b>Den Eltern vorschlagen</b>. Beim einzelnen Kind geht das über die Glühbirne in der Klassenliste. Es gilt, sobald die Familie zustimmt.</>
     ),
   },
   {

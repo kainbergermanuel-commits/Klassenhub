@@ -2,31 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import Avatar from '@/components/ui/Avatar'
 import { Hinweis } from '@/components/ui/Abschnitt'
 import Blatt from './Blatt'
-import AngabeKarte from './AngabeKarte'
+import KindKarte, { KindZeile, type KindLite } from './KindKarte'
 import StandZeichen from './StandZeichen'
 import { FRAGEN, SITUATIONEN, findeFrage, fotoCheck, fuerSituation, type Angabe, type ErlaubnisZeile, type Situation } from '@/lib/gutZuWissen'
-
-export type KindLite = {
-  id: string
-  full_name: string
-  avatar_color: string
-  avatar_seed: string | null
-  avatar_hair_color: string | null
-  avatar_skin_color: string | null
-}
-
-export function KindZeile({ kind, rechts }: { kind: KindLite; rechts?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <Avatar name={kind.full_name} color={kind.avatar_color} seed={kind.avatar_seed} hairColor={kind.avatar_hair_color} skinColor={kind.avatar_skin_color} size={30} />
-      <span className="flex-1 min-w-0 text-[15px] font-bold text-kh-dark truncate">{kind.full_name}</span>
-      {rechts}
-    </div>
-  )
-}
 
 /** Eine Situation im Schulalltag und alles, was dafür zählt. */
 export default function SituationBlatt({ situation, kinder, angaben, erlaubnisse, heute, mitDruck = true, onClose }: {
@@ -40,54 +20,54 @@ export default function SituationBlatt({ situation, kinder, angaben, erlaubnisse
 }) {
   const s = SITUATIONEN.find(x => x.key === situation)!
   return (
-    <Blatt titel={s.titel} untertitel="Vertraulich. Nicht vor der Klasse öffnen." icon={s.icon} farbe={s.farbe} onClose={onClose}>
+    <Blatt titel={s.titel} untertitel="Vertraulich. Nicht vor der Klasse öffnen." icon={s.icon} farbe={s.farbe} onClose={onClose}
+      fuss={situation === 'ausflug' && mitDruck ? (
+        <Link href="/ausflugsblatt" className="min-h-[48px] rounded-full bg-white ring-1 ring-inset ring-kh-border text-[15px] font-bold text-kh-dark flex items-center justify-center gap-2 hover:ring-kh-teal/50 tap">
+          <span className="msym text-[20px]" aria-hidden="true">print</span>Ausflugsblatt drucken
+        </Link>
+      ) : undefined}>
       {situation === 'foto'
         ? <FotoCheck kinder={kinder} erlaubnisse={erlaubnisse} heute={heute} />
-        : <Liste situation={situation} kinder={kinder} angaben={angaben} heute={heute} mitDruck={mitDruck} />}
+        : <Liste situation={situation} kinder={kinder} angaben={angaben} heute={heute} />}
     </Blatt>
   )
 }
 
-function Liste({ situation, kinder, angaben, heute, mitDruck }: { situation: Situation; kinder: KindLite[]; angaben: Angabe[]; heute: string; mitDruck: boolean }) {
+function Liste({ situation, kinder, angaben, heute }: { situation: Situation; kinder: KindLite[]; angaben: Angabe[]; heute: string }) {
   const { mit, ohne } = fuerSituation(kinder, angaben, situation, heute)
+  const dringend = mit.filter(m => m.angaben.some(a => a.notfall))
+  const weitere = mit.filter(m => !m.angaben.some(a => a.notfall))
   return (
-    <div className="flex flex-col gap-4">
-      {mit.map(({ kind, angaben: a }) => (
-        <div key={kind.id}>
-          <KindZeile kind={kind} />
-          <div className="flex flex-col gap-2 mt-2">{a.map(x => <AngabeKarte key={x.id} a={x} />)}</div>
-        </div>
-      ))}
+    <div className="flex flex-col gap-5">
+      {dringend.length > 0 && <Gruppe titel="Im Notfall wichtig" dringend liste={dringend} />}
+      {weitere.length > 0 && <Gruppe titel={dringend.length > 0 ? 'Weitere Angaben' : 'Angaben'} liste={weitere} />}
       {ohne.length > 0 && (
         <div>
-          <p className="text-[14px] font-extrabold text-kh-dark">{situation === 'ausflug' ? 'Keine Angabe' : 'Keine Angabe dazu'} ({ohne.length})</p>
+          <h3 className="text-[14px] font-extrabold text-kh-dark">{situation === 'ausflug' ? 'Keine Angabe' : 'Keine Angabe dazu'} ({ohne.length})</h3>
           <p className="text-[14px] font-medium text-kh-leise leading-relaxed mt-0.5">{ohne.map(k => k.full_name.split(' ')[0]).join(', ')}</p>
         </div>
       )}
-      <Hinweis ton="achtung">Keine Angabe heißt nicht, dass es nichts gibt. Es zählt weiterhin das Notfallblatt.</Hinweis>
-      {situation === 'ausflug' && mitDruck && (
-        <Link href="/ausflugsblatt" className="min-h-[48px] rounded-full bg-white ring-1 ring-inset ring-kh-border text-[15px] font-bold text-kh-dark flex items-center justify-center gap-2 hover:ring-kh-teal/50 tap">
-          <span className="msym text-[20px]" aria-hidden="true">print</span>Ausflugsblatt drucken
-        </Link>
-      )}
+      <Hinweis ton="achtung"><span className="text-[15px] font-semibold leading-snug text-kh-dark">Keine Angabe heißt nicht, dass es nichts gibt. Es zählt weiterhin das Notfallblatt.</span></Hinweis>
     </div>
   )
 }
 
-function Aufklappen({ titel, children }: { titel: string; children: React.ReactNode }) {
+function Gruppe({ titel, liste, dringend = false }: { titel: string; liste: { kind: KindLite; angaben: Angabe[] }[]; dringend?: boolean }) {
   return (
-    <details className="group">
-      <summary className="min-h-[44px] flex items-center gap-1 text-[14px] font-bold text-kh-teal-tief cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        {titel}<span className="msym text-[18px] transition-[rotate] group-open:rotate-180" aria-hidden="true">expand_more</span>
-      </summary>
-      <div className="flex flex-col gap-2.5 pt-1 pb-2">{children}</div>
-    </details>
+    <section>
+      <h3 className={`flex items-center gap-1.5 text-[14px] font-extrabold mb-2 ${dringend ? 'text-[#B23F30]' : 'text-kh-dark'}`}>
+        {dringend && <span className="msym text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">warning</span>}
+        {titel} ({liste.length})
+      </h3>
+      <div className="flex flex-col gap-2">{liste.map(({ kind, angaben }) => <KindKarte key={kind.id} kind={kind} angaben={angaben} />)}</div>
+    </section>
   )
 }
 
 function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubnisse: ErlaubnisZeile[]; heute: string }) {
   const [zweck, setZweck] = useState('website')
   const [amBild, setAmBild] = useState<Set<string>>(new Set())
+  const [liste, setListe] = useState<'nicht' | 'darf' | null>(null)
   const { duerfen, nicht } = fotoCheck(kinder, erlaubnisse, zweck, heute)
   const kurz = findeFrage(zweck)!.kurz
   const gesperrt = nicht.filter(n => amBild.has(n.kind.id))
@@ -105,11 +85,11 @@ function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubn
     <div className="flex flex-col gap-4">
       <div>
         <p className="text-[14px] font-bold text-kh-dark mb-1.5">Wofür ist das Bild?</p>
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Wofür ist das Bild?" className="seg seg-gruen flex w-full">
           {FRAGEN.map(f => (
-            <button key={f.key} aria-pressed={zweck === f.key} onClick={() => setZweck(f.key)}
-              className={`min-h-[44px] px-3.5 rounded-full text-[14px] font-bold tap-sm ${zweck === f.key ? 'bg-kh-teal-tief text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border'}`}>
-              {f.kurz}
+            <button key={f.key} aria-pressed={zweck === f.key} aria-label={f.kurz} onClick={() => setZweck(f.key)}
+              className={`flex-1 min-h-[44px] text-[14px] font-bold tap-sm ${zweck === f.key ? 'seg-an !bg-none !bg-kh-teal-tief' : '!text-kh-dark'}`}>
+              {f.knapp ?? f.kurz}
             </button>
           ))}
         </div>
@@ -139,20 +119,32 @@ function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubn
         </div>
       </div>
       <div className="rounded-2xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 px-4 pt-4 pb-2">
-        <p className="text-[17px] font-extrabold text-kh-dark" aria-live="polite">{duerfen.length} {duerfen.length === 1 ? 'darf' : 'dürfen'}, {nicht.length} nicht</p>
+        <p className="text-[16px] leading-snug font-extrabold text-kh-dark" aria-live="polite">{kurz}: <span className="whitespace-nowrap">{duerfen.length} {duerfen.length === 1 ? 'darf' : 'dürfen'}, {nicht.length} nicht</span></p>
         {nicht.some(n => n.stand === 'offen') && (
           <p className="text-[14px] font-medium leading-snug text-kh-dark/80 mt-1">Bei {nicht.filter(n => n.stand === 'offen').length} hat die Familie noch nicht geantwortet. Das zählt als Nein.</p>
         )}
-        {nicht.length > 0 && (
-          <Aufklappen titel="Wer darf nicht?">
-            {nicht.map(n => <KindZeile key={n.kind.id} kind={n.kind} rechts={<StandZeichen stand={n.stand} />} />)}
-          </Aufklappen>
+        <div className="flex gap-6">
+          {nicht.length > 0 && <Umschalter an={liste === 'nicht'} onClick={() => setListe(liste === 'nicht' ? null : 'nicht')}>Wer darf nicht?</Umschalter>}
+          {duerfen.length > 0 && <Umschalter an={liste === 'darf'} onClick={() => setListe(liste === 'darf' ? null : 'darf')}>Wer darf?</Umschalter>}
+        </div>
+        {liste === 'nicht' && nicht.length > 0 && (
+          <div className="flex flex-col gap-2.5 pt-1 pb-2">{nicht.map(n => <KindZeile key={n.kind.id} kind={n.kind} rechts={<StandZeichen stand={n.stand} />} />)}</div>
         )}
-        {duerfen.length > 0 && <Aufklappen titel="Wer darf?">{duerfen.map(k => <KindZeile key={k.id} kind={k} />)}</Aufklappen>}
+        {liste === 'darf' && duerfen.length > 0 && (
+          <div className="flex flex-col gap-2.5 pt-1 pb-2">{duerfen.map(k => <KindZeile key={k.id} kind={k} />)}</div>
+        )}
       </div>
       {zweck !== 'schulalltag' && <p className="text-[14px] font-medium leading-snug text-kh-dark/80">Den Eltern zugesagt: Auf Website und Social Media stehen keine Namen neben den Bildern.</p>}
-      <Hinweis>Kinder ohne Erlaubnis bitte nie sichtbar ausschließen. Besser ein anderes Motiv wählen, etwa von hinten oder nur die Hände.</Hinweis>
+      <Hinweis><span className="text-[14px] leading-snug">Kinder ohne Erlaubnis bitte nie sichtbar ausschließen. Besser ein anderes Motiv wählen, etwa von hinten oder nur die Hände.</span></Hinweis>
     </div>
+  )
+}
+
+function Umschalter({ an, onClick, children }: { an: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button aria-expanded={an} onClick={onClick} className="min-h-[44px] flex items-center gap-1 text-[14px] font-bold text-kh-teal-tief">
+      {children}<span className={`msym text-[18px] transition-[rotate] ${an ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
+    </button>
   )
 }
 

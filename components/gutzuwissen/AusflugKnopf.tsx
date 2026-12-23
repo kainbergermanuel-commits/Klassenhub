@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { ladeGutZuWissen } from '@/lib/gutZuWissenDaten'
-import SituationBlatt, { type KindLite } from './SituationBlatt'
+import SituationBlatt from './SituationBlatt'
+import type { KindLite } from './KindKarte'
 import type { Angabe } from '@/lib/gutZuWissen'
 
 /**

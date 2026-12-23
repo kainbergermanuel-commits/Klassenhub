@@ -191,6 +191,8 @@ export type Frage = {
   fassung: number
   icon: string
   kurz: string
+  /** Für schmale Umschalter. */
+  knapp?: string
   text: string
 }
 
@@ -204,9 +206,9 @@ export const FOTO_RAHMEN = 'Fotos und kurze Videos entstehen bei uns im Unterric
  * auch Bilder meldet, die unter der ersten Fassung erlaubt waren.
  */
 export const FRAGEN: Frage[] = [
-  { key: 'schulalltag', fassung: 1, icon: 'groups', kurz: 'Klasse und Schulalltag', text: 'Klassenfoto, Ausflüge, Feste und Unterricht. Zu sehen nur in der Schule und für die Familien der Klasse.' },
-  { key: 'website', fassung: 2, icon: 'public', kurz: 'Website und Jahresbericht', text: 'Öffentlich, also auch für Menschen außerhalb der Schule zu sehen. Auf der Website ohne Namen neben den Bildern.' },
-  { key: 'social', fassung: 2, icon: 'campaign', kurz: 'Social Media der Schule', text: 'Öffentlich. Andere können die Bilder leicht weiterverbreiten. Ohne Namen neben den Bildern.' },
+  { key: 'schulalltag', fassung: 1, icon: 'groups', kurz: 'Klasse und Schulalltag', knapp: 'Schulalltag', text: 'Klassenfoto, Ausflüge, Feste und Unterricht. Zu sehen nur in der Schule und für die Familien der Klasse.' },
+  { key: 'website', fassung: 2, icon: 'public', kurz: 'Website und Jahresbericht', knapp: 'Website', text: 'Öffentlich, also auch für Menschen außerhalb der Schule zu sehen. Auf der Website ohne Namen neben den Bildern.' },
+  { key: 'social', fassung: 2, icon: 'campaign', kurz: 'Social Media der Schule', knapp: 'Social Media', text: 'Öffentlich. Andere können die Bilder leicht weiterverbreiten. Ohne Namen neben den Bildern.' },
 ]
 
 /** Der Satz neben dem Häkchen und das Kleingedruckte darunter. */

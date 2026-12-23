@@ -9,13 +9,12 @@ import { FRAGEN, istGueltig, sortiereAngaben, stand, type Angabe, type Erlaubnis
 import { zieheVorschlagZurueck } from '@/app/actions/gutZuWissen'
 
 /** Alles zu EINEM Kind, für Lehrpersonen: im Kinderblatt und im Heft. */
-export default function KindAngaben({ kind, angaben, erlaubnisse, heute, ueberschrift = true }: {
+export default function KindAngaben({ kind, angaben, erlaubnisse, heute }: {
   kind: { id: string; full_name: string }
   angaben: Angabe[]
   /** Fehlt im Mitteilungsheft: dort geht es nur um die Angaben. */
   erlaubnisse?: ErlaubnisZeile[]
   heute: string
-  ueberschrift?: boolean
 }) {
   const router = useRouter()
   const [, startTransition] = useTransition()
@@ -37,18 +36,16 @@ export default function KindAngaben({ kind, angaben, erlaubnisse, heute, uebersc
 
   return (
     <section>
-      {ueberschrift && <h3 className="text-[14px] font-extrabold text-kh-dark mb-2">Gut zu wissen</h3>}
       <div className="flex flex-col gap-2">
         {gueltig.map(a => <AngabeKarte key={a.id} a={a} fuss="von der Familie" />)}
         {gueltig.length === 0 && <p className="text-[14px] font-medium text-kh-leise">Keine Angabe der Familie. Das heißt nicht, dass es nichts gibt.</p>}
         {vorschlaege.map(a => (
-          <div key={a.id} className="rounded-xl border border-dashed border-kh-border p-2">
-            <AngabeKarte a={a} />
-            <div className="flex items-center gap-2 pl-1">
-              <span className="flex-1 text-[13px] font-semibold text-kh-leise">Dein Vorschlag, wartet auf die Familie</span>
-              <button disabled={laedt === a.id} onClick={() => zurueck(a.id)} className="min-h-[44px] px-2 text-[13px] font-bold text-kh-teal-tief disabled:opacity-50">Zurückziehen</button>
+          <AngabeKarte key={a.id} a={a} gestrichelt unten={
+            <div className="flex flex-wrap items-center gap-x-3 -mb-1.5">
+              <span className="flex-1 text-[13px] font-semibold text-kh-leise">Dein Vorschlag, noch offen</span>
+              <button disabled={laedt === a.id} onClick={() => zurueck(a.id)} className="min-h-[44px] text-[13px] font-bold text-kh-teal-tief disabled:opacity-50">Zurückziehen</button>
             </div>
-          </div>
+          } />
         ))}
         {fehler && <p role="alert" className="text-[13px] font-semibold text-[#B23F30]">Nicht gespeichert. Bitte nochmal versuchen.</p>}
       </div>

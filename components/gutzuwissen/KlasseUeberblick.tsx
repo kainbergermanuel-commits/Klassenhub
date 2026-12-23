@@ -4,9 +4,9 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Hinweis } from '@/components/ui/Abschnitt'
 import Blatt from './Blatt'
-import AngabeKarte from './AngabeKarte'
-import SituationBlatt, { KindZeile, type KindLite } from './SituationBlatt'
-import { SITUATIONEN, findeFrage, neueAngaben, offeneWiderrufe, type Angabe, type ErlaubnisZeile, type Situation } from '@/lib/gutZuWissen'
+import KindKarte, { KindZeile, type KindLite } from './KindKarte'
+import SituationBlatt from './SituationBlatt'
+import { SITUATIONEN, findeFrage, neueAngaben, offeneWiderrufe, sortiereAngaben, type Angabe, type ErlaubnisZeile, type Situation } from '@/lib/gutZuWissen'
 import { merkeGesehen, widerrufErledigt } from '@/app/actions/gutZuWissen'
 
 /**
@@ -63,7 +63,7 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
         <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
         Gut zu wissen
       </h2>
-      <p className="text-[14px] font-medium leading-snug text-kh-dark/75 mb-3">Die Eltern tragen ein, du schaust nach. Vorschlagen kannst du ihnen etwas beim einzelnen Kind oder im Mitteilungsheft.</p>
+      <p className="text-[14px] font-medium leading-snug text-kh-dark/75 mb-3">Die Eltern tragen ein, du schaust nach.</p>
       {!daten ? (
         <Hinweis ton="achtung">Die Angaben der Eltern können gerade nicht geladen werden. Bitte nicht als „keine Angaben“ verstehen.</Hinweis>
       ) : (
@@ -91,10 +91,10 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
       )}
       {offen === 'neu' && (
         <Blatt titel="Neu seit deinem letzten Blick" untertitel="Vertraulich. Nicht vor der Klasse öffnen." icon="fiber_new" onClose={() => setOffen(null)}>
-          <div className="flex flex-col gap-4">
-            {neuListe.map(a => {
-              const k = kindVon(a.student_id)
-              return k && <div key={a.id}><KindZeile kind={k} /><div className="mt-2"><AngabeKarte a={a} /></div></div>
+          <div className="flex flex-col gap-2">
+            {kinder.map(k => {
+              const a = sortiereAngaben(neuListe.filter(x => x.student_id === k.id))
+              return a.length > 0 && <KindKarte key={k.id} kind={k} angaben={a} />
             })}
           </div>
         </Blatt>
