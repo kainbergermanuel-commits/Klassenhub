@@ -33,6 +33,8 @@ import type { PendingConfirmation } from '@/components/home/ParentHwConfirmList'
 import type { MyDuty } from '@/components/home/DutyModule'
 import { planeWoche, type WocheEingabe } from '@/lib/woche'
 import { elternHinweise, hatHinweise, elternGrund } from '@/lib/elternWoche'
+import { HeftBestaetigungZeilen } from '@/components/home/HeftBestaetigungen'
+import type { OffeneBestaetigung } from '@/lib/heftBestaetigungen'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 
 interface Props {
@@ -44,6 +46,8 @@ interface Props {
   myDuties: MyDuty[]
   dutyConfirmableUntil: number
   pendingConfirmations: PendingConfirmation[]
+  /** Nachrichten im Heft, die noch bestätigt werden müssen. */
+  heftOffen: OffeneBestaetigung[]
   nudgedHomeworkIds: string[]
   absences: ChildAbsenceEntry[]
   agenda: AgendaData
@@ -148,10 +152,11 @@ function Abschnitt({ titel, farbe, zahl, children }: { titel: string; farbe: str
   )
 }
 
-function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
+function FuerSieKarte({ childFirst, hinweise, pending, heftOffen, nudged, isPreview }: {
   childFirst: string
   hinweise: ReturnType<typeof elternHinweise>
   pending: PendingConfirmation[]
+  heftOffen: OffeneBestaetigung[]
   nudged: Set<string>
   isPreview: boolean
 }) {
@@ -160,8 +165,8 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
   // (auch in der Vorschau, wo nichts gespeichert wird).
   const [gesehen, setGesehen] = useState<Set<string>>(new Set())
   const offenHue = pending.filter(i => !gesehen.has(i.homework_id))
-  const nichts = offenHue.length === 0 && !hatHinweise(hinweise)
-  const zuTunZahl = offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
+  const nichts = offenHue.length === 0 && heftOffen.length === 0 && !hatHinweise(hinweise)
+  const zuTunZahl = heftOffen.length + offenHue.length + zuTun.erinnerungen.length + zuTun.termine.length
   const zuTunDa = zuTunZahl > 0
   const wissenDa = gutZuWissen.pruefungen.length + gutZuWissen.ferien.length + gutZuWissen.versaeumt.length > 0
 
@@ -181,6 +186,7 @@ function FuerSieKarte({ childFirst, hinweise, pending, nudged, isPreview }: {
         <div className="flex flex-col gap-5">
           {zuTunDa && (
             <Abschnitt titel="Zu tun" farbe="#0F8A82" zahl={zuTunZahl}>
+              <HeftBestaetigungZeilen items={heftOffen} />
               <GesehenListe items={offenHue} childFirst={childFirst} nudged={nudged} isPreview={isPreview} onGesehen={ids => setGesehen(prev => new Set([...prev, ...ids]))} />
               {zuTun.erinnerungen.map(r => (
                 <div key={r.id} className={KACHEL}>
@@ -295,7 +301,7 @@ export default function ElternWocheHome(p: Props) {
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
           <AnimateIn delay={20}>
-            <FuerSieKarte childFirst={childFirst} hinweise={hinweise} pending={p.pendingConfirmations} nudged={nudged} isPreview={p.isPreview} />
+            <FuerSieKarte childFirst={childFirst} hinweise={hinweise} pending={p.pendingConfirmations} heftOffen={p.heftOffen} nudged={nudged} isPreview={p.isPreview} />
           </AnimateIn>
           {/* Anwesenheit am Handy gleich unter „Für Sie“: wer ein krankes Kind
               meldet, tut das morgens in Eile. Am Desktop steht sie rechts. */}

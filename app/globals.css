@@ -232,6 +232,12 @@
   @keyframes chat-spitze-leuchten { 0%, 40% { fill: #F9DFA8; } 100% { fill: #FFFFFF; } }
   @keyframes chat-leuchten-eigen { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes chat-spitze-leuchten-eigen { 0%, 40% { fill: #4FA39C; } 100% { fill: #0B6F69; } }
+  /* Mitteilungsheft: Sprung zu einer Nachricht. Deckschicht statt Hintergrund,
+     weil die Blasen Verläufe tragen. */
+  .heft-leuchten::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: rgba(249,200,96,.45); animation: chat-leuchten-eigen 1.6s ease-out both;
+  }
   .chat-leuchten { animation: chat-leuchten 1.6s ease-out both; }
   .chat-spitze-leuchten { animation: chat-spitze-leuchten 1.6s ease-out both; }
   .chat-leuchten-eigen::after {

@@ -10,8 +10,8 @@ import type { SenderAvatar } from '@/components/mitteilungsheft/MessageThread'
 import type { Message } from '@/lib/types'
 import type { AddressableTeacher } from '@/lib/messages'
 
-export default async function MitteilungsheftPage({ searchParams }: { searchParams: Promise<{ heft?: string }> }) {
-  const { heft } = await searchParams
+export default async function MitteilungsheftPage({ searchParams }: { searchParams: Promise<{ heft?: string; nachricht?: string }> }) {
+  const { heft, nachricht } = await searchParams
   const { user, profile, activeClassId, isPreview } = await getEffectiveAuth()
   if (!user) redirect('/login')
   if (!activeClassId) redirect('/')
@@ -108,6 +108,7 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
           senderAvatars={senderAvatars}
           teachers={teachers}
           isPreview={isPreview}
+          zielNachricht={nachricht ?? null}
         />
       </AnimateIn>
     )

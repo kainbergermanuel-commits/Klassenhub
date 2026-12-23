@@ -19,3 +19,20 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ ok: true })
 }
+
+/**
+ * Umschalten per Link: Eine offene Bestätigung im Heft des Geschwisterkindes
+ * soll mit einem Tipp dort landen. Gleiche Regeln wie bei /api/active-class:
+ * Das Cookie ist nur ein Wunsch, und `next` muss ein Pfad in der App sein.
+ */
+export async function GET(req: Request) {
+  const url = new URL(req.url)
+  const childId = url.searchParams.get('childId')
+  const next = url.searchParams.get('next') ?? '/'
+  const ziel = next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/'
+  const res = NextResponse.redirect(new URL(ziel, url.origin))
+  if (childId && /^[0-9a-f-]{36}$/i.test(childId)) {
+    res.cookies.set('active_child_id', childId, { path: '/', httpOnly: true, sameSite: 'lax' })
+  }
+  return res
+}

@@ -28,6 +28,8 @@ interface Props {
   // Elternteil bestaetigt eine Nachricht ("Zur Kenntnis genommen").
   // Liefert false, wenn nicht gespeichert wurde. Fehlt in der Rollenvorschau.
   onAcknowledge?: (id: string) => Promise<boolean>
+  /** Zu dieser Nachricht springen und sie kurz hervorheben. */
+  ziel?: { id: string; nr: number } | null
 }
 
 // Drei Blasenarten statt zwei. Die Seite sagt "von mir oder nicht",
@@ -97,12 +99,39 @@ function linkify(text: string, own: boolean) {
 
 const INITIAL_COUNT = 4
 
-export default function MessageThread({ messages, side, currentUserId, senderNames = {}, senderAvatars = {}, onAcknowledge }: Props) {
+export default function MessageThread({ messages, side, currentUserId, senderNames = {}, senderAvatars = {}, onAcknowledge, ziel = null }: Props) {
   const endRef = useRef<HTMLDivElement>(null)
   const [expanded, setExpanded] = useState(false)
   // Optimistisch: sofort als bestätigt anzeigen, bevor der Server-Refresh durch ist.
   const [ackedLocal, setAckedLocal] = useState<Set<string>>(new Set())
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [messages.length, expanded])
+  // Während eines Sprungs darf das Scrollen ans Ende nicht dazwischenfunken.
+  const springt = useRef(!!ziel)
+  const erledigterSprung = useRef<number | null>(null)
+  const [leuchtet, setLeuchtet] = useState<string | null>(null)
+  useEffect(() => {
+    if (!springt.current) endRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages.length, expanded])
+  useEffect(() => {
+    if (!ziel || erledigterSprung.current === ziel.nr) return
+    const fertig = () => { erledigterSprung.current = ziel.nr; springt.current = false }
+    const el = document.getElementById(`nachricht-${ziel.id}`)
+    if (!el) {
+      // Noch eingeklappt: erst aufklappen, dann läuft dieser Effekt erneut.
+      if (!expanded && messages.some(m => m.id === ziel.id)) { springt.current = true; setExpanded(true); return }
+      fertig()
+      endRef.current?.scrollIntoView({ block: 'end' })
+      return
+    }
+    springt.current = true
+    // Lange Elternbriefe am Anfang zeigen, kurze Nachrichten in der Mitte.
+    const flaeche = el.closest('.fade-scroll')
+    el.scrollIntoView({ block: flaeche && el.offsetHeight > flaeche.clientHeight - 60 ? 'start' : 'center' })
+    setLeuchtet(ziel.id)
+    const t = setTimeout(() => { fertig(); setLeuchtet(null) }, 1800)
+    return () => clearTimeout(t)
+    // messages bewusst nicht dabei: ein Nachladen soll nicht erneut springen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ziel, expanded])
   const router = useRouter()
   const { confirm, dialog } = useConfirm()
   // Optimistisch: sofort als gelöscht anzeigen, bevor der Server-Refresh durch ist.
@@ -212,7 +241,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
         lastDay = dayKey(m.created_at)
 
         return (
-          <div key={m.id}>
+          <div key={m.id} id={`nachricht-${m.id}`} className="scroll-mt-10">
             {showDay && (
               <div className="flex justify-center my-2">
                 <span className="text-[12px] font-semibold text-kh-muted bg-[#F1EFE8] px-3 py-1 rounded-full">
@@ -269,7 +298,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                   </div>
                 ) : (
                 <div
-                  className={`px-4 py-2.5 text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] shadow-sm ${
+                  className={`relative ${leuchtet === m.id ? 'heft-leuchten' : ''} px-4 py-2.5 text-[14px] leading-snug whitespace-pre-wrap [overflow-wrap:anywhere] shadow-sm ${
                     own
                       ? 'gradient-teal text-white rounded-[18px_18px_2px_18px]'
                       : 'text-kh-dark rounded-[2px_18px_18px_18px]'

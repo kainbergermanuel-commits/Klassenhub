@@ -1,7 +1,8 @@
+import { offeneBestaetigungen } from '@/lib/heftBestaetigungen'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
-import { resolveActiveChild, getClass } from '@/lib/auth'
+import { resolveActiveChild, getClass, getParentChildren } from '@/lib/auth'
 import { todayISO, getRelevantMondayOfWeek, getMondayOfWeek, schoolYearStartISO, addDaysISO, localDateOf, todayLocal, getWeekNumber, isOver, isActionable, isSchoolday, schooldayOnOrBefore, stepSchoolday } from '@/lib/date'
 import { isAbsence } from '@/lib/attendance'
 import { computeStreak, currentMilestone, findBreakingHomework, freezeWouldHelp, crystalWouldHelp, groupFrozenByStudent, effectiveDueDate, VETERAN_MILESTONE, MILESTONES } from '@/lib/streak'
@@ -826,6 +827,15 @@ export default async function HomePage() {
     const child = await resolveActiveChild(profile, allStudents ?? [])
       ?? allStudents?.[0] // preview fallback: use first student
 
+    // Offene Bestätigungen im Mitteilungsheft, über alle Kinder der Familie.
+    const [{ data: offeneZeilen }, kinder] = await Promise.all([
+      supabase.from('messages').select('id,body,created_at,class_id')
+        .eq('parent_id', user.id).eq('requires_ack', true)
+        .is('acknowledged_at', null).is('deleted_at', null),
+      getParentChildren(user.id),
+    ])
+    const heftOffen = offeneBestaetigungen(offeneZeilen ?? [], kinder, activeClassId)
+
     // ─── TESTGELÄNDE Eltern-Woche (nur Klassen aus lib/vorschau.ts) ───────
     // Gleiche Liste wie bei den Kindern, damit Kinder und Eltern einer Klasse
     // immer zusammen umgestellt werden. Maßgeblich ist die Klasse des gerade
@@ -851,6 +861,7 @@ export default async function HomePage() {
           myDuties={daten.myDuties}
           dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
           pendingConfirmations={daten.pendingConfirmations}
+          heftOffen={heftOffen}
           nudgedHomeworkIds={daten.nudgedHomeworkIds}
           absences={daten.absences}
           agenda={daten.agenda}
@@ -1056,6 +1067,7 @@ export default async function HomePage() {
         upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
         childConfirmedStreak={childConfirmedStreak}
         pendingConfirmations={pendingConfirmations}
+        heftOffen={heftOffen}
         nudgedHomeworkIds={nudgedHomeworkIds}
         childUpcomingAbsences={childUpcomingAbsences}
         today={today}

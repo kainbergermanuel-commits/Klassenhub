@@ -27,15 +27,21 @@ interface Props {
   teachers?: AddressableTeacher[]
   /** Rollenvorschau: nur ansehen. Gelesen und bestätigt darf nur die Familie. */
   isPreview?: boolean
+  /** Nachricht, zu der gesprungen wird (Link ?nachricht=…). */
+  zielNachricht?: string | null
 }
 
-export default function ParentBooklet({ messages, userId, classId, senderNames, senderAvatars, andereHefte = [], className = null, childName = null, teachers = [], isPreview = false }: Props) {
+export default function ParentBooklet({ messages, userId, classId, senderNames, senderAvatars, andereHefte = [], className = null, childName = null, teachers = [], isPreview = false, zielNachricht = null }: Props) {
   const router = useRouter()
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   // Leer = an alle Lehrpersonen (Standard, wie bisher).
   const [addressee, setAddressee] = useState('')
   const markedRef = useRef(false)
+  // `nr` zählt hoch, damit derselbe Hinweis zweimal hintereinander springt.
+  const [ziel, setZiel] = useState(zielNachricht ? { id: zielNachricht, nr: 0 } : null)
+  // Älteste zuerst: so arbeitet man sich mit jedem Tippen nach vorn.
+  const offen = messages.filter(m => m.requires_ack && !m.acknowledged_at && !m.deleted_at)
   const textareaRef = useAutoGrow(body)
 
   // Lehrer-Nachrichten beim Öffnen als gesehen markieren (beidseitig).
@@ -149,8 +155,21 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
         </button>
       ))}
 
+      {offen.length > 0 && (
+        <button
+          onClick={() => setZiel(z => ({ id: offen[0].id, nr: (z?.nr ?? 0) + 1 }))}
+          className="w-full flex items-center gap-2.5 mb-3 px-4 py-2.5 rounded-2xl text-left border border-kh-teal/30 bg-kh-teal-light/60 hover:border-kh-teal transition-colors"
+        >
+          <span className="msym text-[20px] text-kh-teal flex-shrink-0">task_alt</span>
+          <span className="flex-1 min-w-0 text-[13.5px] font-bold text-kh-dark">
+            {offen.length === 1 ? '1 Bestätigung offen' : `${offen.length} Bestätigungen offen`}
+          </span>
+          <span className="text-[12.5px] font-bold text-kh-teal flex-shrink-0">Anzeigen</span>
+        </button>
+      )}
+
       <FadingScroll>
-        <MessageThread messages={messages} side="parent" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} onAcknowledge={isPreview ? undefined : acknowledge} />
+        <MessageThread ziel={ziel} messages={messages} side="parent" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} onAcknowledge={isPreview ? undefined : acknowledge} />
       </FadingScroll>
 
       {teachers.length > 0 && !isPreview && (

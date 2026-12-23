@@ -14,6 +14,8 @@ import HomeworkDetails from '@/components/homework/HomeworkDetails'
 import AnimateIn from '@/components/ui/AnimateIn'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import PushPromptCard from '@/components/home/PushPromptCard'
+import HeftBestaetigungKarte from '@/components/home/HeftBestaetigungen'
+import type { OffeneBestaetigung } from '@/lib/heftBestaetigungen'
 
 interface ParentHomeProps {
   fullName: string
@@ -31,6 +33,8 @@ interface ParentHomeProps {
   /** Eltern-bestätigter Streak des Kindes – bestimmt die Flammen in der Kopfzeile. */
   childConfirmedStreak: number
   pendingConfirmations: PendingConfirmation[]
+  /** Nachrichten im Heft, die noch bestätigt werden müssen. */
+  heftOffen: OffeneBestaetigung[]
   /** Botenfeder (Balance-Fahrplan Phase 3): HÜ-IDs, bei denen das Kind aktiv
    *  um Bestätigung gebeten hat — hebt den Eintrag in der Liste dezent hervor. */
   nudgedHomeworkIds?: Set<string>
@@ -46,7 +50,7 @@ interface ParentHomeProps {
 }
 
 export default function ParentHome({
-  fullName, childName, childColor, childSeed, childHairColor, childSkinColor, className, childHomework, reminders, upcomingEvents, upcomingEventCount, childConfirmedStreak, pendingConfirmations, nudgedHomeworkIds, childUpcomingAbsences, today: todayIso, agenda, childStats, showPushPrompt,
+  fullName, childName, childColor, childSeed, childHairColor, childSkinColor, className, childHomework, reminders, upcomingEvents, upcomingEventCount, childConfirmedStreak, pendingConfirmations, heftOffen, nudgedHomeworkIds, childUpcomingAbsences, today: todayIso, agenda, childStats, showPushPrompt,
 }: ParentHomeProps) {
   const childFirst = childName.split(' ')[0]
   const today = new Date().toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -90,6 +94,8 @@ export default function ParentHome({
       <DesignNeuPopup variante="eltern" />
 
       {showPushPrompt && <PushPromptCard />}
+
+      <HeftBestaetigungKarte items={heftOffen} />
 
       {/* HÜ-Bestätigungen – bestätigte HÜ verdienen automatisch die Streak-Flammen */}
       <ParentHwConfirmList items={pendingConfirmations} childFirstName={childFirst} nudgedHomeworkIds={nudgedHomeworkIds} />
