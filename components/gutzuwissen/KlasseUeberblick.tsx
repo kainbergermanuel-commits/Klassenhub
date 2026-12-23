@@ -63,7 +63,7 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
         <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">lightbulb</span>
         Gut zu wissen
       </h2>
-      <p className="text-[13.5px] font-medium leading-snug text-kh-dark/75 mb-3">Die Eltern tragen ein, du schaust nach. Vorschlagen kannst du ihnen etwas beim einzelnen Kind oder im Mitteilungsheft.</p>
+      <p className="text-[14px] font-medium leading-snug text-kh-dark/75 mb-3">Die Eltern tragen ein, du schaust nach. Vorschlagen kannst du ihnen etwas beim einzelnen Kind oder im Mitteilungsheft.</p>
       {!daten ? (
         <Hinweis ton="achtung">Die Angaben der Eltern können gerade nicht geladen werden. Bitte nicht als „keine Angaben“ verstehen.</Hinweis>
       ) : (
@@ -107,15 +107,15 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
               return k && (
                 <div key={w.id} className="rounded-xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 p-3">
                   <KindZeile kind={k} />
-                  <p className="text-[13.5px] font-medium text-kh-dark/80 mt-1.5">
-                    {findeFrage(w.frage)?.kurz ?? w.frage}, zurückgezogen am {new Date(w.answered_at).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', timeZone: 'Europe/Vienna' })}
+                  <p className="text-[14px] font-medium text-kh-dark/80 mt-1.5">
+                    {findeFrage(w.frage)?.kurz ?? 'Frühere Erlaubnis'}, zurückgezogen am {new Date(w.answered_at).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', timeZone: 'Europe/Vienna' })}
                   </p>
-                  <button onClick={() => entfernt(w.id)} className="mt-2.5 min-h-[44px] px-4 rounded-full gradient-teal text-white text-[13.5px] font-bold tap">Ist entfernt</button>
+                  <button onClick={() => entfernt(w.id)} className="mt-2.5 min-h-[44px] px-4 rounded-full gradient-teal text-white text-[14px] font-bold tap">Ist entfernt</button>
                 </div>
               )
             })}
             {widerrufe.every(w => erledigt.has(w.id)) && <p className="text-[14px] font-medium text-kh-dark/80">Alles erledigt.</p>}
-            {fehler && <p role="alert" className="text-[13.5px] font-semibold text-[#B23F30]">{fehler}</p>}
+            {fehler && <p role="alert" className="text-[14px] font-semibold text-[#B23F30]">{fehler}</p>}
           </div>
         </Blatt>
       )}
@@ -128,7 +128,7 @@ function Zeile({ icon, text, achtung = false, onClick }: { icon: string; text: s
     <button onClick={onClick} className={`w-full min-h-[48px] flex items-center gap-2.5 rounded-xl px-3 text-left tap ${achtung ? 'bg-kh-amber-light' : 'bg-kh-teal-light'}`}>
       <span className={`msym text-[22px] ${achtung ? 'text-[#8A5E14]' : 'text-kh-teal'}`} aria-hidden="true">{icon}</span>
       <span className="flex-1 min-w-0 text-[14px] font-bold text-kh-dark leading-tight">{text}</span>
-      <span className="msym text-[20px] text-kh-muted" aria-hidden="true">chevron_right</span>
+      <span className="msym text-[20px] text-kh-leise" aria-hidden="true">chevron_right</span>
     </button>
   )
 }

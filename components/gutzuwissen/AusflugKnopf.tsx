@@ -38,7 +38,7 @@ export default function AusflugKnopf({ classId, nurKinder = null, heute, mitDruc
   return (
     <>
       <button type="button" onClick={oeffne} disabled={stand === 'laedt'}
-        className={`min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-bold text-kh-teal disabled:opacity-60 ${className}`}>
+        className={`min-h-[44px] inline-flex items-center gap-1.5 text-[13px] font-bold text-kh-teal-tief disabled:opacity-60 ${className}`}>
         <span className="msym text-[18px]" aria-hidden="true">lightbulb</span>
         {stand === 'laedt' ? 'Wird geladen…' : stand === 'fehler' ? 'Nicht geladen, nochmal versuchen' : 'Gut zu wissen für den Ausflug'}
       </button>

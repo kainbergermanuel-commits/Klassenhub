@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import AngabeKarte from './AngabeKarte'
 import AngabeDialog from './AngabeDialog'
+import StandZeichen from './StandZeichen'
 import { FRAGEN, istGueltig, sortiereAngaben, stand, type Angabe, type ErlaubnisZeile } from '@/lib/gutZuWissen'
 import { zieheVorschlagZurueck } from '@/app/actions/gutZuWissen'
 
@@ -24,7 +25,6 @@ export default function KindAngaben({ kind, angaben, erlaubnisse, heute, uebersc
   const eigene = angaben.filter(a => a.student_id === kind.id)
   const gueltig = sortiereAngaben(eigene.filter(a => istGueltig(a, heute)))
   const vorschlaege = eigene.filter(a => a.status === 'vorschlag')
-  const nicht = erlaubnisse ? FRAGEN.filter(f => stand(erlaubnisse, kind.id, f, heute) !== 'ja') : []
 
   async function zurueck(id: string) {
     setLaedt(id)
@@ -40,25 +40,31 @@ export default function KindAngaben({ kind, angaben, erlaubnisse, heute, uebersc
       {ueberschrift && <h3 className="text-[14px] font-extrabold text-kh-dark mb-2">Gut zu wissen</h3>}
       <div className="flex flex-col gap-2">
         {gueltig.map(a => <AngabeKarte key={a.id} a={a} fuss="von der Familie" />)}
-        {gueltig.length === 0 && <p className="text-[13.5px] font-medium text-kh-muted">Keine Angabe der Familie. Das heißt nicht, dass es nichts gibt.</p>}
+        {gueltig.length === 0 && <p className="text-[14px] font-medium text-kh-leise">Keine Angabe der Familie. Das heißt nicht, dass es nichts gibt.</p>}
         {vorschlaege.map(a => (
           <div key={a.id} className="rounded-xl border border-dashed border-kh-border p-2">
             <AngabeKarte a={a} />
             <div className="flex items-center gap-2 pl-1">
-              <span className="flex-1 text-[12.5px] font-semibold text-kh-muted">Dein Vorschlag, wartet auf die Familie</span>
-              <button disabled={laedt === a.id} onClick={() => zurueck(a.id)} className="min-h-[44px] px-2 text-[13px] font-bold text-kh-teal disabled:opacity-50">Zurückziehen</button>
+              <span className="flex-1 text-[13px] font-semibold text-kh-leise">Dein Vorschlag, wartet auf die Familie</span>
+              <button disabled={laedt === a.id} onClick={() => zurueck(a.id)} className="min-h-[44px] px-2 text-[13px] font-bold text-kh-teal-tief disabled:opacity-50">Zurückziehen</button>
             </div>
           </div>
         ))}
         {fehler && <p role="alert" className="text-[13px] font-semibold text-[#B23F30]">Nicht gespeichert. Bitte nochmal versuchen.</p>}
       </div>
       {erlaubnisse && (
-        <p className="text-[13.5px] font-medium leading-relaxed text-kh-dark/80 mt-3">
-          <span className="font-bold text-kh-dark">Fotos und Namen: </span>
-          {nicht.length === 0 ? 'alles erlaubt.' : nicht.length === FRAGEN.length ? 'nichts erlaubt oder noch offen.' : `nicht für ${nicht.map(f => f.kurz).join(', ')}.`}
-        </p>
+        <div className="mt-3">
+          <p className="text-[14px] font-bold text-kh-dark">Fotos und Videos</p>
+          <ul className="mt-1 flex flex-col gap-1.5">
+            {FRAGEN.map(f => (
+              <li key={f.key} className="flex items-center gap-2 text-[14px] font-medium text-kh-dark/80">
+                <span className="flex-1 min-w-0">{f.kurz}</span><StandZeichen stand={stand(erlaubnisse, kind.id, f, heute)} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      <button onClick={() => setFormular(true)} className="mt-1 min-h-[44px] flex items-center gap-1.5 text-[13.5px] font-bold text-kh-teal">
+      <button onClick={() => setFormular(true)} className="mt-1 min-h-[44px] flex items-center gap-1.5 text-[14px] font-bold text-kh-teal-tief">
         <span className="msym text-[18px]" aria-hidden="true">add</span>Der Familie eine Angabe vorschlagen
       </button>
       {formular && (

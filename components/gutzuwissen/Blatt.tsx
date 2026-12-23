@@ -51,9 +51,9 @@ export default function Blatt({ titel, untertitel, icon, farbe = '#0F8A82', onCl
           )}
           <div className="flex-1 min-w-0">
             <h2 className="font-extrabold text-[17px] text-kh-dark leading-tight">{titel}</h2>
-            {untertitel && <p className="text-[13px] font-medium text-kh-muted mt-0.5">{untertitel}</p>}
+            {untertitel && <p className="text-[13px] font-medium text-kh-leise mt-0.5">{untertitel}</p>}
           </div>
-          <IconButton icon="close" onClick={onClose} aria-label="Schließen" />
+          <IconButton icon="close" onClick={onClose} aria-label="Schließen" className="!w-11 !h-11" />
         </div>
         <div className="overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>

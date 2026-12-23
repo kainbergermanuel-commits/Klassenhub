@@ -6,7 +6,7 @@ import AngabeKarte from './AngabeKarte'
 import DatePicker from '@/components/ui/DatePicker'
 import { Hinweis } from '@/components/ui/Abschnitt'
 import { ARTEN, EINWILLIGUNG, TEXT_MAX, artInfo, brauchtEinwilligung, hatBeispiel, plusTage, schuljahrEnde, tippeBeispiel, type Angabe, type Art } from '@/lib/gutZuWissen'
-import { schlageAngabeVor, speichereAngabe } from '@/app/actions/gutZuWissen'
+import { loescheAngabe, schlageAngabeVor, speichereAngabe } from '@/app/actions/gutZuWissen'
 
 type Kind = { id: string; full_name: string }
 
@@ -39,6 +39,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const [notfall, setNotfall] = useState(vorhanden?.notfall ?? false)
   const [bis, setBis] = useState<string | null>(vorhanden && vorhanden.valid_until >= heute ? vorhanden.valid_until : null)
   const [ja, setJa] = useState(false)
+  const [loeschFrage, setLoeschFrage] = useState(false)
   const [laedt, setLaedt] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
 
@@ -100,18 +101,27 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
     onFertig()
   }
 
+  async function loeschen() {
+    if (!vorhanden) return
+    setLaedt(true)
+    setFehler(null)
+    const r = await loescheAngabe(vorhanden.id).catch(() => ({ error: 'Keine Verbindung. Bitte nochmal versuchen.' }))
+    if (r.error) { setFehler(r.error); setLaedt(false); return }
+    onFertig()
+  }
+
   return (
     <Blatt titel={info.titel} untertitel={eltern ? `Angabe zu ${vorname}` : 'Vorschlag an die Familie'} icon={info.icon} farbe={info.farbe} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {!vorhanden && (
-          <button onClick={() => setArt(null)} className="self-start -mt-1 min-h-[36px] flex items-center gap-1 text-[13px] font-bold text-kh-teal">
+          <button onClick={() => setArt(null)} className="self-start -mt-1 min-h-[44px] flex items-center gap-1 text-[13px] font-bold text-kh-teal-tief">
             <span className="msym text-[18px]" aria-hidden="true">arrow_back</span>Andere Auswahl
           </button>
         )}
 
         {!eltern && kinder.length > 1 && (
           <div>
-            <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Für welches Kind?</p>
+            <p className="text-[14px] font-bold text-kh-dark mb-1.5">Für welches Kind?</p>
             <div className="flex flex-wrap gap-2">
               {kinder.map(k => <Chip key={k.id} an={k.id === kindId} onClick={() => setKindId(k.id)}>{k.full_name.split(' ')[0]}</Chip>)}
             </div>
@@ -120,25 +130,25 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 
         {vorlage && (
           <div>
-            <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Die Nachricht</p>
-            <p className="max-h-[120px] overflow-y-auto rounded-xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 px-3.5 py-2.5 text-[13.5px] font-medium leading-relaxed text-kh-dark/80 whitespace-pre-line [overflow-wrap:anywhere]">{vorlage.text}</p>
+            <p className="text-[14px] font-bold text-kh-dark mb-1.5">Die Nachricht</p>
+            <p className="max-h-[120px] overflow-y-auto rounded-xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 px-3.5 py-2.5 text-[14px] font-medium leading-relaxed text-kh-dark/80 whitespace-pre-line [overflow-wrap:anywhere]">{vorlage.text}</p>
           </div>
         )}
 
         <div>
-          <label htmlFor="gzw-body" className="block text-[13.5px] font-bold text-kh-dark mb-1.5">{eltern ? info.frage : `Text${info.davor ? ` nach „${info.davor}:“` : ''}`}</label>
+          <label htmlFor="gzw-body" className="block text-[14px] font-bold text-kh-dark mb-1.5">{eltern ? info.frage : `Text${info.davor ? ` nach „${info.davor}:“` : ''}`}</label>
           {info.beispiele.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2">
               {info.beispiele.map(b => <Chip key={b} an={hatBeispiel(body, b)} onClick={() => setBody(t => tippeBeispiel(t, b))}>{b}</Chip>)}
             </div>
           )}
           <textarea id="gzw-body" value={body} onChange={e => setBody(e.target.value)} maxLength={TEXT_MAX} rows={2} placeholder={info.platzhalter} className={`${FELD} resize-none`} />
-          {!eltern && <p className="text-[12.5px] font-medium text-kh-muted mt-1">Bitte kurz fassen: nur, was in vier Wochen noch wichtig ist.</p>}
+          {!eltern && <p className="text-[13px] font-medium text-kh-leise mt-1">Bitte kurz fassen: nur, was in vier Wochen noch wichtig ist.</p>}
         </div>
 
         {info.zusatz && (
           <div>
-            <label htmlFor="gzw-zusatz" className="block text-[13.5px] font-bold text-kh-dark mb-1.5">{info.zusatz.frage} <span className="font-medium text-kh-muted">(freiwillig)</span></label>
+            <label htmlFor="gzw-zusatz" className="block text-[14px] font-bold text-kh-dark mb-1.5">{info.zusatz.frage} <span className="font-medium text-kh-leise">(freiwillig)</span></label>
             <input id="gzw-zusatz" value={zusatz} onChange={e => setZusatz(e.target.value)} maxLength={TEXT_MAX} placeholder={info.zusatz.platzhalter} className={FELD} />
           </div>
         )}
@@ -151,7 +161,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
                 <span className={`block w-6 h-6 rounded-full bg-white shadow transition-[translate] ${notfall ? 'translate-x-5' : ''}`} />
               </span>
             </button>
-            <p className="text-[13px] font-medium text-kh-muted -mt-0.5">Steht dann bei den Lehrpersonen ganz oben.</p>
+            <p className="text-[13px] font-medium text-kh-leise -mt-0.5">Steht dann bei den Lehrpersonen ganz oben.</p>
             {notfall && <Hinweis ton="achtung" className="mt-1.5">Bitte besprechen Sie das zusätzlich persönlich mit dem Klassenvorstand. Die App ersetzt kein Gespräch.</Hinweis>}
           </div>
         )}
@@ -159,7 +169,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
         {info.hinweis && <Hinweis>{info.hinweis}</Hinweis>}
 
         <div>
-          <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Gilt bis</p>
+          <p className="text-[14px] font-bold text-kh-dark mb-1.5">Gilt bis</p>
           <div className="flex flex-wrap gap-2 mb-2">
             {chips.map(c => <Chip key={c.label} an={bis === c.wert} onClick={() => setBis(c.wert)}>{c.label}</Chip>)}
           </div>
@@ -169,7 +179,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 
         {body.trim() && bis && (
           <div>
-            <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">{eltern ? 'So sehen es die Lehrpersonen' : 'So sieht es nach der Zustimmung aus'}</p>
+            <p className="text-[14px] font-bold text-kh-dark mb-1.5">{eltern ? 'So sehen es die Lehrpersonen' : 'So sieht es nach der Zustimmung aus'}</p>
             <AngabeKarte a={{ art, body: body.trim(), zusatz: info.zusatz ? zusatz.trim() || null : null, notfall: info.notfall && notfall, valid_until: bis }} fuss="von der Familie" />
           </div>
         )}
@@ -177,17 +187,31 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
         {fragtEinwilligung && (
           <label className="flex items-start gap-3 rounded-xl bg-kh-teal-light/60 p-3 cursor-pointer">
             <input type="checkbox" checked={ja} onChange={e => setJa(e.target.checked)} className="w-6 h-6 mt-0.5 flex-shrink-0 accent-[#0F8A82]" />
-            <span className="text-[13.5px] font-medium leading-relaxed text-kh-dark">{EINWILLIGUNG.text}</span>
+            <span className="text-[14px] font-medium leading-relaxed text-kh-dark">{EINWILLIGUNG.text}</span>
           </label>
         )}
 
-        {fehler && <p role="alert" className="text-[13.5px] font-semibold text-[#B23F30]">{fehler}</p>}
+        {fehler && <p role="alert" className="text-[14px] font-semibold text-[#B23F30]">{fehler}</p>}
 
-        {fehlt && <p className="text-[13.5px] font-semibold text-[#8A5E14] text-center -mb-2" aria-live="polite">{fehlt}</p>}
+        {fehlt && <p className="text-[14px] font-semibold text-[#8A5E14] text-center -mb-2" aria-live="polite">{fehlt}</p>}
         <button onClick={speichern} disabled={!bereit} className="w-full min-h-[48px] rounded-full gradient-teal text-white text-[15px] font-bold disabled:opacity-40 tap">
           {laedt ? 'Wird gespeichert…' : !eltern ? 'An die Familie senden' : vorhanden?.status === 'vorschlag' ? 'Zustimmen und speichern' : 'Speichern'}
         </button>
-        {!eltern && <p className="text-[12.5px] font-medium text-kh-muted text-center -mt-2">Bis die Familie zustimmt, sehen nur du und die Familie den Vorschlag.</p>}
+        {eltern && vorhanden?.status === 'aktiv' && (loeschFrage ? (
+          <div className="rounded-xl bg-kh-red-light p-3.5" role="alert">
+            <p className="text-[14px] font-bold text-kh-dark">Angabe wirklich löschen?</p>
+            <p className="text-[14px] font-medium text-kh-dark/80 mt-0.5">Sie ist dann sofort und endgültig weg, auch für die Lehrpersonen.</p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button onClick={loeschen} disabled={laedt} className="min-h-[44px] px-4 rounded-full bg-[#B23F30] text-white text-[14px] font-bold disabled:opacity-50 tap-sm">Endgültig löschen</button>
+              <button onClick={() => setLoeschFrage(false)} disabled={laedt} className="min-h-[44px] px-4 rounded-full bg-white text-kh-dark ring-1 ring-inset ring-kh-border text-[14px] font-bold tap-sm">Behalten</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => setLoeschFrage(true)} disabled={laedt} className="self-center -mt-1 min-h-[44px] px-4 flex items-center gap-1.5 text-[14px] font-bold text-[#B23F30]">
+            <span className="msym text-[20px]" aria-hidden="true">delete</span>Angabe löschen
+          </button>
+        ))}
+        {!eltern && <p className="text-[13px] font-medium text-kh-leise text-center -mt-2">Bis die Familie zustimmt, sehen nur du und die Familie den Vorschlag.</p>}
       </div>
     </Blatt>
   )
@@ -196,7 +220,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
 function Chip({ an, onClick, children }: { an: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-pressed={an} onClick={onClick}
-      className={`min-h-[40px] px-3.5 rounded-full text-[13.5px] font-bold transition-colors tap-sm ${an ? 'bg-kh-teal text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border hover:ring-kh-teal/50'}`}>
+      className={`min-h-[44px] px-3.5 rounded-full text-[14px] font-bold transition-colors tap-sm ${an ? 'bg-kh-teal-tief text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border hover:ring-kh-teal/50'}`}>
       {children}
     </button>
   )

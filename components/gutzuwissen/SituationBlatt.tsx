@@ -6,6 +6,7 @@ import Avatar from '@/components/ui/Avatar'
 import { Hinweis } from '@/components/ui/Abschnitt'
 import Blatt from './Blatt'
 import AngabeKarte from './AngabeKarte'
+import StandZeichen from './StandZeichen'
 import { FRAGEN, SITUATIONEN, findeFrage, fotoCheck, fuerSituation, type Angabe, type ErlaubnisZeile, type Situation } from '@/lib/gutZuWissen'
 
 export type KindLite = {
@@ -21,7 +22,7 @@ export function KindZeile({ kind, rechts }: { kind: KindLite; rechts?: React.Rea
   return (
     <div className="flex items-center gap-2.5 min-w-0">
       <Avatar name={kind.full_name} color={kind.avatar_color} seed={kind.avatar_seed} hairColor={kind.avatar_hair_color} skinColor={kind.avatar_skin_color} size={30} />
-      <span className="flex-1 min-w-0 text-[14.5px] font-bold text-kh-dark truncate">{kind.full_name}</span>
+      <span className="flex-1 min-w-0 text-[15px] font-bold text-kh-dark truncate">{kind.full_name}</span>
       {rechts}
     </div>
   )
@@ -59,13 +60,13 @@ function Liste({ situation, kinder, angaben, heute, mitDruck }: { situation: Sit
       ))}
       {ohne.length > 0 && (
         <div>
-          <p className="text-[13.5px] font-extrabold text-kh-dark">{situation === 'ausflug' ? 'Keine Angabe' : 'Keine Angabe dazu'} ({ohne.length})</p>
-          <p className="text-[13.5px] font-medium text-kh-muted leading-relaxed mt-0.5">{ohne.map(k => k.full_name.split(' ')[0]).join(', ')}</p>
+          <p className="text-[14px] font-extrabold text-kh-dark">{situation === 'ausflug' ? 'Keine Angabe' : 'Keine Angabe dazu'} ({ohne.length})</p>
+          <p className="text-[14px] font-medium text-kh-leise leading-relaxed mt-0.5">{ohne.map(k => k.full_name.split(' ')[0]).join(', ')}</p>
         </div>
       )}
       <Hinweis ton="achtung">Keine Angabe heißt nicht, dass es nichts gibt. Es zählt weiterhin das Notfallblatt.</Hinweis>
       {situation === 'ausflug' && mitDruck && (
-        <Link href="/ausflugsblatt" className="min-h-[48px] rounded-full bg-white ring-1 ring-inset ring-kh-border text-[14.5px] font-bold text-kh-dark flex items-center justify-center gap-2 hover:ring-kh-teal/50 tap">
+        <Link href="/ausflugsblatt" className="min-h-[48px] rounded-full bg-white ring-1 ring-inset ring-kh-border text-[15px] font-bold text-kh-dark flex items-center justify-center gap-2 hover:ring-kh-teal/50 tap">
           <span className="msym text-[20px]" aria-hidden="true">print</span>Ausflugsblatt drucken
         </Link>
       )}
@@ -73,8 +74,16 @@ function Liste({ situation, kinder, angaben, heute, mitDruck }: { situation: Sit
   )
 }
 
-const ZWECKE = FRAGEN.filter(f => f.gruppe !== 'name')
-const NAME_TEXT = { voll: 'voller Name', vorname: 'nur Vorname', ohne: 'ohne Namen' } as const
+function Aufklappen({ titel, children }: { titel: string; children: React.ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="min-h-[44px] flex items-center gap-1 text-[14px] font-bold text-kh-teal-tief cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        {titel}<span className="msym text-[18px] transition-[rotate] group-open:rotate-180" aria-hidden="true">expand_more</span>
+      </summary>
+      <div className="flex flex-col gap-2.5 pt-1 pb-2">{children}</div>
+    </details>
+  )
+}
 
 function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubnisse: ErlaubnisZeile[]; heute: string }) {
   const [zweck, setZweck] = useState('website')
@@ -95,50 +104,23 @@ function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubn
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Wofür ist das Bild?</p>
+        <p className="text-[14px] font-bold text-kh-dark mb-1.5">Wofür ist das Bild?</p>
         <div className="flex flex-wrap gap-2">
-          {ZWECKE.map(f => (
+          {FRAGEN.map(f => (
             <button key={f.key} aria-pressed={zweck === f.key} onClick={() => setZweck(f.key)}
-              className={`min-h-[40px] px-3.5 rounded-full text-[13.5px] font-bold tap-sm ${zweck === f.key ? 'bg-kh-violet text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border'}`}>
+              className={`min-h-[44px] px-3.5 rounded-full text-[14px] font-bold tap-sm ${zweck === f.key ? 'bg-kh-teal-tief text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border'}`}>
               {f.kurz}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="rounded-2xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 p-4">
-        <p className="text-[19px] font-extrabold text-kh-dark" aria-live="polite">{duerfen.length} {duerfen.length === 1 ? 'darf' : 'dürfen'}, {nicht.length} nicht</p>
-        {nicht.length > 0 && (
-          <div className="flex flex-col gap-2.5 mt-3">
-            {nicht.map(n => (
-              <KindZeile key={n.kind.id} kind={n.kind} rechts={
-                <span className={`text-[12.5px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 ${n.stand === 'offen' ? 'bg-kh-amber-light text-[#7A5312]' : 'bg-[#E9E5DB] text-kh-dark'}`}>{n.stand === 'offen' ? 'Offen' : 'Nein'}</span>
-              } />
-            ))}
-          </div>
-        )}
-        {nicht.some(n => n.stand === 'offen') && (
-          <p className="text-[13px] font-medium leading-snug text-kh-muted mt-3"><b>Offen:</b> Die Familie hat noch nicht geantwortet. Das zählt als Nein.</p>
-        )}
-        {duerfen.length > 0 && (
-          <details className="mt-3 group">
-            <summary className="min-h-[44px] flex items-center gap-1 text-[13.5px] font-bold text-kh-teal cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              Wer darf, und mit welchem Namen?
-              <span className="msym text-[18px] transition-[rotate] group-open:rotate-180" aria-hidden="true">expand_more</span>
-            </summary>
-            <div className="flex flex-col gap-2.5 pt-1">
-              {duerfen.map(d => <KindZeile key={d.kind.id} kind={d.kind} rechts={<span className="text-[12.5px] font-semibold text-kh-muted flex-shrink-0">{NAME_TEXT[d.name]}</span>} />)}
-            </div>
-          </details>
-        )}
-      </div>
-
       <div>
-        <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Ein Bild prüfen: Wer ist darauf?</p>
+        <p className="text-[14px] font-bold text-kh-dark mb-1.5">Wer ist auf dem Bild?</p>
         <div className="flex flex-wrap gap-2">
           {kinder.map(k => (
             <button key={k.id} aria-pressed={amBild.has(k.id)} onClick={() => tippe(k.id)}
-              className={`min-h-[40px] px-3.5 rounded-full text-[13.5px] font-bold tap-sm ${amBild.has(k.id) ? 'bg-kh-dark text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border'}`}>
+              className={`min-h-[44px] px-3.5 rounded-full text-[14px] font-bold tap-sm ${amBild.has(k.id) ? 'bg-kh-teal-tief text-white' : 'bg-white text-kh-dark ring-1 ring-inset ring-kh-border'}`}>
               {rufname(k, kinder)}
             </button>
           ))}
@@ -156,6 +138,19 @@ function FotoCheck({ kinder, erlaubnisse, heute }: { kinder: KindLite[]; erlaubn
           )}
         </div>
       </div>
+      <div className="rounded-2xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 px-4 pt-4 pb-2">
+        <p className="text-[17px] font-extrabold text-kh-dark" aria-live="polite">{duerfen.length} {duerfen.length === 1 ? 'darf' : 'dürfen'}, {nicht.length} nicht</p>
+        {nicht.some(n => n.stand === 'offen') && (
+          <p className="text-[14px] font-medium leading-snug text-kh-dark/80 mt-1">Bei {nicht.filter(n => n.stand === 'offen').length} hat die Familie noch nicht geantwortet. Das zählt als Nein.</p>
+        )}
+        {nicht.length > 0 && (
+          <Aufklappen titel="Wer darf nicht?">
+            {nicht.map(n => <KindZeile key={n.kind.id} kind={n.kind} rechts={<StandZeichen stand={n.stand} />} />)}
+          </Aufklappen>
+        )}
+        {duerfen.length > 0 && <Aufklappen titel="Wer darf?">{duerfen.map(k => <KindZeile key={k.id} kind={k} />)}</Aufklappen>}
+      </div>
+      {zweck !== 'schulalltag' && <p className="text-[14px] font-medium leading-snug text-kh-dark/80">Den Eltern zugesagt: Auf Website und Social Media stehen keine Namen neben den Bildern.</p>}
       <Hinweis>Kinder ohne Erlaubnis bitte nie sichtbar ausschließen. Besser ein anderes Motiv wählen, etwa von hinten oder nur die Hände.</Hinweis>
     </div>
   )

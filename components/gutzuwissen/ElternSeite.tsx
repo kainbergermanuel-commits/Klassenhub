@@ -8,7 +8,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import AngabeKarte from './AngabeKarte'
 import AngabeDialog from './AngabeDialog'
 import {
-  EINWILLIGUNG, FRAGEN, GRUPPEN, artInfo, brauchtEinwilligung, eigeneAntwort, laeuftBaldAb, schuljahrEnde, stand, teileAngaben,
+  EINWILLIGUNG, FOTO_RAHMEN, FRAGEN, artInfo, brauchtEinwilligung, eigeneAntwort, laeuftBaldAb, schuljahrEnde, stand, teileAngaben,
   type Angabe, type ErlaubnisZeile, type Frage,
 } from '@/lib/gutZuWissen'
 import { beantworteFrage, loescheAngabe, speichereAngabe } from '@/app/actions/gutZuWissen'
@@ -24,7 +24,7 @@ interface Props {
   isPreview: boolean
 }
 
-const KNOPF = 'min-h-[44px] px-4 rounded-full text-[13.5px] font-bold tap-sm disabled:opacity-50'
+const KNOPF = 'min-h-[44px] px-4 rounded-full text-[14px] font-bold tap-sm disabled:opacity-50'
 const HELL = `${KNOPF} bg-white text-kh-dark ring-1 ring-inset ring-kh-border hover:ring-kh-teal/50`
 
 function tag(iso: string) {
@@ -47,7 +47,6 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   const { vorschlaege, gueltig, abgelaufen } = teileAngaben(angaben, heute)
   const einwilligung = eigeneAntwort(erlaubnisse, kind.id, EINWILLIGUNG, elternId, heute)
   const eingewilligt = einwilligung?.antwort === true
-  const beantwortet = FRAGEN.filter(f => f.key in getippt || stand(erlaubnisse, kind.id, f, heute) !== 'offen').length
 
   const neuLaden = () => startTransition(() => router.refresh())
 
@@ -91,11 +90,6 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
     else uebernehme(a, a.valid_until)
   }
 
-  async function loesche(a: Angabe) {
-    const ok = await confirm({ title: 'Angabe löschen?', message: 'Sie wird sofort und endgültig gelöscht. Lehrpersonen sehen sie dann nicht mehr.', confirmLabel: 'Löschen', tone: 'danger', icon: 'delete' })
-    if (ok) tue(a.id, () => loescheAngabe(a.id))
-  }
-
   async function zieheZurueck() {
     const ok = await confirm({
       title: 'Einwilligung zurückziehen?',
@@ -118,12 +112,12 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
           <div className="flex flex-col gap-3">
             {vorschlaege.map(a => (
               <div key={a.id} className="kh-card-flat p-4">
-                <p className="text-[13.5px] font-medium text-kh-dark/80 mb-2.5">Eine Lehrperson schlägt diese Angabe vor. Sie gilt erst, wenn Sie zustimmen.</p>
+                <p className="text-[14px] font-medium text-kh-dark/80 mb-2.5">Eine Lehrperson schlägt diese Angabe vor. Sie gilt erst, wenn Sie zustimmen.</p>
                 <AngabeKarte a={a} />
                 {notfallFrage === a.id ? (
                   <div className="mt-3">
-                    <p className="text-[14.5px] font-bold text-kh-dark">Ist das im Notfall wichtig?</p>
-                    <p className="text-[13.5px] font-medium text-kh-dark/80 mt-0.5">Dann steht es bei den Lehrpersonen ganz oben. Bitte besprechen Sie es zusätzlich persönlich mit dem Klassenvorstand.</p>
+                    <p className="text-[15px] font-bold text-kh-dark">Ist das im Notfall wichtig?</p>
+                    <p className="text-[14px] font-medium text-kh-dark/80 mt-0.5">Dann steht es bei den Lehrpersonen ganz oben. Bitte besprechen Sie es zusätzlich persönlich mit dem Klassenvorstand.</p>
                     <div className="flex flex-wrap gap-2 mt-3">
                       <button disabled={laedt === a.id} onClick={() => nimmAn({ ...a, notfall: true })} className={`${KNOPF} gradient-teal text-white`}>Ja, im Notfall wichtig</button>
                       <button disabled={laedt === a.id} onClick={() => nimmAn({ ...a, notfall: false })} className={HELL}>Nein, nur merken</button>
@@ -147,7 +141,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
       {abgelaufen.length > 0 && (
         <AnimateIn>
           <AbschnittsBadge titel="Noch aktuell?" farbe={ABSCHNITT_FARBE.achtung} zahl={abgelaufen.length} icon="history" />
-          <p className="text-[13.5px] font-medium text-kh-dark/75 mb-3">Diese Angaben sind ausgelaufen, Lehrpersonen sehen sie nicht mehr. Ohne Antwort werden sie nach 30 Tagen gelöscht.</p>
+          <p className="text-[14px] font-medium text-kh-dark/75 mb-3">Diese Angaben sind ausgelaufen, Lehrpersonen sehen sie nicht mehr. Ohne Antwort werden sie nach 30 Tagen gelöscht.</p>
           <div className="flex flex-col gap-3">
             {abgelaufen.map(a => (
               <div key={a.id} className="kh-card-flat p-4">
@@ -177,14 +171,9 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
               {gueltig.map(a => (
                 <div key={a.id}>
                   <AngabeKarte a={a} fuss={laeuftBaldAb(a, heute) ? 'läuft bald aus' : undefined} rechts={
-                    <span className="flex flex-shrink-0 -mr-1.5">
-                      <button disabled={isPreview} onClick={() => setFormular({ vorhanden: a })} aria-label={`${artInfo(a.art).titel} ändern oder verlängern`} className="w-11 h-11 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-teal disabled:opacity-40">
+                      <button disabled={isPreview} onClick={() => setFormular({ vorhanden: a })} aria-label={`${artInfo(a.art).titel} ändern, verlängern oder löschen`} className="w-11 h-11 -mr-1.5 flex-shrink-0 rounded-full flex items-center justify-center text-kh-leise hover:text-kh-teal disabled:opacity-40">
                         <span className="msym text-[20px]" aria-hidden="true">edit</span>
                       </button>
-                      <button disabled={isPreview || laedt === a.id} onClick={() => loesche(a)} aria-label={`${artInfo(a.art).titel} löschen`} className="w-11 h-11 -ml-1 rounded-full flex items-center justify-center text-kh-muted hover:text-[#B23F30] disabled:opacity-40">
-                        <span className="msym text-[20px]" aria-hidden="true">delete</span>
-                      </button>
-                    </span>
                   } />
                   {fehlerZeile(a.id)}
                 </div>
@@ -196,9 +185,9 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
           </button>
           <Sichtbar lehrer={lehrer} klasse={klasse} />
           {eingewilligt && (
-            <div className="mt-2 text-[13px] font-medium text-kh-muted">
+            <div className="mt-2 text-[13px] font-medium text-kh-leise">
               Gesundheitsangaben: Einwilligung vom {tag(einwilligung!.answered_at)}.{' '}
-              <button disabled={isPreview || laedt === 'einwilligung'} onClick={zieheZurueck} className="font-bold text-kh-teal underline underline-offset-2 py-2 disabled:opacity-50">Zurückziehen</button>
+              <button disabled={isPreview || laedt === 'einwilligung'} onClick={zieheZurueck} className="font-bold text-kh-teal-tief underline underline-offset-2 py-2 disabled:opacity-50">Zurückziehen</button>
               {fehlerZeile('einwilligung')}
             </div>
           )}
@@ -210,23 +199,13 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
         <div id="erlaubnisse" className="scroll-mt-20" />
         <AbschnittsBadge titel="Erlaubnisse" icon="photo_camera" />
         <div className="kh-card p-4 sm:p-5">
-          <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80">
-            Jede Zeile gilt für sich, bis zum Ende des Schuljahres. Was offen bleibt, zählt als Nein. Sie können jede Antwort jederzeit ändern, Ihrem Kind entsteht dadurch kein Nachteil.
+          <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80">{FOTO_RAHMEN}</p>
+          <h3 className="text-[15px] font-extrabold text-kh-dark mt-4">Wo darf {vorname} zu sehen sein?</h3>
+          <p className="text-[14px] font-medium leading-relaxed text-kh-dark/80 mt-0.5">
+            Jede Antwort gilt für sich, bis zum Ende des Schuljahres. Sie können sie jederzeit ändern, Ihrem Kind entsteht dadurch kein Nachteil.
           </p>
-          <p className="text-[13.5px] font-bold text-kh-dark mt-3" aria-live="polite">
-            {beantwortet === FRAGEN.length ? 'Alles beantwortet, danke!' : `${beantwortet} von ${FRAGEN.length} beantwortet`}
-          </p>
-          <div className="h-1.5 rounded-full bg-kh-border/70 mt-1.5 overflow-hidden" aria-hidden="true">
-            <div className="h-full rounded-full gradient-teal transition-[width] duration-300" style={{ width: `${(beantwortet / FRAGEN.length) * 100}%` }} />
-          </div>
-
-          {GRUPPEN.map(g => (
-            <section key={g.key} className="mt-5">
-              <h3 className="flex items-center gap-1.5 text-[14px] font-extrabold text-kh-dark">
-                <span className="msym text-[18px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{g.icon}</span>{g.titel}
-              </h3>
-              <div className="divide-y divide-kh-border/70">
-                {FRAGEN.filter(f => f.gruppe === g.key).map(f => {
+              <div className="divide-y divide-kh-border/70 mt-2">
+                {FRAGEN.map(f => {
                   const eigene = eigeneAntwort(erlaubnisse, kind.id, f, elternId, heute)
                   const wert = getippt[f.key] ?? eigene?.antwort
                   // Auch das Ja des anderen Elternteils: dann kann es schon Bilder geben.
@@ -234,36 +213,40 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
                   const gesamt = stand(erlaubnisse, kind.id, f, heute)
                   const andere = wert === true && gesamt === 'nein' && eigene?.antwort === true
                   const frueher = wert === undefined
-                    ? [...erlaubnisse].reverse().find(z => z.frage === f.key && z.answered_by === elternId && z.valid_until < heute)
+                    ? [...erlaubnisse].reverse().find(z => z.frage === f.key && z.fassung === f.fassung && z.answered_by === elternId && z.valid_until < heute)
                     : undefined
                   return (
                     <div key={f.key} className="py-3">
                       <div className="flex items-center gap-3">
-                        <p id={`f-${f.key}`} className="flex-1 min-w-0 text-[14.5px] font-medium leading-snug text-kh-dark">{f.text}</p>
-                        <div role="group" aria-labelledby={`f-${f.key}`} className="flex flex-shrink-0 rounded-full ring-1 ring-inset ring-kh-border bg-white p-0.5">
+                        <div className="flex-1 min-w-0">
+                          <p id={`f-${f.key}`} className="flex items-start gap-1.5 text-[15px] font-bold leading-snug text-kh-dark">
+                            <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{f.icon}</span>{f.kurz}
+                          </p>
+                          <p className="text-[14px] font-medium leading-snug text-kh-dark/80 mt-0.5">{f.text}</p>
+                        </div>
+                        <div role="group" aria-labelledby={`f-${f.key}`} className="seg seg-gruen flex flex-shrink-0">
                           {([true, false] as const).map(w => (
                             <button key={String(w)} disabled={isPreview} aria-pressed={wert === w} onClick={() => { if (wert !== w) antworte(f, w) }}
-                              className={`min-w-[52px] min-h-[44px] rounded-full text-[14px] font-bold transition-colors tap-sm ${wert === w ? (w ? 'bg-kh-teal text-white' : 'bg-kh-dark text-white') : 'text-kh-muted hover:text-kh-dark'}`}>
+                              className={`min-w-[52px] min-h-[44px] text-[14px] font-bold tap-sm ${wert === w ? 'seg-an !bg-none !bg-kh-teal-tief' : '!text-kh-dark'}`}>
                               {w ? 'Ja' : 'Nein'}
                             </button>
                           ))}
                         </div>
                       </div>
-                      <p className="text-[12.5px] font-medium text-kh-muted mt-0.5">
+                      <p className="text-[13px] font-medium text-kh-leise mt-0.5">
                         {wert === undefined
                           ? gesamt !== 'offen' ? `Gilt als ${gesamt === 'ja' ? 'Ja' : 'Nein'}: Ein anderes Elternteil hat geantwortet.`
                           : frueher ? `Offen. Letztes Mal: ${frueher.antwort ? 'Ja' : 'Nein'}` : 'Offen, zählt als Nein'
                           : f.key in getippt && eigene?.antwort !== wert ? 'Wird gespeichert…' : eigene ? `${eigene.antwort ? 'Ja' : 'Nein'} seit ${tag(eigene.answered_at)}` : ''}
                       </p>
-                      {zurueckgezogen && <p className="text-[12.5px] font-medium text-kh-dark/75 mt-0.5">Gilt ab jetzt als Nein. Digitale Bilder werden entfernt. Was schon gedruckt ist, lässt sich nicht zurückholen.</p>}
-                      {andere && <p className="text-[12.5px] font-semibold text-[#8A5E14] mt-0.5">Gilt derzeit als Nein: Ein anderes Elternteil hat Nein gewählt.</p>}
+                      {zurueckgezogen && <p className="text-[13px] font-medium text-kh-dark/75 mt-0.5">Gilt ab jetzt als Nein. Digitale Bilder werden entfernt. Was schon gedruckt ist, lässt sich nicht zurückholen.</p>}
+                      {andere && <p className="text-[13px] font-semibold text-[#8A5E14] mt-0.5">Gilt derzeit als Nein: Ein anderes Elternteil hat Nein gewählt.</p>}
                       {fehlerZeile(f.key)}
                     </div>
                   )
                 })}
               </div>
-            </section>
-          ))}
+          <Hinweis className="mt-2">Auf Website und Social Media stehen keine Namen neben den Bildern. Soll ein bestimmtes Bild nicht verwendet werden, schreiben Sie es bitte ins Mitteilungsheft.</Hinweis>
         </div>
       </AnimateIn>
 
@@ -281,7 +264,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
 
 function Sichtbar({ lehrer, klasse }: { lehrer: string[]; klasse: string }) {
   return (
-    <details className="mt-3 text-[13px] font-medium text-kh-muted group">
+    <details className="mt-3 text-[13px] font-medium text-kh-leise group">
       <summary className="min-h-[44px] flex items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <span className="msym text-[18px]" aria-hidden="true">visibility</span>
         <span className="flex-1">Sichtbar für {lehrer.length === 1 ? 'die Lehrperson' : `die ${lehrer.length || ''} Lehrpersonen`} der {klasse}. Kinder und Eltern anderer Kinder sehen nichts.</span>

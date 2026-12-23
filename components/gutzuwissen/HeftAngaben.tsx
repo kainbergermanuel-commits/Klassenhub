@@ -13,7 +13,7 @@ export default function HeftAngaben({ kinder, angaben, heute }: { kinder: { id: 
   return (
     <>
       <button onClick={() => setOffen(true)} aria-label="Gut zu wissen" title="Gut zu wissen"
-        className={`ml-auto max-md:mr-14 w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center tap-sm ${gibtEs ? 'text-kh-teal bg-kh-teal-light' : 'text-kh-muted hover:text-kh-teal'}`}>
+        className={`ml-auto max-md:mr-14 w-11 h-11 flex-shrink-0 rounded-full flex items-center justify-center tap-sm ${gibtEs ? 'text-kh-teal bg-kh-teal-light' : 'text-kh-leise hover:text-kh-teal'}`}>
         <span className="msym text-[22px]" style={{ fontVariationSettings: gibtEs ? "'FILL' 1" : undefined }} aria-hidden="true">lightbulb</span>
       </button>
       {offen && (
@@ -21,7 +21,7 @@ export default function HeftAngaben({ kinder, angaben, heute }: { kinder: { id: 
           <div className="flex flex-col gap-5">
             {kinder.map(k => (
               <div key={k.id}>
-                {kinder.length > 1 && <h3 className="text-[14.5px] font-extrabold text-kh-dark mb-2">{k.full_name}</h3>}
+                {kinder.length > 1 && <h3 className="text-[15px] font-extrabold text-kh-dark mb-2">{k.full_name}</h3>}
                 <KindAngaben kind={k} angaben={angaben} heute={heute} ueberschrift={false} />
               </div>
             ))}

@@ -75,15 +75,17 @@ Ablauf: Kachel → Satz → „Gilt bis“ → **Vorschau „So sehen es die Leh
 
 ### 3.2 Erlaubnisse
 
-Der Katalog übernimmt das bestehende Blatt „Fotos und Medien“, in drei ruhigen Gruppen:
+Drei Fragen (seit 23.12.2026, vorher neun). Was sich im Schulalltag nicht einhalten lässt, wird nicht gefragt:
 
-- **In der Klasse:** Klassenzimmer und Pinnwand · Elterninformation an die Klasse · Videos für den Unterricht (werden danach gelöscht) · Klassenfoto
-- **Nach außen:** Jahresbericht · Website der Schule · Social Media der Schule
-- **Mit Namen:** Vorname neben einem Foto · voller Name
+- **Klasse und Schulalltag:** Klassenfoto, Ausflüge, Feste, Unterricht. Nur Schule und Familien der Klasse.
+- **Website und Jahresbericht:** öffentlich.
+- **Social Media der Schule:** öffentlich.
+
+Darüber steht der Zweck (`FOTO_RAHMEN`), er wird mit jeder Antwort als Wortlaut gespeichert. **Namen** sind keine Frage, sondern eine feste Regel: keine Namen neben Bildern auf Website und Social Media. Feinere Wünsche klären die Eltern direkt mit dem Klassenvorstand.
 
 Später erweiterbar, zum Beispiel um „darf bei Stundenentfall früher allein heimgehen“.
 
-- Jede Zeile einzeln, **ohne Vorauswahl und ohne „Alles erlauben“**. Neun Tipps sind zumutbar, ein Sammelhaken wäre nicht wirksam.
+- Jede Zeile einzeln, **ohne Vorauswahl und ohne „Alles erlauben“**. Ein Sammelhaken wäre nicht wirksam.
 - Antwort jederzeit änderbar. Darunter steht klein: „Ja seit 12. Jänner“.
 - Bei Widerruf ein ehrlicher Satz: Gedrucktes lässt sich nicht zurückholen, Digitales wird entfernt. Dafür bekommen Klassenvorstand oder zuständige Person einen Hinweis, sonst bliebe das Bild online.
 

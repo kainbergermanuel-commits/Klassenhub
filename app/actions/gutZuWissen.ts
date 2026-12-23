@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
-import { EINWILLIGUNG, findeFrage, type Art } from '@/lib/gutZuWissen'
+import { EINWILLIGUNG, findeFrage, wortlaut, type Art } from '@/lib/gutZuWissen'
 
 type Ergebnis = { error?: string }
 const ALLGEMEIN = 'Nicht gespeichert. Bitte nochmal versuchen.'
@@ -39,7 +39,7 @@ export async function beantworteFrage(studentId: string, frageKey: string, antwo
   const f = findeFrage(frageKey)
   if (!f) return { error: ALLGEMEIN }
   return rufe('parent', 'gzw_erlauben', {
-    p_student: studentId, p_frage: f.key, p_fassung: f.fassung, p_wortlaut: f.text, p_antwort: antwort,
+    p_student: studentId, p_frage: f.key, p_fassung: f.fassung, p_wortlaut: wortlaut(f), p_antwort: antwort,
   })
 }
 

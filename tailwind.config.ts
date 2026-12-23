@@ -8,6 +8,7 @@ const config: Config = {
         kh: {
           dark:    '#15363F',
           teal:    '#0F8A82',
+          'teal-tief': '#0B6F69', // für kleine Schrift und unter weißer Schrift
           'teal-light': '#E0F0EE',
           amber:   '#C98A2B',
           'amber-light': '#F8ECD6',
@@ -20,6 +21,7 @@ const config: Config = {
           card:    '#FFFFFF',
           border:  '#E4DDCF',
           muted:   '#6E7E80',
+          leise:   '#5A696B', // wie muted, aber auch klein gut lesbar
           green:   '#2E9C6E',
           'green-light': '#DDF0E7',
         },

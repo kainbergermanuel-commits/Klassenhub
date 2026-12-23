@@ -120,7 +120,7 @@ als einzelne Kopien je Elternteil ausgeliefert wird.
 | Tabelle | Felder | Lesezugriff |
 |---|---|---|
 | `child_infos` | Allergie, Turnbefreiung, Medikament, Sehen/Hören, Heimweg, Freitext (je 200 Zeichen), Ablaufdatum | Eltern des Kindes; Lehrpersonen der Klasse nur Gültiges; Vorschläge nur die vorschlagende Lehrperson und die Eltern |
-| `child_permissions` | jede Antwort zu Fotos und Namen mit Wortlaut, Datum und Person; Einwilligung zu Gesundheitsangaben | Eltern des Kindes; Lehrpersonen der Klasse (ohne die Einwilligung) |
+| `child_permissions` | jede Antwort zu Fotos und Videos (drei Fragen) mit Wortlaut, Datum und Person; Einwilligung zu Gesundheitsangaben | Eltern des Kindes; Lehrpersonen der Klasse (ohne die Einwilligung) |
 | `child_info_reads` | wann eine Lehrperson neue Angaben zuletzt ansah | nur sie selbst |
 | `gut_zu_wissen_klassen` | Freigabe je Klasse, kein Personenbezug | Klasse |
 

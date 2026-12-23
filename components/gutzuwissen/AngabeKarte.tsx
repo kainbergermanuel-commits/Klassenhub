@@ -19,10 +19,10 @@ export default function AngabeKarte({ a, fuss, rechts, className = '' }: {
         <span className="msym text-[20px]" style={{ color: info.farbe, fontVariationSettings: "'FILL' 1" }} aria-hidden="true">{info.icon}</span>
       </span>
       <div className="flex-1 min-w-0">
-        {a.notfall && <div className="text-[12px] font-extrabold text-[#B23F30]">Im Notfall wichtig</div>}
-        <div className="font-semibold text-[14.5px] leading-snug text-kh-dark [overflow-wrap:anywhere]">{angabeText(a)}</div>
-        {zusatz && <div className="text-[13.5px] font-medium leading-snug text-kh-dark/80 mt-0.5 [overflow-wrap:anywhere]">{zusatz}</div>}
-        <div className="text-[12.5px] font-semibold text-kh-muted mt-0.5">{gueltigBisText(a.valid_until)}{fuss ? ` · ${fuss}` : ''}</div>
+        {a.notfall && <div className="text-[13px] font-extrabold text-[#B23F30]">Im Notfall wichtig</div>}
+        <div className="font-semibold text-[15px] leading-snug text-kh-dark [overflow-wrap:anywhere]">{angabeText(a)}</div>
+        {zusatz && <div className="text-[14px] font-medium leading-snug text-kh-dark/80 mt-0.5 [overflow-wrap:anywhere]">{zusatz}</div>}
+        <div className="text-[13px] font-semibold text-kh-leise mt-0.5">{gueltigBisText(a.valid_until)}{fuss ? ` · ${fuss}` : ''}</div>
       </div>
       {rechts}
     </div>

@@ -184,43 +184,44 @@ export function teileAngaben(alle: Angabe[], heute: string) {
 
 // ─── Erlaubnisse ────────────────────────────────────────────────────────────
 
-export type Gruppe = 'klasse' | 'aussen' | 'name'
 export type Frage = {
   key: string
   /** Hochzählen, sobald sich der SINN ändert: dann gilt die Frage wieder als
    *  offen. Eine alte Zustimmung darf nie für einen neuen Zweck gelten. */
   fassung: number
-  gruppe: Gruppe
+  icon: string
   kurz: string
   text: string
 }
 
-export const GRUPPEN: { key: Gruppe; titel: string; icon: string }[] = [
-  { key: 'klasse', titel: 'In der Klasse', icon: 'groups' },
-  { key: 'aussen', titel: 'Nach außen', icon: 'public' },
-  { key: 'name', titel: 'Mit Namen', icon: 'badge' },
-]
+/** Steht über den drei Fragen und gehört zum gespeicherten Wortlaut. */
+export const FOTO_RAHMEN = 'Fotos und kurze Videos entstehen bei uns im Unterricht, bei Ausflügen und bei Festen. Sie dienen schulischen und pädagogischen Zwecken und der Klassengemeinschaft. Wir zeigen kein Kind in einer unangenehmen Situation und geben nichts für Werbung weiter.'
 
+/**
+ * Bewusst nur drei Fragen: Was sich im Schulalltag nicht einhalten lässt, wird
+ * nicht gefragt. Namen sind deshalb eine feste Regel und keine Frage.
+ * „website“ und „social“ behalten ihren Schlüssel (Fassung 2), damit ein Nein
+ * auch Bilder meldet, die unter der ersten Fassung erlaubt waren.
+ */
 export const FRAGEN: Frage[] = [
-  { key: 'pinnwand', fassung: 1, gruppe: 'klasse', kurz: 'Pinnwand', text: 'Fotos meines Kindes dürfen im Klassenzimmer und an der Pinnwand hängen.' },
-  { key: 'elterninfo', fassung: 1, gruppe: 'klasse', kurz: 'Elterninfo', text: 'Fotos dürfen in Informationen an die Eltern der Klasse vorkommen.' },
-  { key: 'unterrichtsvideo', fassung: 1, gruppe: 'klasse', kurz: 'Unterrichtsvideo', text: 'Mein Kind darf für den Unterricht gefilmt werden. Die Aufnahmen werden danach gelöscht.' },
-  { key: 'klassenfoto', fassung: 1, gruppe: 'klasse', kurz: 'Klassenfoto', text: 'Mein Kind darf auf das Klassenfoto.' },
-  { key: 'jahresbericht', fassung: 1, gruppe: 'aussen', kurz: 'Jahresbericht', text: 'Fotos dürfen im gedruckten Jahresbericht erscheinen.' },
-  { key: 'website', fassung: 1, gruppe: 'aussen', kurz: 'Website', text: 'Fotos dürfen auf der Website der Schule erscheinen.' },
-  { key: 'social', fassung: 1, gruppe: 'aussen', kurz: 'Social Media', text: 'Fotos dürfen auf den Social-Media-Seiten der Schule erscheinen.' },
-  { key: 'vorname', fassung: 1, gruppe: 'name', kurz: 'Vorname', text: 'Neben einem erlaubten Foto darf der Vorname stehen.' },
-  { key: 'vollname', fassung: 1, gruppe: 'name', kurz: 'Voller Name', text: 'Neben einem erlaubten Foto darf der volle Name stehen.' },
+  { key: 'schulalltag', fassung: 1, icon: 'groups', kurz: 'Klasse und Schulalltag', text: 'Klassenfoto, Ausflüge, Feste und Unterricht. Zu sehen nur in der Schule und für die Familien der Klasse.' },
+  { key: 'website', fassung: 2, icon: 'public', kurz: 'Website und Jahresbericht', text: 'Öffentlich, also auch für Menschen außerhalb der Schule zu sehen.' },
+  { key: 'social', fassung: 2, icon: 'campaign', kurz: 'Social Media der Schule', text: 'Öffentlich. Andere können die Bilder leicht weiterverbreiten.' },
 ]
 
 /** Einwilligung nach Art. 9 DSGVO. Kein Teil des Katalogs, eigene Stelle. */
 export const EINWILLIGUNG: Frage = {
-  key: 'gesundheit', fassung: 1, gruppe: 'klasse', kurz: 'Gesundheitsangaben',
+  key: 'gesundheit', fassung: 1, icon: 'lightbulb', kurz: 'Gesundheitsangaben',
   text: 'Ich bin einverstanden, dass ClassHaven meine Angaben zur Gesundheit meines Kindes bis zum Ende des Schuljahres speichert und den Lehrpersonen der Klasse zeigt. Die Angaben sind freiwillig. Ich kann das jederzeit zurückziehen, dann werden sie gelöscht.',
 }
 
 export function findeFrage(key: string): Frage | null {
   return [...FRAGEN, EINWILLIGUNG].find(f => f.key === key) ?? null
+}
+
+/** Was als Nachweis gespeichert wird: der ganze Satz, den die Eltern sahen. */
+export function wortlaut(f: Frage): string {
+  return f.key === EINWILLIGUNG.key ? f.text : `${FOTO_RAHMEN} ${f.kurz}: ${f.text}`
 }
 
 export type Stand = 'ja' | 'nein' | 'offen'
@@ -326,14 +327,11 @@ export function fuerSituation<K extends { id: string }>(kinder: K[], angaben: An
 
 export function fotoCheck<K extends { id: string }>(kinder: K[], zeilen: ErlaubnisZeile[], frageKey: string, heute: string) {
   const frage = findeFrage(frageKey)!
-  const name = (kind: string): 'voll' | 'vorname' | 'ohne' =>
-    stand(zeilen, kind, findeFrage('vollname')!, heute) === 'ja' ? 'voll'
-      : stand(zeilen, kind, findeFrage('vorname')!, heute) === 'ja' ? 'vorname' : 'ohne'
-  const duerfen: { kind: K; name: 'voll' | 'vorname' | 'ohne' }[] = []
+  const duerfen: K[] = []
   const nicht: { kind: K; stand: 'nein' | 'offen' }[] = []
   for (const kind of kinder) {
     const s = stand(zeilen, kind.id, frage, heute)
-    if (s === 'ja') duerfen.push({ kind, name: name(kind.id) })
+    if (s === 'ja') duerfen.push(kind)
     else nicht.push({ kind, stand: s })
   }
   return { duerfen, nicht }

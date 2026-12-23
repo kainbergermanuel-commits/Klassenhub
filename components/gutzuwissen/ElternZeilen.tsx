@@ -15,7 +15,7 @@ export default function ElternZeilen({ items }: { items: ElternHinweis[] }) {
             </span>
             <span className="flex-1 min-w-0">
               <span className="block font-semibold text-[14px] leading-snug text-kh-dark">{h.titel}</span>
-              <span className="block text-[13px] font-semibold text-kh-muted mt-0.5 truncate">{h.text}</span>
+              <span className="block text-[13px] font-semibold text-kh-leise mt-0.5 truncate">{h.text}</span>
             </span>
             <span className="msym text-[20px] text-kh-teal flex-shrink-0" aria-hidden="true">chevron_right</span>
           </>
