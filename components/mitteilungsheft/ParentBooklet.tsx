@@ -25,9 +25,11 @@ interface Props {
   senderAvatars?: Record<string, SenderAvatar>
   /** Lehrpersonen der Klasse, die gezielt angeschrieben werden können. */
   teachers?: AddressableTeacher[]
+  /** Rollenvorschau: nur ansehen. Gelesen und bestätigt darf nur die Familie. */
+  isPreview?: boolean
 }
 
-export default function ParentBooklet({ messages, userId, classId, senderNames, senderAvatars, andereHefte = [], className = null, childName = null, teachers = [] }: Props) {
+export default function ParentBooklet({ messages, userId, classId, senderNames, senderAvatars, andereHefte = [], className = null, childName = null, teachers = [], isPreview = false }: Props) {
   const router = useRouter()
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
@@ -38,18 +40,20 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
 
   // Lehrer-Nachrichten beim Öffnen als gesehen markieren (beidseitig).
   useEffect(() => {
-    if (markedRef.current) return
+    // In der Vorschau ist eine Lehrperson angemeldet: ohne diese Sperre stünde
+    // im Heft „gelesen“, obwohl die Familie nie hineingeschaut hat.
+    if (isPreview || markedRef.current) return
     const unseen = messages.filter(m => m.sender_id !== userId && !m.seen_at).map(m => m.id)
     if (unseen.length === 0) return
     markedRef.current = true
     const supabase = createClient()
     supabase.from('messages').update({ seen_at: new Date().toISOString() }).in('id', unseen)
       .then(() => router.refresh())
-  }, [messages, userId, router])
+  }, [messages, userId, router, isPreview])
 
   async function send() {
     const text = body.trim()
-    if (!text || sending) return
+    if (!text || sending || isPreview) return
     setSending(true)
     const supabase = createClient()
     // Die Spalte nur mitschicken, wenn jemand gewählt ist: so läuft das
@@ -91,10 +95,16 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
     router.refresh()
   }
 
-  async function acknowledge(id: string) {
+  // Liefert, ob die Bestätigung wirklich gespeichert ist. Die Rückgabezeile
+  // gehört dazu: ein von der RLS abgewiesenes Update meldet keinen Fehler.
+  async function acknowledge(id: string): Promise<boolean> {
+    if (isPreview) return false
     const supabase = createClient()
-    await supabase.from('messages').update({ acknowledged_at: new Date().toISOString() }).eq('id', id)
+    const { data, error } = await supabase
+      .from('messages').update({ acknowledged_at: new Date().toISOString() }).eq('id', id).select('id')
+    if (error || !data?.length) return false
     router.refresh()
+    return true
   }
 
   return (
@@ -140,10 +150,10 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
       ))}
 
       <FadingScroll>
-        <MessageThread messages={messages} side="parent" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} onAcknowledge={acknowledge} />
+        <MessageThread messages={messages} side="parent" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} onAcknowledge={isPreview ? undefined : acknowledge} />
       </FadingScroll>
 
-      {teachers.length > 0 && (
+      {teachers.length > 0 && !isPreview && (
         <div className="pt-3 border-t border-kh-border/50">
           <label className="flex items-center gap-2 text-[12.5px] font-semibold text-kh-muted">
             <span className="flex-shrink-0">An:</span>
@@ -174,7 +184,7 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
         </div>
       )}
 
-      <div className={`flex items-end gap-2 ${teachers.length > 0 ? 'pt-2' : 'pt-3 border-t border-kh-border/50'}`}>
+      <div className={`flex items-end gap-2 ${teachers.length > 0 && !isPreview ? 'pt-2' : 'pt-3 border-t border-kh-border/50'}`}>
         <textarea
           ref={textareaRef}
           value={body}
@@ -183,12 +193,13 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
           // am Rechner zusätzlich mit Strg/Cmd + Enter.
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send() } }}
           rows={1}
-          placeholder="Antwort schreiben…"
+          disabled={isPreview}
+          placeholder={isPreview ? 'Vorschau: nur ansehen' : 'Antwort schreiben…'}
           className="flex-1 resize-none rounded-[18px] border border-kh-border/70 px-4 py-2.5 text-[16px] md:text-[14px] focus:outline-none focus:border-kh-teal max-h-32"
         />
         <button
           onClick={send}
-          disabled={!body.trim() || sending}
+          disabled={!body.trim() || sending || isPreview}
           aria-label="Senden"
           className="w-11 h-11 rounded-full gradient-teal text-white flex items-center justify-center flex-shrink-0 disabled:opacity-40 hover:brightness-105 transition-[filter,opacity] duration-150 tap"
         >

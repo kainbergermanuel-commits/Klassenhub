@@ -346,6 +346,7 @@ function TeacherThread({
   const router = useRouter()
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
+  const [fehler, setFehler] = useState(false)
   const markedRef = useRef(false)
   const textareaRef = useAutoGrow(body)
 
@@ -366,15 +367,18 @@ function TeacherThread({
     const text = body.trim()
     if (!text || sending) return
     setSending(true)
+    setFehler(false)
     const supabase = createClient()
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       class_id: classId,
       parent_id: parent.id,
       sender_id: userId,
       body: text,
     })
-    setBody('')
     setSending(false)
+    // Bei einem Fehler bleibt der Text stehen, nichts geht still verloren.
+    if (error) { setFehler(true); return }
+    setBody('')
     router.refresh()
   }
 
@@ -407,6 +411,11 @@ function TeacherThread({
         <MessageThread messages={messages} side="teacher" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars} />
       </FadingScroll>
 
+      {fehler && (
+        <p role="alert" className="pt-2 text-[13px] font-semibold text-kh-red">
+          Nicht gesendet. Dein Text ist noch da, bitte nochmal versuchen.
+        </p>
+      )}
       <div className="flex items-end gap-2 pt-3 border-t border-kh-border/50">
         <textarea
           ref={textareaRef}
@@ -721,6 +730,7 @@ function ComposeModal({
   const router = useRouter()
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
+  const [fehler, setFehler] = useState(false)
   const [requiresAck, setRequiresAck] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   // Standardmäßig nur die aktive Klasse gewählt.
@@ -801,6 +811,7 @@ function ComposeModal({
     const text = body.trim()
     if (!text || sending || targets.length === 0) return
     setSending(true)
+    setFehler(false)
     const supabase = createClient()
     const broadcastId = targets.length > 1 ? crypto.randomUUID() : null
     // Jede Zeile trägt die Klasse des KINDES, nicht die des Elternprofils:
@@ -816,8 +827,10 @@ function ComposeModal({
         // rückwärtskompatibel, falls die Migration noch nicht eingespielt ist.
         ...(requiresAck ? { requires_ack: true } : {}),
       }))
-    await supabase.from('messages').insert(rows)
+    // Ein Insert für alle: entweder bekommen es alle Hefte oder keines.
+    const { error } = await supabase.from('messages').insert(rows)
     setSending(false)
+    if (error) { setFehler(true); return }
     onClose()
     router.refresh()
   }
@@ -933,6 +946,11 @@ function ComposeModal({
           </span>
         </button>
 
+        {fehler && (
+          <p role="alert" className="mb-3 text-[13px] font-semibold text-kh-red">
+            Nicht gesendet, kein Heft hat die Nachricht bekommen. Dein Text ist noch da, bitte nochmal versuchen.
+          </p>
+        )}
         <button
           onClick={send}
           disabled={!body.trim() || sending || targets.length === 0}

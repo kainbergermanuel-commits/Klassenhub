@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
+import { alleZeilen } from '@/lib/alleZeilen'
 import { getTeacherClasses, getParentsOfStudents, getParentChildren, getClass } from '@/lib/auth'
 import ParentBooklet from '@/components/mitteilungsheft/ParentBooklet'
 import TeacherBooklets from '@/components/mitteilungsheft/TeacherBooklets'
@@ -11,7 +12,7 @@ import type { AddressableTeacher } from '@/lib/messages'
 
 export default async function MitteilungsheftPage({ searchParams }: { searchParams: Promise<{ heft?: string }> }) {
   const { heft } = await searchParams
-  const { user, profile, activeClassId } = await getEffectiveAuth()
+  const { user, profile, activeClassId, isPreview } = await getEffectiveAuth()
   if (!user) redirect('/login')
   if (!activeClassId) redirect('/')
   // Schueler haben kein Heft – nur Eltern und Lehrkraft.
@@ -106,6 +107,7 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
           senderNames={senderNames}
           senderAvatars={senderAvatars}
           teachers={teachers}
+          isPreview={isPreview}
         />
       </AnimateIn>
     )
@@ -116,11 +118,14 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
   const teacherClasses = await getTeacherClasses(profile.id)
   const classIds = teacherClasses.map(c => c.id)
 
-  const [{ data: allStudents }, { data: messages }, { data: broadcastMessages }] = await Promise.all([
+  const [{ data: allStudents }, messages, broadcastMessages] = await Promise.all([
     supabase.from('profiles').select('id,full_name,class_id,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').in('class_id', classIds).eq('role', 'student').order('full_name'),
-    supabase.from('messages').select('*').eq('class_id', activeClassId).order('created_at', { ascending: true }),
+    // Seitenweise: eine Klasse kommt im Lauf des Jahres über 1000 Nachrichten.
+    alleZeilen((von, bis) => supabase.from('messages').select('*').eq('class_id', activeClassId)
+      .order('created_at', { ascending: true }).order('id').range(von, bis)),
     // Sammelnachrichten über ALLE eigenen Klassen (für die klassenübergreifende Übersicht).
-    supabase.from('messages').select('*').in('class_id', classIds).not('broadcast_id', 'is', null).order('created_at', { ascending: true }),
+    alleZeilen((von, bis) => supabase.from('messages').select('*').in('class_id', classIds).not('broadcast_id', 'is', null)
+      .order('created_at', { ascending: true }).order('id').range(von, bis)),
   ])
 
   // Eltern über ihre Kinder holen statt über profiles.class_id: ein Konto mit
@@ -134,7 +139,7 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
   // Ohne sie stand ueber jeder fremden Lehrer-Nachricht "Du" — die Lehrkraft
   // haette fuer Aussagen eingestanden, die jemand anderer getroffen hat.
   const teacherSenderIds = [...new Set(
-    [...(messages ?? []), ...(broadcastMessages ?? [])]
+    [...messages, ...broadcastMessages]
       // Adressaten mit dazu: „an Eva Ruth“ braucht einen Namen, auch wenn
       // sie in diesem Heft selbst noch nie geschrieben hat.
       .flatMap(m => [m.sender_id, (m as Message).addressed_teacher_id ?? null])
@@ -179,8 +184,8 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
         allParents={allParents}
         allStudents={allStudents ?? []}
         classes={teacherClasses.map(c => ({ id: c.id, name: c.name }))}
-        messages={(messages ?? []) as Message[]}
-        broadcastMessages={(broadcastMessages ?? []) as Message[]}
+        messages={messages as Message[]}
+        broadcastMessages={broadcastMessages as Message[]}
         userId={user.id}
         ownName={profile.full_name}
         senderProfiles={senderProfiles}

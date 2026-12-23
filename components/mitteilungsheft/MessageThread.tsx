@@ -26,7 +26,8 @@ interface Props {
   // Avatar je Absender-ID — fuer eingehende Nachrichten.
   senderAvatars?: Record<string, SenderAvatar>
   // Elternteil bestaetigt eine Nachricht ("Zur Kenntnis genommen").
-  onAcknowledge?: (id: string) => void
+  // Liefert false, wenn nicht gespeichert wurde. Fehlt in der Rollenvorschau.
+  onAcknowledge?: (id: string) => Promise<boolean>
 }
 
 // Drei Blasenarten statt zwei. Die Seite sagt "von mir oder nicht",
@@ -106,6 +107,22 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
   const { confirm, dialog } = useConfirm()
   // Optimistisch: sofort als gelöscht anzeigen, bevor der Server-Refresh durch ist.
   const [deletedLocal, setDeletedLocal] = useState<Set<string>>(new Set())
+
+  // Eine Bestätigung ist ein Nachweis: schlägt das Speichern fehl, muss der
+  // Knopf zurückkommen, sonst glaubt die Familie, sie hätte bestätigt.
+  async function acknowledgeMessage(id: string) {
+    if (!onAcknowledge) return
+    setAckedLocal(prev => new Set(prev).add(id))
+    if (await onAcknowledge(id)) return
+    setAckedLocal(prev => { const n = new Set(prev); n.delete(id); return n })
+    await confirm({
+      title: 'Nicht gespeichert',
+      message: 'Die Bestätigung konnte nicht gespeichert werden. Bitte nochmal versuchen.',
+      confirmLabel: 'OK',
+      cancelLabel: 'Schließen',
+      icon: 'error',
+    })
+  }
 
   // Löschen läuft über delete_own_message (feature-message-delete.sql): dort
   // stehen die Regeln (nur eigene, nicht bestätigte; Sammelnachricht überall).
@@ -281,8 +298,9 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
                       </span>
                     ) : (
                       <button
-                        onClick={() => { setAckedLocal(prev => new Set(prev).add(m.id)); onAcknowledge?.(m.id) }}
-                        className="mt-1.5 flex items-center gap-1.5 text-[12px] font-bold px-3 py-1.5 rounded-full gradient-teal text-white hover:brightness-105 transition-[filter,opacity] duration-150 tap"
+                        onClick={() => acknowledgeMessage(m.id)}
+                        disabled={!onAcknowledge}
+                        className="mt-1.5 flex items-center gap-1.5 text-[12px] font-bold px-3 py-1.5 rounded-full gradient-teal text-white hover:brightness-105 disabled:opacity-40 transition-[filter,opacity] duration-150 tap"
                       >
                         <span className="msym text-[15px]">task_alt</span>
                         Zur Kenntnis genommen
