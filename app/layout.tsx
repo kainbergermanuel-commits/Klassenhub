@@ -1,19 +1,22 @@
 import type { Metadata, Viewport } from 'next'
-import { Hanken_Grotesk, Bricolage_Grotesque } from 'next/font/google'
+import localFont from 'next/font/local'
 import ServiceWorkerRegister from '@/components/layout/ServiceWorkerRegister'
 import { SPLASH_SCREENS } from '@/lib/splashScreens'
+import './fonts/weitere.css'
 import './globals.css'
 
-const hanken = Hanken_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+// Die Schriften liegen im Projekt, nicht bei Google: Der Download beim Build
+// schlug am 23.12.2026 mehrmals fehl, und die neue Version ging nicht online.
+const hanken = localFont({
+  src: './fonts/hanken-latin.woff2',
+  weight: '400 800',
   variable: '--font-hanken',
 })
 
 // Display-Schrift nur für Seiten-Titel/Begrüßungen (h1), Body bleibt Hanken.
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['400', '600', '700', '800'],
+const bricolage = localFont({
+  src: './fonts/bricolage-latin.woff2',
+  weight: '400 800',
   variable: '--font-display',
 })
 

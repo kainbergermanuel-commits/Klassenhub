@@ -41,7 +41,8 @@ export default function KlasseUeberblick({ classId, kinder, daten, zuletzt, heut
   function zeigeNeu() {
     setNeuListe(neu)
     setOffen('neu')
-    merkeGesehen(classId).then(() => startTransition(() => router.refresh())).catch(() => {})
+    const bis = neu.map(a => a.confirmed_at!).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+    merkeGesehen(classId, bis).then(() => startTransition(() => router.refresh())).catch(() => {})
   }
 
   async function entfernt(id: string) {

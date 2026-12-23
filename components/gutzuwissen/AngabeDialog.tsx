@@ -5,7 +5,7 @@ import Blatt from './Blatt'
 import AngabeKarte from './AngabeKarte'
 import DatePicker from '@/components/ui/DatePicker'
 import { Hinweis } from '@/components/ui/Abschnitt'
-import { ARTEN, EINWILLIGUNG, TEXT_MAX, artInfo, brauchtEinwilligung, plusTage, schuljahrEnde, type Angabe, type Art } from '@/lib/gutZuWissen'
+import { ARTEN, EINWILLIGUNG, TEXT_MAX, artInfo, brauchtEinwilligung, hatBeispiel, plusTage, schuljahrEnde, tippeBeispiel, type Angabe, type Art } from '@/lib/gutZuWissen'
 import { schlageAngabeVor, speichereAngabe } from '@/app/actions/gutZuWissen'
 
 type Kind = { id: string; full_name: string }
@@ -34,7 +34,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const eltern = rolle === 'parent'
   const [kindId, setKindId] = useState(vorhanden?.student_id ?? kinder[0]?.id ?? '')
   const [art, setArt] = useState<Art | null>(vorhanden?.art ?? null)
-  const [body, setBody] = useState(vorhanden?.body ?? (vorlage?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX))
+  const [body, setBody] = useState(vorhanden?.body ?? '')
   const [zusatz, setZusatz] = useState(vorhanden?.zusatz ?? '')
   const [notfall, setNotfall] = useState(vorhanden?.notfall ?? false)
   const [bis, setBis] = useState<string | null>(vorhanden && vorhanden.valid_until >= heute ? vorhanden.valid_until : null)
@@ -114,14 +114,21 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
           </div>
         )}
 
+        {vorlage && (
+          <div>
+            <p className="text-[13.5px] font-bold text-kh-dark mb-1.5">Die Nachricht</p>
+            <p className="max-h-[120px] overflow-y-auto rounded-xl bg-[#FAF8F3] ring-1 ring-inset ring-[#7C8A89]/20 px-3.5 py-2.5 text-[13.5px] font-medium leading-relaxed text-kh-dark/80 whitespace-pre-line [overflow-wrap:anywhere]">{vorlage.text}</p>
+          </div>
+        )}
+
         <div>
           <label htmlFor="gzw-body" className="block text-[13.5px] font-bold text-kh-dark mb-1.5">{eltern ? info.frage : `Text${info.davor ? ` nach „${info.davor}:“` : ''}`}</label>
           {info.beispiele.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2">
-              {info.beispiele.map(b => <Chip key={b} an={body === b} onClick={() => setBody(b)}>{b}</Chip>)}
+              {info.beispiele.map(b => <Chip key={b} an={hatBeispiel(body, b)} onClick={() => setBody(t => tippeBeispiel(t, b))}>{b}</Chip>)}
             </div>
           )}
-          <textarea id="gzw-body" value={body} onChange={e => setBody(e.target.value)} maxLength={TEXT_MAX} rows={vorlage ? 5 : 2} placeholder={info.platzhalter} className={`${FELD} resize-none`} />
+          <textarea id="gzw-body" value={body} onChange={e => setBody(e.target.value)} maxLength={TEXT_MAX} rows={2} placeholder={info.platzhalter} className={`${FELD} resize-none`} />
           {!eltern && <p className="text-[12.5px] font-medium text-kh-muted mt-1">Bitte kurz fassen: nur, was in vier Wochen noch wichtig ist.</p>}
         </div>
 

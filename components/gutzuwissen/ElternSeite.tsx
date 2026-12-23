@@ -37,6 +37,8 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   const { confirm, dialog } = useConfirm()
   const [formular, setFormular] = useState<{ vorhanden?: Angabe } | null>(null)
   const [laedt, setLaedt] = useState<string | null>(null)
+  // Vorschlag angenommen, jetzt noch: im Notfall wichtig?
+  const [notfallFrage, setNotfallFrage] = useState<string | null>(null)
   const [fehler, setFehler] = useState<{ wo: string; text: string } | null>(null)
   // Antworten gelten sofort als getippt, bevor der Server geantwortet hat.
   const [getippt, setGetippt] = useState<Record<string, boolean>>({})
@@ -45,7 +47,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   const { vorschlaege, gueltig, abgelaufen } = teileAngaben(angaben, heute)
   const einwilligung = eigeneAntwort(erlaubnisse, kind.id, EINWILLIGUNG, elternId, heute)
   const eingewilligt = einwilligung?.antwort === true
-  const beantwortet = FRAGEN.filter(f => f.key in getippt || eigeneAntwort(erlaubnisse, kind.id, f, elternId, heute)).length
+  const beantwortet = FRAGEN.filter(f => f.key in getippt || stand(erlaubnisse, kind.id, f, heute) !== 'offen').length
 
   const neuLaden = () => startTransition(() => router.refresh())
 
@@ -83,6 +85,12 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
     tue(a.id, () => speichereAngabe(a.id, { studentId: kind.id, art: a.art, body: a.body, zusatz: a.zusatz, notfall: a.notfall, bis }, false))
   }
 
+  function nimmAn(a: Angabe) {
+    setNotfallFrage(null)
+    if (a.valid_until < heute) setFormular({ vorhanden: a })
+    else uebernehme(a, a.valid_until)
+  }
+
   async function loesche(a: Angabe) {
     const ok = await confirm({ title: 'Angabe löschen?', message: 'Sie wird sofort und endgültig gelöscht. Lehrpersonen sehen sie dann nicht mehr.', confirmLabel: 'Löschen', tone: 'danger', icon: 'delete' })
     if (ok) tue(a.id, () => loescheAngabe(a.id))
@@ -91,7 +99,7 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
   async function zieheZurueck() {
     const ok = await confirm({
       title: 'Einwilligung zurückziehen?',
-      message: 'Alle Angaben außer dem Heimweg werden sofort und endgültig gelöscht. Die Erlaubnisse bleiben, wie sie sind.',
+      message: 'Was Sie eingetragen oder bestätigt haben, wird sofort und endgültig gelöscht, außer dem Heimweg. Angaben eines anderen Elternteils bleiben, wenn es selbst eingewilligt hat. Die Erlaubnisse für Fotos bleiben, wie sie sind.',
       confirmLabel: 'Zurückziehen', tone: 'danger', icon: 'delete',
     })
     if (ok) tue('einwilligung', () => beantworteFrage(kind.id, EINWILLIGUNG.key, false))
@@ -112,11 +120,22 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
               <div key={a.id} className="kh-card-flat p-4">
                 <p className="text-[13.5px] font-medium text-kh-dark/80 mb-2.5">Eine Lehrperson schlägt diese Angabe vor. Sie gilt erst, wenn Sie zustimmen.</p>
                 <AngabeKarte a={a} />
+                {notfallFrage === a.id ? (
+                  <div className="mt-3">
+                    <p className="text-[14.5px] font-bold text-kh-dark">Ist das im Notfall wichtig?</p>
+                    <p className="text-[13.5px] font-medium text-kh-dark/80 mt-0.5">Dann steht es bei den Lehrpersonen ganz oben. Bitte besprechen Sie es zusätzlich persönlich mit dem Klassenvorstand.</p>
+                    <div className="flex flex-wrap gap-2 mt-3">
+                      <button disabled={laedt === a.id} onClick={() => nimmAn({ ...a, notfall: true })} className={`${KNOPF} gradient-teal text-white`}>Ja, im Notfall wichtig</button>
+                      <button disabled={laedt === a.id} onClick={() => nimmAn({ ...a, notfall: false })} className={HELL}>Nein, nur merken</button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <button disabled={isPreview || laedt === a.id} onClick={() => a.valid_until < heute ? setFormular({ vorhanden: a }) : uebernehme(a, a.valid_until)} className={`${KNOPF} gradient-teal text-white`}>Ja, merken</button>
+                  <button disabled={isPreview || laedt === a.id} onClick={() => artInfo(a.art).notfall ? setNotfallFrage(a.id) : nimmAn(a)} className={`${KNOPF} gradient-teal text-white`}>Ja, merken</button>
                   <button disabled={isPreview || laedt === a.id} onClick={() => setFormular({ vorhanden: a })} className={HELL}>Ändern</button>
                   <button disabled={isPreview || laedt === a.id} onClick={() => tue(a.id, () => loescheAngabe(a.id))} className={HELL}>Nein</button>
                 </div>
+                )}
                 {fehlerZeile(a.id)}
               </div>
             ))}
@@ -209,8 +228,10 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
                 {FRAGEN.filter(f => f.gruppe === g.key).map(f => {
                   const eigene = eigeneAntwort(erlaubnisse, kind.id, f, elternId, heute)
                   const wert = getippt[f.key] ?? eigene?.antwort
-                  const zurueckgezogen = wert === false && erlaubnisse.some(z => z.frage === f.key && z.answered_by === elternId && z.antwort)
-                  const andere = wert === true && stand(erlaubnisse, kind.id, f, heute) === 'nein' && eigene?.antwort === true
+                  // Auch das Ja des anderen Elternteils: dann kann es schon Bilder geben.
+                  const zurueckgezogen = wert === false && erlaubnisse.some(z => z.frage === f.key && z.antwort && (!eigene || eigene.antwort || z.answered_at < eigene.answered_at))
+                  const gesamt = stand(erlaubnisse, kind.id, f, heute)
+                  const andere = wert === true && gesamt === 'nein' && eigene?.antwort === true
                   const frueher = wert === undefined
                     ? [...erlaubnisse].reverse().find(z => z.frage === f.key && z.answered_by === elternId && z.valid_until < heute)
                     : undefined
@@ -229,10 +250,11 @@ export default function ElternSeite({ kind, klasse, elternId, heute, angaben, er
                       </div>
                       <p className="text-[12.5px] font-medium text-kh-muted mt-0.5">
                         {wert === undefined
-                          ? frueher ? `Offen. Letztes Mal: ${frueher.antwort ? 'Ja' : 'Nein'}` : 'Offen, zählt als Nein'
+                          ? gesamt !== 'offen' ? `Gilt als ${gesamt === 'ja' ? 'Ja' : 'Nein'}: Ein anderes Elternteil hat geantwortet.`
+                          : frueher ? `Offen. Letztes Mal: ${frueher.antwort ? 'Ja' : 'Nein'}` : 'Offen, zählt als Nein'
                           : f.key in getippt && eigene?.antwort !== wert ? 'Wird gespeichert…' : eigene ? `${eigene.antwort ? 'Ja' : 'Nein'} seit ${tag(eigene.answered_at)}` : ''}
                       </p>
-                      {zurueckgezogen && <p className="text-[12.5px] font-medium text-kh-dark/75 mt-0.5">Zurückgezogen. Digitale Bilder werden entfernt. Was schon gedruckt ist, lässt sich nicht zurückholen.</p>}
+                      {zurueckgezogen && <p className="text-[12.5px] font-medium text-kh-dark/75 mt-0.5">Gilt ab jetzt als Nein. Digitale Bilder werden entfernt. Was schon gedruckt ist, lässt sich nicht zurückholen.</p>}
                       {andere && <p className="text-[12.5px] font-semibold text-[#8A5E14] mt-0.5">Gilt derzeit als Nein: Ein anderes Elternteil hat Nein gewählt.</p>}
                       {fehlerZeile(f.key)}
                     </div>

@@ -143,7 +143,8 @@ function storedGroups(role: Role, mitGutZuWissen: boolean): Group[] {
       ? ['Was deine Eltern der Schule über dich mitteilen, zum Beispiel eine Allergie oder eine Turnbefreiung', 'Ob Fotos von dir verwendet werden dürfen']
       : [
           'Freiwillige Angaben der Eltern, zum Beispiel Allergie, Turnbefreiung, Medikament oder Heimweg, jeweils mit Ablaufdatum',
-          'Die ausdrückliche Einwilligung der Eltern, bevor eine Angabe zur Gesundheit gespeichert wird',
+          'Die ausdrückliche Einwilligung der Eltern, bevor eine Angabe zur Gesundheit gilt',
+          'Vorschläge von Lehrpersonen: Bis zu Ihrer Antwort sehen sie nur diese Lehrperson und die Eltern des Kindes. Bei Nein sind sie sofort weg, ohne Antwort nach spätestens 31 Tagen',
           'Erlaubnisse für Fotos und Namen: jede Antwort mit Datum, auch frühere Antworten als Nachweis',
           'Gelöschte Angaben sind sofort weg, abgelaufene spätestens 31 Tage nach dem Ablauf',
         ],

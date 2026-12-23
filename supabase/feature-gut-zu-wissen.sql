@@ -19,7 +19,7 @@
 --
 -- Gesundheitsangaben sind besondere Daten (Art. 9 DSGVO): Sie lassen sich nur
 -- speichern, wenn dieses Elternteil ausdrücklich eingewilligt hat. Wird die
--- Einwilligung zurückgezogen, sind sie sofort gelöscht.
+-- Einwilligung zurückgezogen, sind die Angaben dieses Elternteils sofort weg.
 --
 -- Voraussetzung: feature-parent-children-step2-funktionen.sql, add-admin.sql
 -- Idempotent. Im Supabase SQL-Editor ausführen.
@@ -237,7 +237,19 @@ begin
   values (p_student, p_frage, p_fassung::smallint, p_wortlaut, p_antwort, auth.uid(), public.gzw_schuljahr_ende());
 
   if p_frage = 'gesundheit' and not p_antwort then
-    delete from public.child_infos where student_id = p_student and art <> 'heimweg';
+    -- Gelöscht wird, was dieses Elternteil eingetragen oder bestätigt hat.
+    -- Angaben des anderen Elternteils bleiben, solange dessen eigene
+    -- Einwilligung gilt. Gilt keine mehr, ist alles weg.
+    delete from public.child_infos
+     where student_id = p_student and art <> 'heimweg'
+       and (confirmed_by = auth.uid()
+            or not exists (
+              select 1 from (
+                select distinct on (answered_by) antwort, valid_until
+                  from public.child_permissions
+                 where student_id = p_student and frage = 'gesundheit' and answered_by <> auth.uid()
+                 order by answered_by, answered_at desc) andere
+               where andere.antwort and andere.valid_until >= public.gzw_heute()));
   end if;
 end $$;
 
@@ -279,13 +291,17 @@ begin
      and student_id in (select public.gzw_klassenkinder());
 end $$;
 
--- Merkt sich, wann eine Lehrperson den Überblick zuletzt gesehen hat.
-create or replace function public.gzw_gesehen(p_class uuid)
+-- Merkt sich, bis wohin eine Lehrperson die Angaben gesehen hat. p_bis ist
+-- der Zeitpunkt der neuesten angezeigten Angabe: Kam nach dem Laden der Seite
+-- noch etwas dazu, bleibt es „neu“.
+drop function if exists public.gzw_gesehen(uuid);
+create or replace function public.gzw_gesehen(p_class uuid, p_bis timestamptz default null)
 returns void language plpgsql security definer set search_path = public as $$
+declare v_bis timestamptz := least(coalesce(p_bis, now()), now());
 begin
   if not public.is_teacher() or p_class not in (select public.my_class_ids()) then return; end if;
-  insert into public.child_info_reads (teacher_id, class_id, seen_at) values (auth.uid(), p_class, now())
-  on conflict (teacher_id, class_id) do update set seen_at = now();
+  insert into public.child_info_reads as r (teacher_id, class_id, seen_at) values (auth.uid(), p_class, v_bis)
+  on conflict (teacher_id, class_id) do update set seen_at = greatest(r.seen_at, excluded.seen_at);
 end $$;
 
 -- ---- 6) Aufräumen: Abgelaufenes und liegen gebliebene Vorschläge ----
@@ -305,7 +321,7 @@ revoke all on function
   public.gzw_angabe_loeschen(uuid),
   public.gzw_erlauben(uuid, text, integer, text, boolean),
   public.gzw_vorschlagen(uuid, text, text, text, date, uuid),
-  public.gzw_widerruf_erledigt(uuid), public.gzw_gesehen(uuid), public.gzw_aufraeumen()
+  public.gzw_widerruf_erledigt(uuid), public.gzw_gesehen(uuid, timestamptz), public.gzw_aufraeumen()
   from public, anon, authenticated;
 grant execute on function
   public.gzw_heute(), public.gzw_schuljahr_ende(), public.gzw_mein_kind(uuid), public.gzw_frei(uuid),
@@ -314,7 +330,7 @@ grant execute on function
   public.gzw_angabe_loeschen(uuid),
   public.gzw_erlauben(uuid, text, integer, text, boolean),
   public.gzw_vorschlagen(uuid, text, text, text, date, uuid),
-  public.gzw_widerruf_erledigt(uuid), public.gzw_gesehen(uuid)
+  public.gzw_widerruf_erledigt(uuid), public.gzw_gesehen(uuid, timestamptz)
   to authenticated;
 grant execute on function public.gzw_aufraeumen() to service_role;
 

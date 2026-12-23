@@ -61,6 +61,7 @@ export async function widerrufErledigt(id: string): Promise<Ergebnis> {
   return rufe('teacher', 'gzw_widerruf_erledigt', { p_id: id })
 }
 
-export async function merkeGesehen(classId: string): Promise<Ergebnis> {
-  return rufe('teacher', 'gzw_gesehen', { p_class: classId })
+/** `bis`: Zeitpunkt der neuesten Angabe, die wirklich angezeigt wurde. */
+export async function merkeGesehen(classId: string, bis: string): Promise<Ergebnis> {
+  return rufe('teacher', 'gzw_gesehen', { p_class: classId, p_bis: bis })
 }

@@ -11,7 +11,7 @@ end $do$;
 
 drop table if exists public.child_info_reads, public.child_permissions, public.child_infos, public.gut_zu_wissen_klassen;
 drop function if exists
-  public.gzw_aufraeumen(), public.gzw_gesehen(uuid), public.gzw_widerruf_erledigt(uuid),
+  public.gzw_aufraeumen(), public.gzw_gesehen(uuid, timestamptz), public.gzw_widerruf_erledigt(uuid),
   public.gzw_vorschlagen(uuid, text, text, text, date, uuid),
   public.gzw_erlauben(uuid, text, integer, text, boolean),
   public.gzw_angabe_loeschen(uuid),

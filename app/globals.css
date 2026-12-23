@@ -40,9 +40,9 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
-  body { background: #EFEAE0; font-family: var(--font-hanken), sans-serif; -webkit-font-smoothing: antialiased; }
+  body { background: #EFEAE0; font-family: 'Hanken Weitere', var(--font-hanken), sans-serif; -webkit-font-smoothing: antialiased; }
   /* Seiten-Titel/Begrüßungen: Display-Schrift (Bricolage Grotesque). Body bleibt Hanken. */
-  h1 { font-family: var(--font-display), var(--font-hanken), sans-serif; }
+  h1 { font-family: 'Bricolage Weitere', var(--font-display), 'Hanken Weitere', var(--font-hanken), sans-serif; }
 }
 
 @layer utilities {

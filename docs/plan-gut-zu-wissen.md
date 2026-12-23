@@ -13,7 +13,7 @@ Leitfaktoren: **von den Eltern · in 30 Sekunden · im richtigen Moment · räum
 >
 > Festgelegt beim Bauen:
 > - Alles gilt längstens bis 31. August. Abgelaufenes sehen Lehrpersonen sofort nicht mehr, Eltern noch 30 Tage.
-> - Die Einwilligung zu Gesundheitsangaben ist eine eigene Frage. Zurückziehen löscht alle Angaben außer dem Heimweg.
+> - Die Einwilligung zu Gesundheitsangaben ist eine eigene Frage. Zurückziehen löscht alles außer dem Heimweg, was dieses Elternteil eingetragen oder bestätigt hat. Angaben des anderen Elternteils bleiben, solange dessen Einwilligung gilt.
 > - Ein Ja, das kürzer als eine Stunde stand, gilt als Vertipper und löst kein „Bild entfernen“ aus.
 > - Der Hinweis in der Agenda erscheint nur für die gerade aktive Klasse.
 > - Im Termin-Formular erscheint der Knopf bei der Kategorie Ausflug, nicht über den Titel.

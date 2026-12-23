@@ -59,7 +59,7 @@ function Liste({ situation, kinder, angaben, heute, mitDruck }: { situation: Sit
       ))}
       {ohne.length > 0 && (
         <div>
-          <p className="text-[13.5px] font-extrabold text-kh-dark">Keine Angabe ({ohne.length})</p>
+          <p className="text-[13.5px] font-extrabold text-kh-dark">{situation === 'ausflug' ? 'Keine Angabe' : 'Keine Angabe dazu'} ({ohne.length})</p>
           <p className="text-[13.5px] font-medium text-kh-muted leading-relaxed mt-0.5">{ohne.map(k => k.full_name.split(' ')[0]).join(', ')}</p>
         </div>
       )}

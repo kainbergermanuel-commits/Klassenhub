@@ -109,6 +109,21 @@ export function brauchtEinwilligung(art: Art): boolean {
 
 export const TEXT_MAX = 200
 
+/**
+ * Ein Beispiel antippen. Selbst Getipptes geht dabei nie verloren: Das
+ * Beispiel kommt dazu, nochmal antippen nimmt es wieder weg.
+ */
+export function tippeBeispiel(text: string, beispiel: string): string {
+  const teile = text.split(',').map(t => t.trim()).filter(Boolean)
+  const neu = teile.includes(beispiel) ? teile.filter(t => t !== beispiel) : [...teile, beispiel]
+  const ergebnis = neu.join(', ')
+  return ergebnis.length > TEXT_MAX ? text : ergebnis
+}
+
+export function hatBeispiel(text: string, beispiel: string): boolean {
+  return text.split(',').some(t => t.trim() === beispiel)
+}
+
 /** „Verträgt nicht: Nüsse“ */
 export function angabeText(a: { art: Art; body: string }): string {
   const { davor } = artInfo(a.art)
@@ -248,29 +263,37 @@ const VERTIPPT_MS = 60 * 60 * 1000
 /**
  * Zurückgezogene Erlaubnisse, bei denen noch niemand „Ist entfernt“ getippt
  * hat. Sonst bliebe das Bild trotz Nein online.
+ *
+ * Maßgeblich ist, was für das KIND galt, nicht die Reihe eines Elternteils:
+ * Sagt die Mutter erstmals Nein, nachdem das Ja des Vaters lange galt, ist
+ * das genauso ein Widerruf. Hin- und Hertippen löscht einen Widerruf nicht.
  */
 export function offeneWiderrufe(zeilen: ErlaubnisZeile[]): ErlaubnisZeile[] {
   const reihen = new Map<string, ErlaubnisZeile[]>()
   for (const z of zeilen) {
     if (z.frage === EINWILLIGUNG.key) continue
-    const k = `${z.student_id}|${z.frage}|${z.answered_by}`
+    const k = `${z.student_id}|${z.frage}`
     reihen.set(k, [...(reihen.get(k) ?? []), z])
   }
   const offen: ErlaubnisZeile[] = []
   for (const r of reihen.values()) {
     r.sort((a, b) => Date.parse(a.answered_at) - Date.parse(b.answered_at))
-    const letzte = r[r.length - 1]
-    if (letzte.antwort) continue
-    // Auch zwei Nein hintereinander: maßgeblich ist das erste nach dem Ja.
-    let i = r.length - 1
-    while (i > 0 && !r[i - 1].antwort) i--
-    if (i === 0) continue
-    const widerruf = r[i]
-    // Beginn der zusammenhängenden Ja-Antworten
-    let j = i - 1
-    while (j > 0 && r[j - 1].antwort) j--
-    if (widerruf.removed_at || Date.parse(widerruf.answered_at) - Date.parse(r[j].answered_at) < VERTIPPT_MS) continue
-    offen.push(widerruf)
+    const neueste = new Map<string, ErlaubnisZeile>()
+    let jaSeit: number | null = null
+    let widerruf: ErlaubnisZeile | null = null
+    for (const z of r) {
+      neueste.set(z.answered_by ?? '?', z)
+      const um = Date.parse(z.answered_at)
+      const giltJa = [...neueste.values()]
+        .filter(x => x.fassung === z.fassung && x.valid_until >= z.answered_at.slice(0, 10))
+        .every(x => x.antwort)
+      if (giltJa) jaSeit ??= um
+      else if (jaSeit !== null) {
+        if (um - jaSeit >= VERTIPPT_MS) widerruf = z
+        jaSeit = null
+      }
+    }
+    if (jaSeit === null && widerruf && !widerruf.removed_at) offen.push(widerruf)
   }
   return offen.sort((a, b) => Date.parse(b.answered_at) - Date.parse(a.answered_at))
 }
@@ -280,7 +303,7 @@ export function offeneWiderrufe(zeilen: ErlaubnisZeile[]): ErlaubnisZeile[] {
 export type Situation = 'ausflug' | 'sport' | 'foto' | 'heimweg'
 
 export const SITUATIONEN: { key: Situation; titel: string; icon: string; farbe: string; arten: Art[] }[] = [
-  { key: 'ausflug', titel: 'Essen und Ausflug', icon: 'directions_bus', farbe: '#C98A2B', arten: ['allergie', 'medikament', 'turnen', 'heimweg', 'anderes'] },
+  { key: 'ausflug', titel: 'Essen und Ausflug', icon: 'directions_bus', farbe: '#C98A2B', arten: ['allergie', 'medikament', 'turnen', 'sehen', 'heimweg', 'anderes'] },
   { key: 'sport', titel: 'Sport', icon: 'sprint', farbe: '#2F86C5', arten: ['turnen', 'allergie', 'medikament', 'sehen', 'anderes'] },
   { key: 'foto', titel: 'Foto-Check', icon: 'photo_camera', farbe: '#5965B8', arten: [] },
   { key: 'heimweg', titel: 'Heimweg', icon: 'directions_walk', farbe: '#2E9C6E', arten: ['heimweg'] },

@@ -127,8 +127,10 @@ als einzelne Kopien je Elternteil ausgeliefert wird.
 **Das ist der sensibelste Bestand im System**, weil hier ausdrücklich
 Gesundheitsdaten nach Art. 9 DSGVO stehen. Schutz in der Datenbank
 (`supabase/feature-gut-zu-wissen.sql`): kein direktes Schreibrecht, Angaben zur
-Gesundheit nur nach ausdrücklicher Einwilligung, Löschung sofort beim
-Zurückziehen, Abgelaufenes nach 30 Tagen. Kinder und andere Eltern lesen nichts.
+Gesundheit gelten nur nach ausdrücklicher Einwilligung, Löschung der eigenen
+Angaben sofort beim Zurückziehen, Abgelaufenes nach 30 Tagen. Ein Vorschlag
+einer Lehrperson steht schon vor der Antwort der Eltern in der Datenbank
+(höchstens 31 Tage, sichtbar nur für sie und die Eltern). Kinder und andere Eltern lesen nichts.
 Vor der ersten echten Klasse: Freigabe der Schulleitung und Klärung von Punkt 3.2.
 
 ### Push-Benachrichtigungen
