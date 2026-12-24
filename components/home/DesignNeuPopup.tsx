@@ -66,6 +66,13 @@ const INHALT: Record<DesignVariante, { titel: string; punkte: Punkt[] }> = {
   },
 }
 
+/** Steht dieser Hinweis gerade an? Andere Popups warten dann (GutZuWissenPopup).
+ *  Wirft bei gesperrtem Speicher, das fangen die Aufrufer ab. */
+export function designNeuSteht(variante: DesignVariante): boolean {
+  if (new Date() > new Date(`${SICHTBAR_BIS}T23:59:59`)) return false
+  return localStorage.getItem(KEY(variante)) !== 'weg'
+}
+
 /**
  * Einmaliger Hinweis auf die Design-Änderungen vom Dezember 2026. Muster wie
  * FeatureAnnouncePopup: hartkodiert, befristet, pro Gerät gemerkt.
@@ -76,9 +83,8 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
   const [zeigen, setZeigen] = useState(false)
 
   useEffect(() => {
-    if (new Date() > new Date(`${SICHTBAR_BIS}T23:59:59`)) return
     try {
-      if (localStorage.getItem(KEY(variante)) !== 'weg') setZeigen(true)
+      if (designNeuSteht(variante)) setZeigen(true)
     } catch {
       // Gesperrter Speicher: lieber gar nicht zeigen als bei jedem Aufruf.
     }

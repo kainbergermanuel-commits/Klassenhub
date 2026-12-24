@@ -24,6 +24,7 @@ import { activeRiddles } from '@/lib/riddles'
 import { adventureUnlocked } from '@/lib/adventureStart'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
 import TeacherHome from '@/components/home/TeacherHome'
+import GutZuWissenPopup from '@/components/gutzuwissen/GutZuWissenPopup'
 import StudentHome from '@/components/home/StudentHome'
 import ParentHome from '@/components/home/ParentHome'
 import MeineWocheHome from '@/components/home/woche/MeineWocheHome'
@@ -355,24 +356,27 @@ export default async function HomePage() {
     }
 
     return (
-      <TeacherHome
-        fullName={profile.full_name}
-        userId={user.id}
-        classId={activeClassId}
-        klass={klass}
-        homeworkList={homeworkWithCounts}
-        reminders={upcomingReminders}
-        reminderViews={(statsReminderViews ?? []) as { reminder_id: string; student_id: string }[]}
-        upcomingEvents={upcomingEvents}
-        upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
-        recentHomework={recentHw.map(h => ({ ...h, completion_count: completionCountByHw.get(h.id) ?? 0 }))}
-        attendancePendingReports={attendancePendingReports}
-        absentToday={absentToday}
-        students={students}
-        teacherStats={teacherStats}
-        agenda={agenda}
-        subjects={subjects}
-      />
+      <>
+        {gutZuWissenFrei(activeClassId) && <GutZuWissenPopup rolle="lehrer" design="lehrer" mitPushTipp={!isPreview} />}
+        <TeacherHome
+          fullName={profile.full_name}
+          userId={user.id}
+          classId={activeClassId}
+          klass={klass}
+          homeworkList={homeworkWithCounts}
+          reminders={upcomingReminders}
+          reminderViews={(statsReminderViews ?? []) as { reminder_id: string; student_id: string }[]}
+          upcomingEvents={upcomingEvents}
+          upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
+          recentHomework={recentHw.map(h => ({ ...h, completion_count: completionCountByHw.get(h.id) ?? 0 }))}
+          attendancePendingReports={attendancePendingReports}
+          absentToday={absentToday}
+          students={students}
+          teacherStats={teacherStats}
+          agenda={agenda}
+          subjects={subjects}
+        />
+      </>
     )
   }
 
@@ -865,29 +869,32 @@ export default async function HomePage() {
         gzwKinder.length > 0 ? ladeGutZuWissen(supabase, gzwKinder.map(k => k.id)) : null,
       ])
       return (
-        <ElternWocheHome
-          fullName={profile.full_name}
-          child={{
-            name: child.full_name,
-            color: child.avatar_color ?? '#0F8A82',
-            seed: child.avatar_seed ?? null,
-            hairColor: child.avatar_hair_color ?? null,
-            skinColor: child.avatar_skin_color ?? null,
-          }}
-          className={klass?.name ?? ''}
-          heute={today}
-          eingabe={daten.eingabe}
-          myDuties={daten.myDuties}
-          dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
-          pendingConfirmations={daten.pendingConfirmations}
-          heftOffen={heftOffen}
-          gzwZeilen={gzw ? elternZeilen(gzwKinder, child.id, gzw.angaben, gzw.erlaubnisse, todayLocal()) : []}
-          nudgedHomeworkIds={daten.nudgedHomeworkIds}
-          absences={daten.absences}
-          agenda={daten.agenda}
-          showPushPrompt={!isPreview && pushClasses().includes(klass?.name ?? '')}
-          isPreview={isPreview}
-        />
+        <>
+          {gutZuWissenFrei(activeClassId) && gzw && <GutZuWissenPopup rolle="eltern" design="eltern-woche" mitPushTipp={!isPreview && pushClasses().includes(klass?.name ?? '')} />}
+          <ElternWocheHome
+            fullName={profile.full_name}
+            child={{
+              name: child.full_name,
+              color: child.avatar_color ?? '#0F8A82',
+              seed: child.avatar_seed ?? null,
+              hairColor: child.avatar_hair_color ?? null,
+              skinColor: child.avatar_skin_color ?? null,
+            }}
+            className={klass?.name ?? ''}
+            heute={today}
+            eingabe={daten.eingabe}
+            myDuties={daten.myDuties}
+            dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
+            pendingConfirmations={daten.pendingConfirmations}
+            heftOffen={heftOffen}
+            gzwZeilen={gzw ? elternZeilen(gzwKinder, child.id, gzw.angaben, gzw.erlaubnisse, todayLocal()) : []}
+            nudgedHomeworkIds={daten.nudgedHomeworkIds}
+            absences={daten.absences}
+            agenda={daten.agenda}
+            showPushPrompt={!isPreview && pushClasses().includes(klass?.name ?? '')}
+            isPreview={isPreview}
+          />
+        </>
       )
     }
 
@@ -1073,28 +1080,31 @@ export default async function HomePage() {
     }
 
     return (
-      <ParentHome
-        fullName={profile.full_name}
-        childName={child?.full_name ?? 'Kind'}
-        childColor={child?.avatar_color ?? '#0F8A82'}
-        childSeed={child?.avatar_seed ?? null}
-        childHairColor={child?.avatar_hair_color ?? null}
-        childSkinColor={child?.avatar_skin_color ?? null}
-        className={klass?.name ?? ''}
-        childHomework={childHwWithStatus}
-        reminders={upcomingReminders}
-        upcomingEvents={upcomingEvents}
-        upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
-        childConfirmedStreak={childConfirmedStreak}
-        pendingConfirmations={pendingConfirmations}
-        heftOffen={heftOffen}
-        nudgedHomeworkIds={nudgedHomeworkIds}
-        childUpcomingAbsences={childUpcomingAbsences}
-        today={today}
-        agenda={parentAgenda}
-        childStats={childStats}
-        showPushPrompt={!isPreview && pushClasses().includes(klass?.name ?? '')}
-      />
+      <>
+        {gutZuWissenFrei(activeClassId) && <GutZuWissenPopup rolle="eltern" design="eltern" mitPushTipp={!isPreview && pushClasses().includes(klass?.name ?? '')} />}
+        <ParentHome
+          fullName={profile.full_name}
+          childName={child?.full_name ?? 'Kind'}
+          childColor={child?.avatar_color ?? '#0F8A82'}
+          childSeed={child?.avatar_seed ?? null}
+          childHairColor={child?.avatar_hair_color ?? null}
+          childSkinColor={child?.avatar_skin_color ?? null}
+          className={klass?.name ?? ''}
+          childHomework={childHwWithStatus}
+          reminders={upcomingReminders}
+          upcomingEvents={upcomingEvents}
+          upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
+          childConfirmedStreak={childConfirmedStreak}
+          pendingConfirmations={pendingConfirmations}
+          heftOffen={heftOffen}
+          nudgedHomeworkIds={nudgedHomeworkIds}
+          childUpcomingAbsences={childUpcomingAbsences}
+          today={today}
+          agenda={parentAgenda}
+          childStats={childStats}
+          showPushPrompt={!isPreview && pushClasses().includes(klass?.name ?? '')}
+        />
+      </>
     )
   }
 
