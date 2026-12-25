@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createTeacher } from '@/app/actions/adminManagement'
@@ -19,10 +20,10 @@ export default function NeueLehrkraftForm({ classes }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const res = await createTeacher(new FormData(e.currentTarget))
+      const res = pruefe(await createTeacher(new FormData(e.currentTarget)))
       setResult(res)
     } catch (err) {
-      setError((err as Error).message)
+      setError(fehlertext(err, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     }
     setLoading(false)
   }

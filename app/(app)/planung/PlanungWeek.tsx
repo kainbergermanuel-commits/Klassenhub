@@ -1,5 +1,7 @@
 'use client'
 
+import { pruefe, fehlertext } from '@/lib/meldung'
+import { jetztWien } from '@/lib/date'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -33,7 +35,7 @@ function dayDateISO(weekStart: string, day: number): Date {
 }
 
 function isToday(d: Date): boolean {
-  const now = new Date()
+  const now = jetztWien()
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
 }
 
@@ -75,6 +77,19 @@ export default function PlanungWeek({ weekStart, prevWeek, nextWeek, currentWeek
   const [status, setStatus] = useState<SaveStatus>('idle')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [copying, setCopying] = useState(false)
+  const [hinweis, setHinweis] = useState<string | null>(null)
+  // Nach „Vorwoche übernehmen“ kommen neue Notizen vom Server. Nur ergänzen,
+  // nie überschreiben: hier könnte gerade getippt werden.
+  useEffect(() => {
+    setNotes(prev => {
+      const next = new Map(prev)
+      for (const n of initialNotes) {
+        const k = noteKey(n.day, n.subject)
+        if (!next.get(k)?.trim() && !timers.current.has(k)) next.set(k, n.content)
+      }
+      return next
+    })
+  }, [initialNotes])
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
   const pending = useRef(0)
   const pickerRef = useRef<HTMLDivElement>(null)
@@ -91,7 +106,8 @@ export default function PlanungWeek({ weekStart, prevWeek, nextWeek, currentWeek
     pending.current += 1
     setStatus('saving')
     try {
-      await savePlanningNote(weekStart, day, subject, content)
+      timers.current.delete(noteKey(day, subject))
+      pruefe(await savePlanningNote(weekStart, day, subject, content))
       pending.current -= 1
       if (pending.current === 0) setStatus('saved')
     } catch {
@@ -125,10 +141,14 @@ export default function PlanungWeek({ weekStart, prevWeek, nextWeek, currentWeek
 
   async function onCopyWeek() {
     setCopying(true)
+    setHinweis(null)
     try {
-      await copyPreviousWeek(weekStart)
-      router.refresh()
-    } catch {}
+      const anzahl = pruefe(await copyPreviousWeek(weekStart))
+      if (anzahl === 0) setHinweis('In der Vorwoche gibt es keine Notizen zum Übernehmen.')
+      else router.refresh()
+    } catch (e) {
+      setHinweis(fehlertext(e, 'Übernehmen fehlgeschlagen. Bitte noch einmal versuchen.'))
+    }
     setCopying(false)
   }
 
@@ -236,6 +256,7 @@ export default function PlanungWeek({ weekStart, prevWeek, nextWeek, currentWeek
             {copying ? 'Kopiere …' : 'Vorwoche übernehmen'}
           </button>
         )}
+        {hinweis && <p role="status" className="mt-2 text-[13px] font-semibold text-kh-muted text-center leading-snug">{hinweis}</p>}
       </div>
 
       {/* Rechte Card: Tagesplanung */}

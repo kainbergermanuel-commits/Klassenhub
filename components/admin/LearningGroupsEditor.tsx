@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe, type Ergebnis } from '@/lib/meldung'
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -63,7 +64,7 @@ export default function LearningGroupsEditor({ groups, members, teachers, classe
       .eq('role', 'student')
       .order('full_name')
       .then(({ data, error: loadError }) => {
-        if (loadError) { setStudentsError(loadError.message); return }
+        if (loadError) { setStudentsError('Die Kinder konnten nicht geladen werden. Bitte die Seite neu laden.'); return }
         setStudents(data ?? [])
       })
   }, [openId, students])
@@ -71,11 +72,11 @@ export default function LearningGroupsEditor({ groups, members, teachers, classe
   const teacherName = (id: string | null) => teachers.find(t => t.id === id)?.full_name ?? 'keine Lehrperson'
   const className = (id: string | null) => classes.find(c => c.id === id)?.name ?? '—'
 
-  function run(fn: () => Promise<unknown>) {
+  function run(fn: () => Promise<Ergebnis<unknown>>) {
     setError(null)
     startTransition(async () => {
-      try { await fn(); router.refresh() }
-      catch (e) { setError(e instanceof Error ? e.message : 'Fehler beim Speichern.') }
+      try { pruefe(await fn()); router.refresh() }
+      catch (e) { setError(fehlertext(e, 'Fehler beim Speichern.')) }
     })
   }
 
@@ -114,7 +115,7 @@ export default function LearningGroupsEditor({ groups, members, teachers, classe
             teachers={teachers}
             subjects={subjects}
             onCancel={() => setCreating(false)}
-            onSave={input => { run(async () => { await createLearningGroup(input); setCreating(false) }) }}
+            onSave={input => { run(async () => { const r = await createLearningGroup(input); if (r.ok) setCreating(false); return r }) }}
             pending={pending}
           />
         </div>

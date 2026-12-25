@@ -10,7 +10,7 @@ import TeacherStatsPanel, { type TeacherStats } from './TeacherStatsPanel'
 import AddHomeworkModal from '@/components/homework/AddHomeworkModal'
 import HomeworkStudentsPopup from '@/components/homework/HomeworkStudentsPopup'
 import AttendanceTeacherCard, { type PendingAttendanceReport, type AbsentTodayEntry } from './AttendanceTeacherCard'
-import { todayISO, addDaysISO, greeting } from '@/lib/date'
+import { todayISO, addDaysISO, greeting, heuteLang } from '@/lib/date'
 import type { Class, HomeworkWithStatus, Reminder, AgendaEvent } from '@/lib/types'
 import type { SubjectOption } from '@/lib/subjectsCatalog'
 import AnimateIn from '@/components/ui/AnimateIn'
@@ -56,7 +56,7 @@ export default function TeacherHome({
 }: TeacherHomeProps) {
   const [showModal, setShowModal] = useState(false)
   const firstName = fullName.split(' ')[0]
-  const today = new Date().toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = heuteLang()
   const todayStr = todayISO()
   /** Hausübungen einer Lerngruppe bleiben auf der Startseite aussen vor.
    *

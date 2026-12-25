@@ -16,7 +16,7 @@
  * Reine Funktionen, getestet in lib/flamme.test.mjs.
  */
 
-import { vorherigerSchultag } from './woche.ts'
+import { vorherigerWerktag } from './woche.ts'
 
 export interface FlammeHue {
   /** Wirksames Fälligkeitsdatum (inkl. Zeitkristall). */
@@ -73,14 +73,14 @@ function plusTage(iso: string, n: number): string {
 
 /** Die Woche, in der die HÜ gemacht wird (Machtag = Schultag vor der Fälligkeit). */
 export function wocheDerHue(due: string): string {
-  return montagVon(vorherigerSchultag(due))
+  return montagVon(vorherigerWerktag(due))
 }
 
 export function berechneFlamme(e: { heute: string; start: string; hue: FlammeHue[]; fehltage: string[] }): Flamme {
   const fehl = new Set(e.fehltage)
   const proWoche = new Map<string, { gesamt: number; offen: number }>()
   for (const h of e.hue) {
-    const machtag = vorherigerSchultag(h.due)
+    const machtag = vorherigerWerktag(h.due)
     if (fehl.has(machtag) || fehl.has(h.due)) continue
     const w = montagVon(machtag)
     const z = proWoche.get(w) ?? { gesamt: 0, offen: 0 }

@@ -2,9 +2,10 @@ import { gutZuWissenFrei } from '@/lib/vorschau'
 import { ladeGutZuWissen } from '@/lib/gutZuWissenDaten'
 import { istGueltig, istKlasse, istTurnfach } from '@/lib/gutZuWissen'
 import { getRelevantMondayOfWeek, addDaysISO, todayLocal, getWeekNumber, isOver, isSchoolday, schooldayOnOrBefore, stepSchoolday } from '@/lib/date'
+import { schulfrei } from '@/lib/ferien'
 import { isAbsence } from '@/lib/attendance'
 import { studentCountForHw } from '@/lib/homeworkScope'
-import { buildDutyDone, confirmableWeekday } from '@/lib/duty'
+import { buildDutyDone, pastSchoolWeekdays } from '@/lib/duty'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
 import { zaehleErledigungen } from '@/lib/hwZaehler'
 import TeacherHome from '@/components/home/TeacherHome'
@@ -173,7 +174,7 @@ export default async function startLehrer(g: Gemeinsam) {
     unconfirmed: statsUnconfirmed,
     reminders: statsReminderIds.length > 0 ? { seen: reminderSeen, total: reminderTotal } : null,
     termine: { count: upcomingEventCount ?? upcomingEvents.length, nextLabel: nextEventLabel(upcomingEvents, today) },
-    dienste: statsDutyIds.length > 0 ? { done: keptUpStudents.size, assigned: assignedStudents.size, weekStarted: confirmableWeekday(dutyWeekStart) > 0 } : null,
+    dienste: statsDutyIds.length > 0 ? { done: keptUpStudents.size, assigned: assignedStudents.size, weekStarted: pastSchoolWeekdays(dutyWeekStart).length > 0 } : null,
   }
 
   // ─── HEUTIGE AGENDA (Header-Card über "Demnächst fällig") ────────────────
@@ -186,7 +187,7 @@ export default async function startLehrer(g: Gemeinsam) {
   // Nur die Anzahl, die Startseite steht oft am Beamer. Gilt für die gerade
   // aktive Klasse, weil der eigene Stundenplan die Klasse nur als Text kennt.
   let turnHinweis: string | null = null
-  if (gutZuWissenFrei(activeClassId) && (timetableEntries ?? []).some(e => e.day === todayWeekday && istTurnfach(e.subject) && istKlasse(e.class_label ?? '', klass?.name ?? ''))) {
+  if (gutZuWissenFrei(activeClassId) && isSchoolday(today) && (timetableEntries ?? []).some(e => e.day === todayWeekday && istTurnfach(e.subject) && istKlasse(e.class_label ?? '', klass?.name ?? ''))) {
     const gzw = await ladeGutZuWissen(supabase, students.map(s => s.id), false)
     const befreit = new Set((gzw?.angaben ?? []).filter(a => a.art === 'turnen' && istGueltig(a, todayLocal())).map(a => a.student_id)).size
     if (befreit > 0) turnHinweis = `Turnen ${klass?.name}: ${befreit === 1 ? '1 Kind befreit' : `${befreit} Kinder befreit`}`
@@ -203,6 +204,7 @@ export default async function startLehrer(g: Gemeinsam) {
     emptyMessage: 'Du hast noch keinen eigenen Stundenplan angelegt.',
     subjects,
     focusWeekday: todayWeekday,
+    focusFrei: schulfrei(today),
     focusTabLabel: 'Heute',
     focusDateLabel: new Date(`${today}T00:00:00`).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }),
     weekStart: agendaWeekStart,

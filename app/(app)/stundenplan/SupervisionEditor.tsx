@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState, useRef, useEffect } from 'react'
 import { setSupervision } from '@/app/actions/teacherSupervision'
 import { supervisionBreak, MAX_BREAK_SLOT } from '@/lib/supervisionSlots'
@@ -58,15 +60,15 @@ export default function SupervisionEditor({ initial }: { initial: Supervision[] 
     const k = key(day, slot)
     setSaving(k)
     try {
-      await setSupervision(day, slot, on, location)
+      pruefe(await setSupervision(day, slot, on, location))
       setGrid(prev => {
         const next = new Map(prev)
         if (on) next.set(k, location); else next.delete(k)
         return next
       })
-    } catch {
-      // Serverfehler (z.B. Migration noch nicht eingespielt) — Grid bleibt wie
-      // vor dem Versuch, damit die Anzeige nicht etwas Ungespeichertes zeigt.
+    } catch (e) {
+      // Das Raster bleibt wie vor dem Versuch: nichts Ungespeichertes zeigen.
+      melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     }
     setSaving(null)
   }

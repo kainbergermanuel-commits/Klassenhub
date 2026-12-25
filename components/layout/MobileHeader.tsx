@@ -66,7 +66,7 @@ export default function MobileHeader({ profile, klass, navItems, teacherClasses 
     const supabase = createClient()
     await forgetDeviceOnLogout()
     await Promise.all([
-      supabase.auth.signOut(),
+      supabase.auth.signOut({ scope: 'local' }),
       fetch('/api/preview-role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: null }) }),
     ])
     router.replace('/login')

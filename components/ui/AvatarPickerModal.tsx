@@ -1,5 +1,8 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { avatarUrl } from '@/components/ui/Avatar'
 import IconButton from '@/components/ui/IconButton'
@@ -143,20 +146,17 @@ export default function AvatarPickerModal({ currentSeed, currentHairColor, curre
 
   function confirm() {
     startTransition(async () => {
-      await saveAvatarSeed(selected, hairColor, skinColor, gender)
-      onClose()
+      try {
+        pruefe(await saveAvatarSeed(selected, hairColor, skinColor, gender))
+        onClose()
+      } catch (e) { melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.')) }
     })
   }
 
   return (
-    <div
-      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="modal-panel bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
+    <Fenster label="Profil bearbeiten" onClose={onClose}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[88dvh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-extrabold text-kh-dark">Profil bearbeiten</h2>
           <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
@@ -228,7 +228,6 @@ export default function AvatarPickerModal({ currentSeed, currentHairColor, curre
             Übernehmen
           </button>
         </div>
-      </div>
-    </div>
+    </Fenster>
   )
 }

@@ -52,9 +52,8 @@ export interface LessonStats {
 
 /** Unterrichtsstunden eines einzelnen Kindes im Zeitraum, Wochentag-genau.
  *
- *  Ohne Ferienabzug — genau wie `schoolDays` in attendanceStats. Bei einer
- *  Stundenquote fällt das stärker ins Gewicht als bei einer Tagesquote; die
- *  Oberfläche schreibt es deshalb dazu. */
+ *  Ferien und Feiertage sind abgezogen, genau wie bei `schoolDays` in
+ *  attendanceStats. */
 export function scheduledHoursBetween(slots: WeekdaySlots, startISO: string, endISO: string): number {
   if (endISO < startISO) return 0
   let hours = 0

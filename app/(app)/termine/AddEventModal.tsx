@@ -1,7 +1,8 @@
 'use client'
 
+import { pruefe, fehlertext } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { createEvent, createOwnEvent, updateEvent } from '@/app/actions/events'
@@ -97,14 +98,6 @@ export default function AddEventModal({
         editEvent?.id)
     : []
 
-  // Escape schliesst das Formular. Bisher ging das nur ueber den Abbrechen-
-  // Knopf oder einen Klick auf den Hintergrund.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   useEffect(() => {
     if (isStudent || !showTargeting || students.length > 0) return
     createClient()
@@ -154,34 +147,33 @@ export default function AddEventModal({
       if (isEdit) {
         // Zielgruppe nur mitschicken, wenn die Lehrperson sie auch gesehen hat.
         // Sonst bleibt sie serverseitig unangetastet (siehe updateEvent).
-        await updateEvent(editEvent.id, {
+        pruefe(await updateEvent(editEvent.id, {
           ...base,
           ...(isStudent || !showTargeting
             ? {}
             : { targetStudentIds: selectedIds.size > 0 ? [...selectedIds] : null }),
-        })
+        }))
       } else if (isStudent) {
-        await createOwnEvent(base)
+        pruefe(await createOwnEvent(base))
       } else {
-        await createEvent({ ...base, targetStudentIds: selectedIds.size > 0 ? [...selectedIds] : null })
+        pruefe(await createEvent({ ...base, targetStudentIds: selectedIds.size > 0 ? [...selectedIds] : null }))
       }
       router.refresh()
       onClose()
-    } catch {
-      setError('Fehler beim Speichern. Bitte erneut versuchen.')
+    } catch (e) {
+      setError(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
       setSaving(false)
     }
   }
 
+  const geaendert = description !== (editEvent?.description ?? '') || location !== (editEvent?.location ?? '')
+    || (isEdit ? title !== editEvent.title || startDate !== editEvent.start_date : titleTouched && !!title.trim())
+
   const modal = (
-    <div className="modal-backdrop fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={isEdit ? 'Termin bearbeiten' : isStudent ? 'Neuer persönlicher Termin' : 'Neuer Termin'}
-        className="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl my-auto"
-        onClick={e => e.stopPropagation()}
-      >
+    <Fenster label={isEdit ? 'Termin bearbeiten' : isStudent ? 'Neuer persönlicher Termin' : 'Neuer Termin'} onClose={onClose} geaendert={geaendert}
+      huelle="modal-backdrop fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl my-auto">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-lg font-extrabold text-kh-dark">
@@ -198,7 +190,7 @@ export default function AddEventModal({
               </p>
             )}
           </div>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         <div className="flex flex-col gap-3">
@@ -374,7 +366,7 @@ export default function AddEventModal({
         {error && <div className="mt-4 text-sm font-semibold text-kh-red bg-kh-red-light px-3.5 py-2.5 rounded-xl">{error}</div>}
 
         <div className="flex gap-3 mt-5">
-          <button onClick={onClose} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
+          <button onClick={schliessen} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
             Abbrechen
           </button>
           <button onClick={save} disabled={!canPost || saving}
@@ -382,9 +374,9 @@ export default function AddEventModal({
             {saving ? 'Speichern…' : isEdit ? 'Änderungen speichern' : isStudent ? 'Persönlich anlegen' : 'Termin anlegen'}
           </button>
         </div>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 
-  return createPortal(modal, document.body)
+  return modal
 }

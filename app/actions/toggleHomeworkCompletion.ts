@@ -2,6 +2,7 @@
 
 // Kein revalidatePath: Die Antwort enthielte sonst schon die ganze neue Seite, und
 // alle Aufrufer laden danach mit router.refresh() selbst neu, also zweimal.
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAuth } from '@/lib/auth'
@@ -27,9 +28,9 @@ export async function isHomeworkVeteran(studentId: string): Promise<boolean> {
  *  Gibt zurück, ob die Erledigung sofort mitbestätigt wurde. Die Karte zeigt
  *  sonst kurz „Wartet auf Bestätigung" an, bis der Refresh durch ist —
  *  ausgerechnet bei den Kindern, die sich das Gegenteil verdient haben. */
-export async function toggleHomeworkCompletion(homeworkId: string, done: boolean): Promise<{ autoConfirmed: boolean }> {
+export async function toggleHomeworkCompletion(homeworkId: string, done: boolean): Promise<Ergebnis<{ autoConfirmed: boolean }>> { return alsErgebnis(async () => {
   const { profile } = await getAuth()
-  if (!profile || profile.role !== 'student') throw new Error('Unauthorized')
+  if (!profile || profile.role !== 'student') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
 
   const supabase = await createClient()
 
@@ -68,4 +69,4 @@ export async function toggleHomeworkCompletion(homeworkId: string, done: boolean
   }
 
   return { autoConfirmed: veteran }
-}
+}) }

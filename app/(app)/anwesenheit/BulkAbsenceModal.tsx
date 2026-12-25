@@ -1,5 +1,7 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { setBulkAbsence } from '@/app/actions/attendance'
@@ -69,11 +71,11 @@ export default function BulkAbsenceModal({ students, today, onClose }: Props) {
     setError(null)
     startTransition(async () => {
       try {
-        await setBulkAbsence([...selected], startDate, endDate, note)
+        pruefe(await setBulkAbsence([...selected], startDate, endDate, note))
         router.refresh()
         onClose()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Eintragen fehlgeschlagen')
+        setError(fehlertext(e, 'Eintragen fehlgeschlagen'))
       }
     })
   }
@@ -81,20 +83,13 @@ export default function BulkAbsenceModal({ students, today, onClose }: Props) {
   const rangeHint =
     schoolDays === 0 ? 'Kein Schultag im Zeitraum'
     : schoolDays > 30 ? 'Maximal 30 Tage pro Eintrag'
-    : `${schoolDays} ${schoolDays === 1 ? 'Schultag' : 'Schultage'} · Wochenenden werden übersprungen`
+    : `${schoolDays} ${schoolDays === 1 ? 'Schultag' : 'Schultage'} · freie Tage werden übersprungen`
 
   return (
-    <div
-      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl flex flex-col max-h-[88vh]"
-        onClick={e => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Abwesenheit eintragen"
-      >
+    <Fenster label="Abwesenheit eintragen" onClose={onClose} geaendert={selected.size > 0 || !!note.trim()}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-lg shadow-2xl flex flex-col max-h-[88vh]">
+      {schliessen => <>
         <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-4">
           <div>
             <h2 className="font-extrabold text-[17px] text-kh-dark">Abwesenheit eintragen</h2>
@@ -102,7 +97,7 @@ export default function BulkAbsenceModal({ students, today, onClose }: Props) {
               Mehrere Kinder, mehrere Tage — wird als <strong className="font-bold">entschuldigt</strong> gespeichert.
             </p>
           </div>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         {/* Zeitraum, Grund und die Kinder-Kopfzeile stehen bewusst AUSSERHALB
@@ -122,12 +117,12 @@ export default function BulkAbsenceModal({ students, today, onClose }: Props) {
                   // Zustand laufen zu lassen.
                   if (endDate < v) setEndDate(v)
                 }}
-                disableWeekends
+                nurSchultage
               />
             </div>
             <div>
               <span className="block text-[11px] font-bold text-kh-muted uppercase tracking-wide mb-1.5">Bis</span>
-              <DatePicker value={endDate} min={startDate} onChange={setEndDate} disableWeekends />
+              <DatePicker value={endDate} min={startDate} onChange={setEndDate} nurSchultage />
             </div>
           </div>
           <p className={`text-[12px] font-semibold mt-1.5 ${schoolDays === 0 || schoolDays > 30 ? 'text-kh-red' : 'text-kh-muted'}`}>
@@ -223,7 +218,7 @@ export default function BulkAbsenceModal({ students, today, onClose }: Props) {
             {isPending ? 'Wird eingetragen …' : 'Eintragen'}
           </button>
         </div>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 }

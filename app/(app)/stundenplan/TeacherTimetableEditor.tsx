@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState, useRef, useEffect } from 'react'
 import { saveTeacherTimetableEntry } from '@/app/actions/teacherTimetable'
 import { buildClassColorMap, classColorFrom } from '@/lib/classLabelColor'
@@ -80,14 +82,14 @@ export default function TeacherTimetableEditor({ entries, subjects, activeClassN
     const k = key(day, slot)
     setSaving(k)
     try {
-      await saveTeacherTimetableEntry(day, slot, subject, classLabel)
+      pruefe(await saveTeacherTimetableEntry(day, slot, subject, classLabel))
       setGrid(prev => {
         const next = new Map(prev)
         if (subject) next.set(k, { subject, classLabel })
         else next.delete(k)
         return next
       })
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.')) }
     setSaving(null)
   }
 

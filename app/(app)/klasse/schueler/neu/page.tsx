@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createStudent } from '@/app/actions/userManagement'
@@ -18,7 +19,7 @@ export default function NeuerSchuelerPage() {
       if (res.ok) setResult(res)
       else setError(res.error)
     } catch (err) {
-      setError((err as Error).message)
+      setError(fehlertext(err, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       setLoading(false)
     }

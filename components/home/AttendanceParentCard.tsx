@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -53,12 +54,12 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
     setBusy(true)
     setError(null)
     try {
-      await reportAbsence(today, today, '')
+      pruefe(await reportAbsence(today, today, ''))
       setSent(true)
       setConfirming(false)
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Melden fehlgeschlagen')
+      setError(fehlertext(e, 'Melden fehlgeschlagen'))
     } finally {
       setBusy(false)
     }
@@ -68,11 +69,11 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
     setBusy(true)
     setError(null)
     try {
-      await withdrawReport(id)
+      pruefe(await withdrawReport(id))
       setSent(false)
       router.refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Zurückziehen fehlgeschlagen')
+      setError(fehlertext(e, 'Zurückziehen fehlgeschlagen'))
     } finally {
       setBusy(false)
     }
@@ -173,7 +174,7 @@ export default function AttendanceParentCard({ childFirstName, upcomingEntries, 
       )}
 
       {upcomingEntries.length === 0 && !sent && !showQuickAction && isWeekend && (
-        <p className="text-[12.5px] text-kh-muted font-medium">Wochenende. Abmelden geht ab Montag wieder.</p>
+        <p className="text-[12.5px] text-kh-muted font-medium">Heute ist keine Schule. Abmelden für später geht unter „Anwesenheit“.</p>
       )}
     </div>
   )

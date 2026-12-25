@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -15,9 +16,9 @@ export async function saveTeacherTimetableEntry(
   slot: number,
   subject: string,
   classLabel: string,
-): Promise<void> {
+): Promise<Ergebnis<void>> { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile || profile.role !== 'teacher') throw new Error('Unauthorized')
+  if (!user || !profile || profile.role !== 'teacher') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
 
   const supabase = await createClient()
   const table = (supabase as unknown as { from: (t: string) => any }).from('teacher_timetable_entries')
@@ -43,4 +44,4 @@ export async function saveTeacherTimetableEntry(
 
   revalidatePath('/stundenplan')
   revalidatePath('/')
-}
+}) }

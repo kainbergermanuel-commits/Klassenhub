@@ -117,7 +117,7 @@ export default async function AdminPage() {
                       : 'Keine Klasse zugewiesen'}
                     {lastSignInMap.has(t.id) && (
                       <span className="ml-2 text-[11px] text-kh-muted/60">
-                        · zuletzt {new Date(lastSignInMap.get(t.id)!).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        · zuletzt {new Date(lastSignInMap.get(t.id)!).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' })}
                       </span>
                     )}
                   </div>

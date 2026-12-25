@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { adminCreateStudentsForClass } from '@/app/actions/adminManagement'
@@ -19,12 +21,12 @@ export default function StudentAddForm({ classId }: { classId: string }) {
     if (!names.length) return
     setLoading(true)
     try {
-      const { results: r, errors: errs } = await adminCreateStudentsForClass(classId, names)
+      const { results: r, errors: errs } = pruefe(await adminCreateStudentsForClass(classId, names))
       setResults(r)
       setErrors(errs)
       setText('')
       router.refresh()
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Anlegen fehlgeschlagen. Bitte noch einmal versuchen.')) }
     setLoading(false)
   }
 

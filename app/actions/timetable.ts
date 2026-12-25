@@ -1,24 +1,25 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { getActiveChildId } from '@/lib/auth'
 
 async function getStudentId(): Promise<string> {
   const { profile, user } = await getEffectiveAuth()
-  if (!profile || !user) throw new Error('Nicht angemeldet')
+  if (!profile || !user) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
   if (profile.role === 'student') return user.id
   if (profile.role === 'parent') {
     // Aktives Kind, sonst das Hauptkind. Der Rückfall hält die Rollen-Vorschau
     // am Leben, die kein echtes Elternkonto hinter sich hat.
     const studentId = await getActiveChildId(profile)
-    if (!studentId) throw new Error('Kein Kind verknüpft')
+    if (!studentId) throw new Meldung('Kein Kind verknüpft')
     return studentId
   }
-  throw new Error('Keine Berechtigung')
+  throw new Meldung('Keine Berechtigung')
 }
 
-export async function saveTimetableEntry(day: number, slot: number, subject: string) {
+export async function saveTimetableEntry(day: number, slot: number, subject: string) { return alsErgebnis(async () => {
   const studentId = await getStudentId()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,4 +35,4 @@ export async function saveTimetableEntry(day: number, slot: number, subject: str
     { onConflict: 'student_id,day,slot' }
   )
   if (error) throw new Error(error.message)
-}
+}) }

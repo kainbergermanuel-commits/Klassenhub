@@ -8,7 +8,7 @@ import AttendanceParentCard, { type ChildAbsenceEntry } from './AttendanceParent
 import Avatar from '@/components/ui/Avatar'
 import type { HomeworkWithStatus, Reminder, AgendaEvent } from '@/lib/types'
 import { flameCount } from '@/lib/streak'
-import { greeting, dueInfo } from '@/lib/date'
+import { greeting, dueInfo, heuteLang } from '@/lib/date'
 import { dueDateFor } from '@/lib/homework'
 import HomeworkDetails from '@/components/homework/HomeworkDetails'
 import AnimateIn from '@/components/ui/AnimateIn'
@@ -53,7 +53,7 @@ export default function ParentHome({
   fullName, childName, childColor, childSeed, childHairColor, childSkinColor, className, childHomework, reminders, upcomingEvents, upcomingEventCount, childConfirmedStreak, pendingConfirmations, heftOffen, nudgedHomeworkIds, childUpcomingAbsences, today: todayIso, agenda, childStats, showPushPrompt,
 }: ParentHomeProps) {
   const childFirst = childName.split(' ')[0]
-  const today = new Date().toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = heuteLang()
   const hwTotal = childHomework.length
   const hwOpen = childHomework.filter(h => !h.done).length
 

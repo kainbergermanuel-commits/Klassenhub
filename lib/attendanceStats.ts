@@ -16,7 +16,7 @@ export interface AttendanceStats {
   total: number
   excused: number
   unexcused: number
-  /** Schultage (Mo–Fr) im Zeitraum bis heute — ohne Ferienabzug. */
+  /** Schultage (Mo–Fr) im Zeitraum bis heute ohne Ferien (lib/ferien.ts). */
   schoolDays: number
   /** Anwesenheitsquote in % (Schultage), aus allen Fehltagen. */
   presentRate: number
@@ -35,7 +35,7 @@ export interface AttendanceStats {
   parent: { total: number; timely: number; late: number; open: number }
 }
 
-/** Anzahl Wochentage (Mo–Fr) von start bis end inklusive. */
+/** Anzahl Schultage von start bis end inklusive. */
 export function weekdayCountBetween(startISO: string, endISO: string): number {
   if (endISO < startISO) return 0
   let count = 0

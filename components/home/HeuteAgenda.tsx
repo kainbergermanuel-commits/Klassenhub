@@ -1,5 +1,6 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
 import Link from 'next/link'
 import { useState, useEffect } from 'react'
 import { buildClassColorMap, classColorFrom } from '@/lib/classLabelColor'
@@ -29,6 +30,8 @@ export interface AgendaData {
   subjects: Subject[]
   /** Fokus-Wochentag der Tagesansicht: 1=Mo … 7=So. */
   focusWeekday: number
+  /** Schulfreier Fokustag: „Weihnachtsferien“ (lib/ferien.ts), sonst null. */
+  focusFrei?: string | null
   /** Beschriftung des Tages-Tabs, z.B. "Heute" oder "Morgen". */
   focusTabLabel: string
   /** Volles Datum des Fokustags, z.B. "Montag, 21. Juli". */
@@ -66,7 +69,7 @@ export interface AgendaData {
 export default function HeuteAgenda({ data }: { data: AgendaData }) {
   const { title, icon, entries, notes, subjects, focusWeekday, focusTabLabel, focusDateLabel, weekStart, weekLabel, showPlanningLinks, emptyMessage, supervisions, authorId } = data
   const focusIsSchoolday = focusWeekday >= 1 && focusWeekday <= 5
-  const [view, setView] = useState<'tag' | 'woche' | 'planung' | 'aufsichten'>(focusIsSchoolday ? 'tag' : 'woche')
+  const [view, setView] = useState<'tag' | 'woche' | 'planung' | 'aufsichten'>(focusIsSchoolday || data.focusFrei ? 'tag' : 'woche')
   const [popupDay, setPopupDay] = useState<number | null>(null)
   /** Aus welcher Woche das Popup stammt — im Planung-Reiter kann das eine
    *  andere als die angezeigte Startwoche sein. */
@@ -91,8 +94,9 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
       .select('day,subject,content')
       .eq('author_id', authorId)
       .eq('week_start', planWeekStart)
-      .then(({ data: rows }) => {
+      .then(({ data: rows, error }) => {
         if (cancelled) return
+        if (error) { setPlanLoading(false); setPlanOffset(0); melde('Diese Woche konnte nicht geladen werden. Bitte noch einmal versuchen.'); return }
         setPlanCache(c => ({ ...c, [planWeekStart]: (rows as Note[] | null) ?? [] }))
         setPlanLoading(false)
       })
@@ -226,10 +230,11 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
       ) : view === 'tag' ? (
         <TagView
           weekday={focusWeekday}
+          frei={data.focusFrei ?? null}
           tabLabel={focusTabLabel}
           entries={entries.filter(e => e.day === focusWeekday).sort((a, b) => a.slot - b.slot)}
           subjOf={subjOf}
-          dateLabel={focusIsSchoolday ? focusDateLabel : null}
+          dateLabel={focusIsSchoolday || data.focusFrei ? focusDateLabel : null}
           showPlanningLinks={showPlanningLinks}
           emptyMessage={emptyMessage}
           classColorOf={classColorOf}
@@ -253,7 +258,7 @@ export default function HeuteAgenda({ data }: { data: AgendaData }) {
         />
       )}
 
-      {view === 'tag' && data.turnHinweis && (
+      {view === 'tag' && !data.focusFrei && data.turnHinweis && (
         <Link href="/klasse?ansicht=sport" className="mt-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-white/70 ring-1 ring-inset ring-[#7C8A89]/20 px-3 text-[13px] font-bold text-kh-dark tap">
           <span className="msym text-[18px] text-kh-teal" aria-hidden="true">lightbulb</span>
           <span className="flex-1 min-w-0">{data.turnHinweis}</span>

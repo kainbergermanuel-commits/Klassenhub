@@ -354,7 +354,7 @@ export default function StatsView({ entries, allEntries, slots, students, today 
               )}
               <p className="text-[11px] text-kh-muted font-medium mt-3 pt-3 border-t border-kh-border/60">
                 Fehlstunden werden gegen den Stundenplan des jeweiligen Wochentags gerechnet. Eine Verspätung zählt
-                als Verspätung, nicht als Fehlstunde. Die angesetzten Stunden sind ohne Ferienabzug gerechnet.
+                als Verspätung, nicht als Fehlstunde. Ferien und Feiertage sind abgezogen.
               </p>
             </Card>
           </div>

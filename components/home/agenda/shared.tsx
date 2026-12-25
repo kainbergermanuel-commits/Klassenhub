@@ -8,8 +8,7 @@
  * gewachsen war. Reine Verschiebung, kein Verhaltensunterschied.
  */
 
-import { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import Fenster from '@/components/ui/Fenster'
 import Link from 'next/link'
 import { type SupervisionBreak } from '@/lib/supervisionSlots'
 import IconButton from '@/components/ui/IconButton'
@@ -28,45 +27,6 @@ export interface Entry {
 }
 export interface Note { day: number; subject: string; content: string }
 export interface Subject { label: string; short: string; color: string }
-
-export interface AgendaData {
-  /** Kartentitel, z.B. "Heutige Agenda" (Lehrer) oder "Stundenplan" (Eltern). */
-  title: string
-  /** Material-Symbol im Kartenkopf. */
-  icon: string
-  /** Stundenplan-Einträge, day 1=Mo…5=Fr. Lehrer: teacher_timetable_entries
-   *  (eigener Plan, mit classLabel); Eltern/Schüler: timetable_entries
-   *  (gepushter Plan des Kindes, ohne classLabel). */
-  entries: Entry[]
-  /** Planungs-Notizen der Lehrperson (Eltern übergeben []). subject =
-   *  Fach-Label, leer = allgemeine Tages-/Wochennotiz, day 0 = Wochennotiz.
-   *  Klassenunabhängig: die Planung gehört der Lehrperson, welche Klasse eine
-   *  Notiz meint, steht in ihrem Text (feature-planung-persoenlich.sql). */
-  notes: Note[]
-  /** Text im Leerzustand, wenn für den Fokustag nichts eingetragen ist. */
-  emptyMessage?: string
-  /** Fächer-Katalog für Kürzel + Farbe. */
-  subjects: Subject[]
-  /** Fokus-Wochentag der Tagesansicht: 1=Mo … 7=So. */
-  focusWeekday: number
-  /** Beschriftung des Tages-Tabs, z.B. "Heute" oder "Morgen". */
-  focusTabLabel: string
-  /** Volles Datum des Fokustags, z.B. "Montag, 21. Juli". */
-  focusDateLabel: string
-  /** Montag (YYYY-MM-DD) der angezeigten Woche. */
-  weekStart: string
-  /** z.B. "KW 29". */
-  weekLabel: string
-  /** Fußzeile mit Stundenplan-/Planung-Links (nur Lehrer). */
-  showPlanningLinks: boolean
-  /** Eigene Benutzer-ID — nur nötig, damit der Planung-Reiter andere Wochen
-   *  nachladen kann (die Planung gehört der Lehrperson). Fehlt sie, bleibt
-   *  das Blättern aus. */
-  authorId?: string | null
-  /** Gangaufsichten der Lehrperson (nur Lehrer; Eltern lassen es weg). day 1=Mo…5=Fr,
-   *  breakSlot 0=vor der 1. Stunde, N=Pause nach der N. Stunde, location Freitext. */
-  supervisions?: { day: number; breakSlot: number; location: string }[]
-}
 
 export function fmtDayNum(weekStart: string, dayIdx0: number): string {
   const d = new Date(`${weekStart}T00:00:00`)
@@ -221,20 +181,12 @@ export function PlanungPopup({
   subjOf: (l: string) => Subject
   onClose: () => void
 }) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-  if (!mounted) return null
-
   const isEmpty = !dayNote && subjectNotes.length === 0
 
-  return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[85vh] overflow-y-auto scrollbar-kh" onClick={e => e.stopPropagation()}>
+  return (
+    <Fenster label={`Planung ${dayLabel}`} onClose={onClose}
+      huelle="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[85vh] overflow-y-auto scrollbar-kh">
         <div className="flex items-start justify-between gap-3 mb-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -282,9 +234,7 @@ export function PlanungPopup({
         <Link href="/planung" className="flex items-center justify-center gap-1.5 mt-5 h-10 rounded-xl gradient-teal text-white text-[13px] font-bold hover:brightness-105 transition-[filter,opacity] duration-150 tap">
           <span className="msym text-[17px]">edit_calendar</span> In Planung öffnen
         </Link>
-      </div>
-    </div>,
-    document.body,
+    </Fenster>
   )
 }
 

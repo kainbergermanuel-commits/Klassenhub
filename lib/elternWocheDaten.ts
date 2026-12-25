@@ -10,7 +10,8 @@
  * nutzt der bisherige Eltern-Zweig schon, die Leserechte sind also erprobt.
  */
 import type { createClient } from '@/lib/supabase/server'
-import { getMondayOfWeek, getWeekNumber } from '@/lib/date'
+import { schulfrei } from '@/lib/ferien'
+import { getMondayOfWeek, getWeekNumber, toISODateLocal } from '@/lib/date'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
 import type { Duty, Homework } from '@/lib/types'
 import type { AgendaData } from '@/components/home/HeuteAgenda'
@@ -83,6 +84,7 @@ export async function ladeElternWoche(opts: {
     notes: [],
     subjects,
     focusWeekday: tomorrowJsDay === 0 ? 7 : tomorrowJsDay,
+    focusFrei: schulfrei(toISODateLocal(tomorrowDate)),
     focusTabLabel: 'Morgen',
     focusDateLabel: tomorrowDate.toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' }),
     weekStart: parentWeekStart,

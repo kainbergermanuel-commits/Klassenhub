@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Avatar from '@/components/ui/Avatar'
@@ -57,11 +58,11 @@ export default function DefaultExclusionsEditor({ classId, className, students, 
     setError(null)
     startTransition(async () => {
       try {
-        await setSubjectDefaultExclusion(classId, studentId, short, !on)
+        pruefe(await setSubjectDefaultExclusion(classId, studentId, short, !on))
         router.refresh()
       } catch (e) {
         setMap(prev => ({ ...prev, [studentId]: current }))
-        setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+        setError(fehlertext(e, 'Speichern fehlgeschlagen.'))
       }
     })
   }

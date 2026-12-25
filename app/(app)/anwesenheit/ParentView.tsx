@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { reportAbsence, withdrawReport, reportLateArrival } from '@/app/actions/attendance'
@@ -30,7 +31,7 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
   const absences = entries.filter(isAbsence)
   const partials = entries.filter(e => !isAbsence(e))
   const router = useRouter()
-  // Am Wochenende den nächsten Schultag vorbelegen: Samstag und Sonntag sind
+  // An freien Tagen den nächsten Schultag vorbelegen: sie sind
   // im Kalender gesperrt und dürfen nicht trotzdem schon drinstehen.
   const firstDay = isSchoolday(today) ? today : stepSchoolday(today, 1)
   const [startDate, setStartDate] = useState(firstDay)
@@ -51,12 +52,12 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
     setLateError(null)
     startTransition(async () => {
       try {
-        await reportLateArrival(lateReason)
+        pruefe(await reportLateArrival(lateReason))
         setLateSent(true)
         setLateOpen(false)
         setLateReason('')
       } catch (e) {
-        setLateError(e instanceof Error ? e.message : 'Senden fehlgeschlagen')
+        setLateError(fehlertext(e, 'Senden fehlgeschlagen'))
       }
     })
   }
@@ -71,12 +72,12 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
     setSuccess(false)
     startTransition(async () => {
       try {
-        await reportAbsence(startDate, endDate, note)
+        pruefe(await reportAbsence(startDate, endDate, note))
         setNote('')
         setSuccess(true)
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Melden fehlgeschlagen')
+        setError(fehlertext(e, 'Melden fehlgeschlagen'))
       }
     })
   }
@@ -85,10 +86,10 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
     setError(null)
     startTransition(async () => {
       try {
-        await withdrawReport(id)
+        pruefe(await withdrawReport(id))
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Zurückziehen fehlgeschlagen')
+        setError(fehlertext(e, 'Zurückziehen fehlgeschlagen'))
       }
     })
   }
@@ -171,11 +172,11 @@ export default function ParentView({ entries, slots, childFirstName, today }: Pr
         <div className="flex gap-3 flex-wrap items-start">
           <div className="w-[168px]">
             <label className="text-xs font-bold text-kh-muted uppercase tracking-wider block mb-1.5">Von</label>
-            <DatePicker value={startDate} onChange={onStartDateChange} disableWeekends />
+            <DatePicker value={startDate} onChange={onStartDateChange} nurSchultage />
           </div>
           <div className="w-[168px]">
             <label className="text-xs font-bold text-kh-muted uppercase tracking-wider block mb-1.5">Bis</label>
-            <DatePicker value={endDate} min={startDate} onChange={setEndDate} disableWeekends />
+            <DatePicker value={endDate} min={startDate} onChange={setEndDate} nurSchultage />
           </div>
           <div className="flex-1 min-w-[200px]">
             <label className="text-xs font-bold text-kh-muted uppercase tracking-wider block mb-1.5">Notiz (freiwillig)</label>

@@ -1,5 +1,6 @@
 'use client'
 
+import { pruefe } from '@/lib/meldung'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { saveTeacherSubjects, type TeacherSubject } from '@/app/actions/saveTeacherSubjects'
@@ -55,7 +56,7 @@ export default function TeacherSubjectsEditor({ initial, activeClassId, allClass
     setError(false)
     startTransition(async () => {
       try {
-        await saveTeacherSubjects(selected)
+        pruefe(await saveTeacherSubjects(selected))
         setSaved(true)
       } catch {
         setError(true)

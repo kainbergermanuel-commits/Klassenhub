@@ -1,12 +1,13 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth } from '@/lib/auth'
 
 async function requireAdmin() {
   const { profile } = await getAuth()
-  if (!profile?.is_admin) throw new Error('Unauthorized')
+  if (!profile?.is_admin) throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
 }
 
 export interface SubjectInput {
@@ -19,9 +20,9 @@ export interface SubjectInput {
  *  Quelle für die Fächerauswahl im neuen Stundenplan-Baustein. Bewusst nicht
  *  mit der bestehenden Hausübungs-Fächerliste (lib/subjects.ts) verknüpft —
  *  separater, enger Scope. */
-export async function createSubject(input: SubjectInput): Promise<void> {
+export async function createSubject(input: SubjectInput): Promise<Ergebnis<void>> { return alsErgebnis(async () => {
   await requireAdmin()
-  if (!input.label.trim() || !input.short.trim()) throw new Error('Name und Kürzel sind Pflicht')
+  if (!input.label.trim() || !input.short.trim()) throw new Meldung('Name und Kürzel sind Pflicht')
 
   const supabase = await createClient()
   const { data: existing } = await supabase.from('subjects' as never).select('sort_order').order('sort_order', { ascending: false }).limit(1) as unknown as { data: { sort_order: number }[] | null }
@@ -37,11 +38,11 @@ export async function createSubject(input: SubjectInput): Promise<void> {
 
   revalidatePath('/admin/faecher')
   revalidatePath('/stundenplan')
-}
+}) }
 
-export async function updateSubject(id: string, input: SubjectInput): Promise<void> {
+export async function updateSubject(id: string, input: SubjectInput): Promise<Ergebnis<void>> { return alsErgebnis(async () => {
   await requireAdmin()
-  if (!input.label.trim() || !input.short.trim()) throw new Error('Name und Kürzel sind Pflicht')
+  if (!input.label.trim() || !input.short.trim()) throw new Meldung('Name und Kürzel sind Pflicht')
 
   const supabase = await createClient()
   const { error } = await (supabase.from('subjects' as never)
@@ -51,9 +52,9 @@ export async function updateSubject(id: string, input: SubjectInput): Promise<vo
 
   revalidatePath('/admin/faecher')
   revalidatePath('/stundenplan')
-}
+}) }
 
-export async function deleteSubject(id: string): Promise<void> {
+export async function deleteSubject(id: string): Promise<Ergebnis<void>> { return alsErgebnis(async () => {
   await requireAdmin()
   const supabase = await createClient()
   const { error } = await (supabase.from('subjects' as never).delete().eq('id', id) as unknown as Promise<{ error: { message: string } | null }>)
@@ -61,4 +62,4 @@ export async function deleteSubject(id: string): Promise<void> {
 
   revalidatePath('/admin/faecher')
   revalidatePath('/stundenplan')
-}
+}) }

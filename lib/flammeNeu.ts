@@ -9,7 +9,9 @@
  *   · weniger               → eine Stufe kleiner, aber nie mehr ganz aus
  *   · keine HÜ              → Pause
  * Entschuldigte Fehltage: Offenes zählt nicht, Erledigtes schon. Krank sein
- * kostet nichts, und wer trotzdem etwas macht, bekommt sein Holz.
+ * kostet nichts, und wer trotzdem etwas macht, bekommt sein Holz. Dasselbe gilt
+ * für Ferien und Feiertage (lib/ferien.ts) und für Offenes von vor dem Eintritt
+ * in die Klasse.
  *
  * Eine HÜ gehört zur Woche ihres Machtags (Schultag vor der Fälligkeit). Am
  * Fälligkeitstag ist sie vorbei (lib/date.ts).
@@ -17,7 +19,8 @@
  * Reine Funktionen, getestet in lib/flammeNeu.test.mjs.
  */
 
-import { vorherigerSchultag } from './woche.ts'
+import { vorherigerWerktag } from './woche.ts'
+import { schulfrei, wocheFrei } from './ferien.ts'
 import { STUFEN, montagVon, stufeFuer } from './flamme.ts'
 
 export interface FeuerHue {
@@ -82,15 +85,16 @@ export function naechsterStand(wochen: number, drin: number, gesamt: number): { 
   return { wochen: STUFEN[stufe - 1].ab, ergebnis: 'kleiner' }
 }
 
-export function berechneFeuer(e: { heute: string; start: string; hue: FeuerHue[]; fehltage: string[] }): Feuer {
+export function berechneFeuer(e: { heute: string; start: string; hue: FeuerHue[]; fehltage: string[]; /** Tag, an dem das Kind in die Klasse kam. */ eintritt?: string | null }): Feuer {
   const fehl = new Set(e.fehltage)
   const dieseWoche = montagVon(e.heute)
   const start = montagVon(e.start)
   const proWoche = new Map<string, Holz[]>()
   const vorrat: Holz[] = []
   for (const h of e.hue) {
-    const tag = vorherigerSchultag(h.due)
-    if (!h.done && (fehl.has(tag) || fehl.has(h.due))) continue
+    const tag = vorherigerWerktag(h.due)
+    if (!h.done && [tag, h.due].some(t => fehl.has(t) || schulfrei(t))) continue
+    if (!h.done && e.eintritt && h.due <= e.eintritt) continue
     const m = montagVon(tag)
     if (m < start) continue
     const scheit: Holz = { id: h.id, kurz: h.kurz, titel: h.titel, tag, status: h.done ? 'drin' : h.due > e.heute ? 'offen' : 'verpasst' }
@@ -132,10 +136,11 @@ export function bisNaechsteStufe(wochen: number): { name: string; fehlen: number
 }
 
 /** Was die Flamme gerade sagt. Immer: wo stehe ich, was ist der nächste Schritt. */
-export function feuerSatz(z: Zahlen, wochen: number): { titel: string; text: string } {
+export function feuerSatz(z: Zahlen, wochen: number, montag?: string): { titel: string; text: string } {
   const brennt = wochen > 0
   const hue = (n: number) => `${n} HÜ`
   if (z.gesamt === 0) {
+    if (brennt && montag && wocheFrei(montag)) return { titel: 'Deine Flamme macht Ferien', text: 'Sie wartet auf dich und wird dabei nicht kleiner.' }
     return brennt
       ? { titel: 'Deine Flamme macht Pause', text: 'Diese Woche gibt es noch keine HÜ. Sie wird dabei nicht kleiner.' }
       : { titel: 'Hier brennt bald dein Feuer', text: 'Mit der ersten HÜ kannst du Holz hineinlegen.' }

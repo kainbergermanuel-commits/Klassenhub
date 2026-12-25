@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { resetPassword, deleteUser } from '@/app/actions/userManagement'
@@ -14,9 +16,9 @@ export default function KlasseManageBar({ profileId, fullName }: { profileId: st
   async function handleReset() {
     setLoading('reset')
     try {
-      const { password } = await resetPassword(profileId)
+      const { password } = pruefe(await resetPassword(profileId))
       setNewPassword(password)
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 
@@ -24,9 +26,9 @@ export default function KlasseManageBar({ profileId, fullName }: { profileId: st
     if (!confirmDelete) { setConfirmDelete(true); return }
     setLoading('delete')
     try {
-      await deleteUser(profileId)
+      pruefe(await deleteUser(profileId))
       router.refresh()
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 

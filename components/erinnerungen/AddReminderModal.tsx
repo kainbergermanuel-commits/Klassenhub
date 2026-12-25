@@ -1,7 +1,7 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { todayISO } from '@/lib/date'
@@ -80,14 +80,16 @@ export default function AddReminderModal({ classId, userId, isPending = false, o
   }
 
   const modal = (
-    <div className="modal-backdrop fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto" onClick={onClose}>
-      <div className="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl my-auto" onClick={e => e.stopPropagation()}>
+    <Fenster label="Neue Erinnerung" onClose={onClose} geaendert={!!(title.trim() || description.trim())}
+      huelle="modal-backdrop fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl my-auto">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-lg font-extrabold text-kh-dark">Neue Erinnerung</h2>
             {isPending && <p className="text-xs text-kh-amber font-semibold mt-0.5">Wird zuerst von der Lehrperson bestätigt</p>}
           </div>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         <div className="flex flex-col gap-3">
@@ -155,7 +157,7 @@ export default function AddReminderModal({ classId, userId, isPending = false, o
         {error && <div className="mt-4 text-sm font-semibold text-kh-red bg-kh-red-light px-3.5 py-2.5 rounded-xl">{error}</div>}
 
         <div className="flex gap-3 mt-5">
-          <button onClick={onClose} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
+          <button onClick={schliessen} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
             Abbrechen
           </button>
           <button onClick={save} disabled={!canPost || saving}
@@ -163,9 +165,9 @@ export default function AddReminderModal({ classId, userId, isPending = false, o
             {saving ? 'Speichern…' : isPending ? 'Zur Bestätigung senden' : 'Posten'}
           </button>
         </div>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 
-  return createPortal(modal, document.body)
+  return modal
 }

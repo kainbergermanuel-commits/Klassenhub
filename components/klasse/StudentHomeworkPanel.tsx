@@ -1,5 +1,6 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useState, useEffect, useMemo } from 'react'
 import Avatar from '@/components/ui/Avatar'
 import SpecialRolePicker from './SpecialRolePicker'
@@ -92,15 +93,6 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
     setSelectedId(id)
   }
 
-  // Close on Escape
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setSelectedId(null)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
-
   return (
     <>
       {/* Student list with HÜ icon */}
@@ -140,21 +132,11 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
         )}
       </div>
 
-      {/* Backdrop */}
-      {selectedId && (
-        <div
-          className="fixed inset-0 bg-black/30 backdrop-blur-[2px] z-40"
-          onClick={() => setSelectedId(null)}
-        />
-      )}
-
-      {/* Slide-in panel */}
-      <div
-        className={`fixed top-0 right-0 h-full w-full max-w-[420px] bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
-          selectedId ? 'translate-x-0' : 'translate-x-full'
-        }`}
-      >
-        {selected && (
+      {/* Seitenblatt */}
+      {selected && (
+        <Fenster label={`Hausübungen von ${selected.full_name}`} onClose={() => setSelectedId(null)}
+          huelle="modal-backdrop fixed inset-0 bg-black/30 backdrop-blur-[2px] z-50"
+          panel="seitenblatt fixed top-0 right-0 h-full w-full max-w-[420px] bg-white shadow-2xl flex flex-col">
           <>
             {/* Header */}
             <div className="flex items-center gap-3 px-5 py-4 border-b border-kh-border/60">
@@ -167,6 +149,7 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
               </div>
               <button
                 onClick={() => setSelectedId(null)}
+                aria-label="Schließen"
                 className="w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:text-kh-dark hover:bg-[#F2EFE8] transition-colors"
               >
                 <span className="msym text-[20px]">close</span>
@@ -281,8 +264,8 @@ export default function StudentHomeworkPanel({ students, homework, completionsBy
               )}
             </div>
           </>
-        )}
-      </div>
+        </Fenster>
+      )}
     </>
   )
 }

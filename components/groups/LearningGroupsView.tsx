@@ -1,5 +1,7 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +11,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import StudentChip from '@/components/ui/StudentChip'
 import DatePicker from '@/components/ui/DatePicker'
 import IconButton from '@/components/ui/IconButton'
-import { addDaysISO, dueInfo, schoolYearStartISO, todayISO } from '@/lib/date'
+import { dueInfo, fruehesteFaelligkeit, schoolYearStartISO, todayISO } from '@/lib/date'
 import { createGroupHomework, deleteGroupHomework, updateGroupHomework } from '@/app/actions/learningGroups'
 
 interface Group {
@@ -43,7 +45,6 @@ interface GroupHw {
 }
 interface HwStudent extends Member { done: boolean; confirmed: boolean }
 
-const EARLIEST_DUE = () => addDaysISO(1)
 
 /**
  * Lerngruppen der Lehrperson: Mitglieder, Hausübungen, Kontrolle.
@@ -135,7 +136,7 @@ function GroupCard({ group, open, onToggle }: { group: Group; open: boolean; onT
       })
       if (seq !== loadSeq.current) return
       if (rpcError) {
-        setError(`Konnte die Gruppe nicht laden: ${rpcError.message ?? 'unbekannter Fehler'}`)
+        setError('Die Gruppe konnte nicht geladen werden. Bitte die Seite neu laden.')
         return
       }
       const overview = (data ?? {}) as { members?: Member[]; homework?: GroupHw[] }
@@ -143,7 +144,7 @@ function GroupCard({ group, open, onToggle }: { group: Group; open: boolean; onT
       setHomework(overview.homework ?? [])
     } catch (e) {
       if (seq !== loadSeq.current) return
-      setError(e instanceof Error ? `Konnte die Gruppe nicht laden: ${e.message}` : 'Konnte die Gruppe nicht laden.')
+      setError('Die Gruppe konnte nicht geladen werden. Bitte die Seite neu laden.')
     } finally {
       if (seq === loadSeq.current) setLoading(false)
     }
@@ -175,8 +176,8 @@ function GroupCard({ group, open, onToggle }: { group: Group; open: boolean; onT
     })
     if (!ok) return
     setActionError(null)
-    try { await deleteGroupHomework(hw.batch_id); afterChange() }
-    catch (e) { setActionError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.') }
+    try { pruefe(await deleteGroupHomework(hw.batch_id)); afterChange() }
+    catch (e) { setActionError(fehlertext(e, 'Löschen fehlgeschlagen.')) }
   }
 
   return (
@@ -300,10 +301,10 @@ function HomeworkRow({ hw, onEdit, onDelete }: { hw: GroupHw; onEdit: () => void
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).rpc('group_homework_students', { p_batch: hw.batch_id })
-      if (error) { setLoadError(error.message ?? 'unbekannter Fehler'); return }
+      if (error) { setLoadError('Bitte die Seite neu laden.'); return }
       setStudents((data as HwStudent[] | null) ?? [])
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : 'unbekannter Fehler')
+      setLoadError('Bitte die Seite neu laden.')
     }
   }
 
@@ -378,7 +379,7 @@ function GroupHomeworkModal({
   pending: boolean
 }) {
   const [title, setTitle] = useState(edit?.title ?? '')
-  const [dueDate, setDueDate] = useState(edit?.due_date ?? EARLIEST_DUE())
+  const [dueDate, setDueDate] = useState(edit?.due_date ?? fruehesteFaelligkeit())
   const [details, setDetails] = useState(edit?.details ?? '')
   /** Mitglieder, die diese eine Hausübung nicht bekommen. Abwahl wie bei der
    *  Klassen-HÜ: der Normalfall ist „alle", niemand soll acht Kinder
@@ -392,18 +393,20 @@ function GroupHomeworkModal({
     setSaving(true)
     setError(null)
     try {
-      if (edit) await updateGroupHomework(edit.batch_id, title, dueDate, details)
-      else await createGroupHomework(group.id, title, dueDate, details, [...excluded])
+      if (edit) pruefe(await updateGroupHomework(edit.batch_id, title, dueDate, details))
+      else pruefe(await createGroupHomework(group.id, title, dueDate, details, [...excluded]))
       onSaved()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+      setError(fehlertext(e, 'Speichern fehlgeschlagen.'))
       setSaving(false)
     }
   }
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto" onClick={onClose}>
-      <div className="modal-panel w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl my-auto" onClick={e => e.stopPropagation()}>
+    <Fenster label={edit ? 'Hausübung bearbeiten' : 'Neue Hausübung'} onClose={onClose} geaendert={title !== (edit?.title ?? '') || details !== (edit?.details ?? '')}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto"
+      panel="modal-panel w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl my-auto">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-5">
           <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-kh-dark">
@@ -413,7 +416,7 @@ function GroupHomeworkModal({
               {group.name} · {group.subject}
             </p>
           </div>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         <div className="flex flex-col gap-4">
@@ -443,7 +446,7 @@ function GroupHomeworkModal({
 
           <div>
             <label className="text-xs font-bold text-kh-dark mb-1.5 block">Fällig am</label>
-            <DatePicker value={dueDate} min={edit ? todayISO() : EARLIEST_DUE()} onChange={setDueDate} />
+            <DatePicker value={dueDate} min={edit ? todayISO() : fruehesteFaelligkeit()} onChange={setDueDate} nurSchultage />
           </div>
 
           {/* Empfängerkreis. Nur beim Anlegen: nachträglich jemanden
@@ -507,7 +510,7 @@ function GroupHomeworkModal({
               : <><span className="msym text-lg">check</span> {edit ? 'Änderungen speichern' : 'Hausübung posten'}</>}
           </button>
         </div>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 }

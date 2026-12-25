@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 
@@ -10,8 +11,8 @@ import { getEffectiveAuth } from '@/lib/previewAuth'
  *  Klassenumschalter. Welche Klasse eine Notiz meint, steht in ihrem Text. */
 async function getTeacher(): Promise<{ userId: string }> {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
   return { userId: user.id }
 }
 
@@ -19,7 +20,7 @@ async function getTeacher(): Promise<{ userId: string }> {
  * Speichert eine Planungsnotiz (day 0 = Wochennotiz, 1–5 = Mo–Fr;
  * subject '' = allgemein). Leerer Inhalt löscht die Notiz.
  */
-export async function savePlanningNote(weekStart: string, day: number, subject: string, content: string) {
+export async function savePlanningNote(weekStart: string, day: number, subject: string, content: string) { return alsErgebnis(async () => {
   const { userId } = await getTeacher()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,13 +39,13 @@ export async function savePlanningNote(weekStart: string, day: number, subject: 
     { onConflict: 'author_id,week_start,day,subject' }
   )
   if (error) throw new Error(error.message)
-}
+}) }
 
 /**
  * Kopiert alle Notizen der Vorwoche in die Woche weekStart.
  * Bestehende Notizen der Zielwoche bleiben unangetastet.
  */
-export async function copyPreviousWeek(weekStart: string): Promise<number> {
+export async function copyPreviousWeek(weekStart: string): Promise<Ergebnis<number>> { return alsErgebnis(async () => {
   const { userId } = await getTeacher()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,10 +58,11 @@ export async function copyPreviousWeek(weekStart: string): Promise<number> {
   const d = String(prev.getDate()).padStart(2, '0')
   const prevWeek = `${y}-${m}-${d}`
 
-  const [{ data: source }, { data: existing }] = await Promise.all([
+  const [{ data: source, error: f1 }, { data: existing, error: f2 }] = await Promise.all([
     table.select('day,subject,content').eq('author_id', userId).eq('week_start', prevWeek),
     table.select('day,subject').eq('author_id', userId).eq('week_start', weekStart),
   ])
+  if (f1 || f2) throw new Error((f1 ?? f2).message)
   if (!source || source.length === 0) return 0
 
   const taken = new Set((existing ?? []).map((n: { day: number; subject: string }) => `${n.day}|${n.subject}`))
@@ -75,4 +77,4 @@ export async function copyPreviousWeek(weekStart: string): Promise<number> {
   const { error } = await table.insert(rows)
   if (error) throw new Error(error.message)
   return rows.length
-}
+}) }

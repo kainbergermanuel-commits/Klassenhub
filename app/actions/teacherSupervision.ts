@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -11,9 +12,9 @@ import { getEffectiveAuth } from '@/lib/previewAuth'
  *  break_slot 0 = vor der 1. Stunde, N = Pause nach der N. Stunde. Zeit/Länge
  *  ergeben sich clientseitig aus lib/supervisionSlots.ts, werden nicht gespeichert.
  *  location ist reiner Freitext (z.B. "Garderobe", "1. Stock", "Große Pause"). */
-export async function setSupervision(day: number, breakSlot: number, on: boolean, location = ''): Promise<void> {
+export async function setSupervision(day: number, breakSlot: number, on: boolean, location = ''): Promise<Ergebnis<void>> { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile || profile.role !== 'teacher') throw new Error('Unauthorized')
+  if (!user || !profile || profile.role !== 'teacher') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
 
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,4 +34,4 @@ export async function setSupervision(day: number, breakSlot: number, on: boolean
 
   revalidatePath('/stundenplan')
   revalidatePath('/')
-}
+}) }

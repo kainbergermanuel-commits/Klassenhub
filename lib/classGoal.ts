@@ -1,4 +1,4 @@
-import { firstDayOfMonthISO, lastDayOfMonthISO } from '@/lib/date'
+import { firstDayOfMonthISO, jetztWien, lastDayOfMonthISO } from '@/lib/date'
 import { getSeasonTheme } from '@/lib/seasonTheme'
 import { studentCountForHw } from '@/lib/homeworkScope'
 
@@ -53,7 +53,7 @@ export function suggestGoalTarget(
   if (getSeasonTheme(season).isEpilogue) return null
   if (studentIds.length === 0) return null
 
-  const now = new Date()
+  const now = jetztWien()
   const prevRef = new Date(now.getFullYear(), now.getMonth() - 1, 1)
   /** Mögliche Bestätigungen im Zeitraum: je Hausübung nur die Kinder, für die
    *  sie überhaupt gilt. */

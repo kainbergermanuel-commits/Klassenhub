@@ -1,5 +1,6 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -89,7 +90,9 @@ export default function GutZuWissenPopup({ rolle, design, mitPushTipp }: {
   if (!zeigen) return null
 
   return (
-    <Fenster onEsc={spaeter}>
+    <Fenster label="Neu: Gut zu wissen" onClose={spaeter} danebenSchliesst={false}
+      huelle="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
+      panel="modal-panel w-full max-w-[420px] max-h-[92dvh] overflow-y-auto ohne-scrollbalken rounded-3xl p-4 sm:p-5 [@media(max-height:500px)_and_(min-width:600px)]:max-w-[720px] [@media(max-height:500px)_and_(min-width:600px)]:grid [@media(max-height:500px)_and_(min-width:600px)]:grid-cols-[auto_1fr] [@media(max-height:500px)_and_(min-width:600px)]:gap-5 [@media(max-height:500px)_and_(min-width:600px)]:items-center bg-white/95 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
       <Vorfuehrung rolle={rolle} beschreibung={t.bild} />
 
       <div className="min-w-0">
@@ -129,33 +132,6 @@ export default function GutZuWissenPopup({ rolle, design, mitPushTipp }: {
         )}
       </div>
     </Fenster>
-  )
-}
-
-function Fenster({ onEsc, children }: { onEsc: () => void; children: React.ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null)
-  useEffect(() => { panel.current?.focus({ preventScroll: true }) }, [])
-  useEffect(() => {
-    const taste = (e: KeyboardEvent) => { if (e.key === 'Escape') onEsc() }
-    window.addEventListener('keydown', taste)
-    return () => window.removeEventListener('keydown', taste)
-  }, [onEsc])
-
-  return (
-    <div
-      className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="gzw-neu-titel"
-    >
-      <div
-        ref={panel}
-        tabIndex={-1}
-        className="modal-panel outline-none w-full max-w-[420px] max-h-[92dvh] overflow-y-auto ohne-scrollbalken rounded-3xl p-4 sm:p-5 [@media(max-height:500px)_and_(min-width:600px)]:max-w-[720px] [@media(max-height:500px)_and_(min-width:600px)]:grid [@media(max-height:500px)_and_(min-width:600px)]:grid-cols-[auto_1fr] [@media(max-height:500px)_and_(min-width:600px)]:gap-5 [@media(max-height:500px)_and_(min-width:600px)]:items-center bg-white/95 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]"
-      >
-        {children}
-      </div>
-    </div>
   )
 }
 

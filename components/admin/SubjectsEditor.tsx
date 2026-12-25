@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createSubject, updateSubject, deleteSubject } from '@/app/actions/adminSubjects'
@@ -35,10 +36,10 @@ export default function SubjectsEditor({ initial }: { initial: Subject[] }) {
     setError(null)
     startTransition(async () => {
       try {
-        await updateSubject(s.id, { label: s.label, short: s.short, color: s.color })
+        pruefe(await updateSubject(s.id, { label: s.label, short: s.short, color: s.color }))
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Fehler beim Speichern.')
+        setError(fehlertext(e, 'Fehler beim Speichern.'))
       }
     })
   }
@@ -77,11 +78,11 @@ export default function SubjectsEditor({ initial }: { initial: Subject[] }) {
     setError(null)
     startTransition(async () => {
       try {
-        await deleteSubject(id)
+        pruefe(await deleteSubject(id))
         setSubjects(prev => prev.filter(s => s.id !== id))
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Fehler beim Entfernen.')
+        setError(fehlertext(e, 'Fehler beim Entfernen.'))
       }
     })
   }
@@ -91,13 +92,13 @@ export default function SubjectsEditor({ initial }: { initial: Subject[] }) {
     setError(null)
     startTransition(async () => {
       try {
-        await createSubject({ label: newLabel.trim(), short: newShort.trim(), color: newColor })
+        pruefe(await createSubject({ label: newLabel.trim(), short: newShort.trim(), color: newColor }))
         setNewLabel('')
         setNewShort('')
         setNewColor('#0F8A82')
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Fehler beim Anlegen.')
+        setError(fehlertext(e, 'Fehler beim Anlegen.'))
       }
     })
   }

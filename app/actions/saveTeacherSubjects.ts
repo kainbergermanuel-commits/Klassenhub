@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth } from '@/lib/auth'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -11,12 +12,12 @@ export type TeacherSubject = {
   primary: boolean
 }
 
-export async function saveTeacherSubjects(subjects: TeacherSubject[]) {
+export async function saveTeacherSubjects(subjects: TeacherSubject[]) { return alsErgebnis(async () => {
   const { user, profile } = await getAuth()
-  if (!user || profile?.role !== 'teacher') throw new Error('Unauthorized')
+  if (!user || profile?.role !== 'teacher') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
 
   const { activeClassId } = await getEffectiveAuth()
-  if (!activeClassId) throw new Error('Keine aktive Klasse')
+  if (!activeClassId) throw new Meldung('Keine aktive Klasse')
 
   const supabase = await createClient()
   const { error } = await (supabase
@@ -26,4 +27,4 @@ export async function saveTeacherSubjects(subjects: TeacherSubject[]) {
     .eq('class_id', activeClassId) as unknown as Promise<{ error: unknown }>)
 
   if (error) throw error
-}
+}) }

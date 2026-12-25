@@ -6,8 +6,8 @@
  * (lib/woche.test.mjs, `npm run test:woche`).
  *
  * ── Die Regel ────────────────────────────────────────────────────────────
- * Gezählt wird in SCHULTAGEN, nicht in Kalendertagen: Samstag und Sonntag
- * zählen nicht (dieselbe Konvention wie isSchoolday in lib/date.ts). Eine HÜ
+ * Gezählt wird in SCHULTAGEN, nicht in Kalendertagen: Samstag, Sonntag und
+ * Ferien (lib/ferien.ts) zählen nicht (dieselbe Konvention wie isSchoolday in lib/date.ts). Eine HÜ
  * für Montag ist am Freitag genauso „als Nächstes dran“ wie eine HÜ für
  * Mittwoch am Dienstag.
  *
@@ -42,6 +42,8 @@
  * nummerierte Reihenfolge (Stufen statt Rangliste: das Kind entscheidet
  * innerhalb einer Stufe selbst).
  */
+
+import { schulfrei } from './ferien.ts'
 
 // ─── Eingaben ───────────────────────────────────────────────────────────────
 
@@ -133,9 +135,13 @@ function toISO(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-export function istSchultag(iso: string): boolean {
+function istWerktag(iso: string): boolean {
   const wd = toDate(iso).getDay()
   return wd >= 1 && wd <= 5
+}
+
+export function istSchultag(iso: string): boolean {
+  return istWerktag(iso) && !schulfrei(iso)
 }
 
 function plusTage(iso: string, n: number): string {
@@ -148,6 +154,14 @@ function plusTage(iso: string, n: number): string {
 export function vorherigerSchultag(iso: string): string {
   let d = plusTage(iso, -1)
   while (!istSchultag(d)) d = plusTage(d, -1)
+  return d
+}
+
+/** Letzter Wochentag Mo bis Fr VOR diesem Datum, Ferien inbegriffen. Nur für
+ *  die Flamme: sie ordnet nach Kalenderwochen und behandelt Ferien selbst. */
+export function vorherigerWerktag(iso: string): string {
+  let d = plusTage(iso, -1)
+  while (!istWerktag(d)) d = plusTage(d, -1)
   return d
 }
 
@@ -221,7 +235,8 @@ export function stufeFuerErinnerung(abstand: number, imFenster: boolean): Stufe 
 export const VERSAEUMT_SCHULTAGE = 4
 
 export function istVersaeumt(h: WocheHue, heute: string): boolean {
-  return !h.done && h.due <= heute && schultageBis(h.due, heute) <= VERSAEUMT_SCHULTAGE
+  // In den Ferien ist Pause: kein Nachtrag und keine Vorhaltung.
+  return !schulfrei(heute) && !h.done && h.due <= heute && schultageBis(h.due, heute) <= VERSAEUMT_SCHULTAGE
 }
 
 /** Üben ab fünf Schultagen vorher, bis zum Vortag. */
@@ -314,7 +329,7 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
     versaeumt: e.hue.filter(h => istVersaeumt(h, e.heute)).sort((a, b) => a.due.localeCompare(b.due)),
     morgen: {
       datum: n1,
-      label: n1 === plusTage(e.heute, 1) ? 'Morgen' : `Am ${wochentagName(n1)}`,
+      label: n1 === plusTage(e.heute, 1) ? 'Morgen' : `Am ${tagName(n1, e.heute)}`,
       termine: e.termine.filter(t => t.start_date === n1 && !istPruefung(t)),
     },
     spaeter: {
@@ -332,8 +347,18 @@ export function planeWoche(e: WocheEingabe): Wochenplan {
 
 const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 
+const MONATE = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+
 export function wochentagName(iso: string): string {
   return WOCHENTAGE[toDate(iso).getDay()]
+}
+
+/** „Montag“, solange das eindeutig ist. Über Ferien hinweg mit Datum:
+ *  „Donnerstag, 7. Jänner“, sonst hielte man ihn für diese Woche. */
+export function tagName(iso: string, heute: string): string {
+  if (iso <= plusTage(heute, 6)) return wochentagName(iso)
+  const d = toDate(iso)
+  return `${wochentagName(iso)}, ${d.getDate()}. ${MONATE[d.getMonth()]}`
 }
 
 /**
@@ -350,9 +375,9 @@ export function stufenTitel(heute: string): Record<Stufe, string> {
   }
   const n2 = naechsterSchultag(n1)
   return {
-    heute: `Für ${wochentagName(n1)}`,
-    bald: `Für ${wochentagName(n2)}`,
-    woche: 'Später in der Woche',
+    heute: `Für ${tagName(n1, heute)}`,
+    bald: `Für ${tagName(n2, heute)}`,
+    woche: n1 > plusTage(heute, 6) ? 'Danach' : 'Später in der Woche',
   }
 }
 
@@ -364,7 +389,7 @@ export function aufgabeHinweis(a: Aufgabe, heute?: string): string {
       // Kurz, ohne Datum: die Gruppe sagt schon, wann. „morgen“ nur, wenn
       // morgen wirklich der Tag ist (am Freitag heißt es „für Montag“).
       const morgen = heute ? plusTage(heute, 1) === a.erinnerung.date : false
-      const tag = morgen ? 'morgen' : wochentagName(a.erinnerung.date)
+      const tag = morgen ? 'morgen' : heute ? tagName(a.erinnerung.date, heute) : wochentagName(a.erinnerung.date)
       return a.abstand === 1 ? `Für ${tag} einpacken` : `Für ${tag}`
     }
     case 'ueben': return a.abstand === 1 ? 'Heute noch einmal wiederholen' : `Kurz üben · noch ${a.abstand} Schultage`
@@ -396,7 +421,7 @@ function valaGrundsatz(plan: Wochenplan, heute: string): { titel: string; text: 
       titel: n === 1 ? `Eine Sache ist ${wann} dran.` : `${n} Sachen sind ${wann} dran.`,
       text: bald > 0
         ? `Fang mit „${titel.heute}“ an. Der Rest hat noch Zeit.`
-        : 'Wenn die erledigt sind, hast du frei.',
+        : n === 1 ? 'Wenn die erledigt ist, hast du frei.' : 'Wenn die erledigt sind, hast du frei.',
     }
   }
   if (heuteGeschafft) {

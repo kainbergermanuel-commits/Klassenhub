@@ -12,7 +12,7 @@
 import type { createClient } from '@/lib/supabase/server'
 import { hwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
-import { buildDutyDone, dutyDoneWeekdays } from '@/lib/duty'
+import { buildDutyDone, dutyDoneWeekdays, freieDiensttage } from '@/lib/duty'
 import { addDaysISO, schoolYearStartISO } from '@/lib/date'
 import { berechneFlamme, type Flamme } from '@/lib/flamme'
 import { berechneFeuer, type Feuer } from '@/lib/flammeNeu'
@@ -56,6 +56,7 @@ export async function ladeMeineWoche(opts: {
     { data: events },
     { data: dutyCompletions },
     { data: partnerProfiles },
+    { data: eintritt },
     { data: fehlRows },
     { data: views },
   ] = await Promise.all([
@@ -72,6 +73,8 @@ export async function ladeMeineWoche(opts: {
       ? supabase.from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color')
           .in('id', [...new Set(myDutyRows.flatMap(d => d.assignee_ids))].filter(id => id !== userId))
       : Promise.resolve({ data: [] as { id: string; full_name: string; avatar_color: string | null; avatar_seed: string | null; avatar_hair_color: string | null; avatar_skin_color: string | null }[] }),
+    // Seit wann das Kind in der Klasse ist: davor Offenes zählt für die Flamme nicht.
+    supabase.from('profiles').select('joined_class_at').eq('id', userId).maybeSingle(),
     // Entschuldigte Fehltage pausieren die Flamme (lib/flamme.ts).
     supabase.from('attendance' as never)
       .select('date').eq('student_id', userId).eq('status', 'entschuldigt')
@@ -104,6 +107,7 @@ export async function ladeMeineWoche(opts: {
       due: effectiveDueDate(h.due_date, h.id, extMap), done: doneIds.has(h.id),
     })),
     fehltage: (fehlRows ?? []).map(r => r.date),
+    eintritt: eintritt?.joined_class_at?.slice(0, 10) ?? null,
   }
   const flamme = berechneFlamme(fuerFlamme)
   const feuer = neueFlamme(classId) ? berechneFeuer(fuerFlamme) : null
@@ -117,6 +121,7 @@ export async function ladeMeineWoche(opts: {
     id: d.id,
     name: d.duty_name,
     doneWeekdays: dutyDoneWeekdays(doneByDutyStudent, d.id, userId),
+    frei: freieDiensttage(dutyWeekStart),
     partners: d.assignee_ids
       .filter(id => id !== userId)
       .map(id => profileById.get(id))

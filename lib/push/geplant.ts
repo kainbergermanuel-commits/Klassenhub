@@ -4,7 +4,7 @@ import { supervisionBreak } from '@/lib/supervisionSlots'
 import { briefingText, flammeText, morgenText, vorabendText, zeile } from './zeitplan'
 import { isHwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
-import { naechsterSchultag, vorherigerSchultag } from '@/lib/woche'
+import { naechsterSchultag, vorherigerWerktag } from '@/lib/woche'
 import { alleZeilen } from '@/lib/alleZeilen'
 import { gutZuWissenFrei, neueFlamme, zeigtMeineWoche } from '@/lib/vorschau'
 import { berechneFeuer, feuerPush, type Feuer } from '@/lib/flammeNeu'
@@ -174,6 +174,7 @@ export async function planeGutZuWissen(db: SupabaseClient, heute: string): Promi
   })
 }
 
+type FlammenKind = { id: string; class_id: string | null; joined_class_at: string | null }
 type Hue = { id: string; class_id: string; due_date: string; subject: string | null; subject_short: string | null; title: string; excluded_student_ids: string[] | null }
 
 /** Montag der Woche zu einem Datum (ISO). */
@@ -195,8 +196,8 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
   const { data: subs } = await db.from('push_subscriptions' as never).select('user_id') as unknown as { data: { user_id: string }[] | null }
   const mitGeraet = [...new Set((subs ?? []).map(s => s.user_id))]
   if (mitGeraet.length === 0) return []
-  const { data: kinder } = await db.from('profiles').select('id,class_id').eq('role', 'student').in('id', mitGeraet)
-  const liste = ((kinder ?? []) as { id: string; class_id: string | null }[]).filter(k => k.class_id)
+  const { data: kinder } = await db.from('profiles').select('id,class_id,joined_class_at').eq('role', 'student').in('id', mitGeraet)
+  const liste = ((kinder ?? []) as FlammenKind[]).filter(k => k.class_id)
   if (liste.length === 0) return []
 
   const morgen = naechsterSchultag(heute)
@@ -236,7 +237,7 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
     let kind: 'homework' | 'flamme' = 'homework', title = 'Morgen fällig', body: string | null
     if (flamme) {
       // machbar = Machtag heute oder später, noch in dieser Flammen-Woche
-      const faecher = offen.filter(o => { const m = vorherigerSchultag(o.due); return m >= heute && montagVon(m) === woche }).map(o => o.fach)
+      const faecher = offen.filter(o => { const m = vorherigerWerktag(o.due); return m >= heute && montagVon(m) === woche }).map(o => o.fach)
       const f = feuer.get(k.id)
       kind = 'flamme'; title = 'Deine Flamme'; body = f ? feuerPush(f) : flammeText(faecher)
     } else {
@@ -252,7 +253,7 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
 }
 
 /** Stand der neuen Flamme je Kind, wie auf der Startseite (lib/meineWocheDaten.ts). */
-async function ladeFeuer(db: SupabaseClient, kinder: { id: string; class_id: string | null }[], heute: string): Promise<Map<string, Feuer>> {
+async function ladeFeuer(db: SupabaseClient, kinder: FlammenKind[], heute: string): Promise<Map<string, Feuer>> {
   const ergebnis = new Map<string, Feuer>()
   if (kinder.length === 0) return ergebnis
   const ids = kinder.map(k => k.id)
@@ -277,6 +278,7 @@ async function ladeFeuer(db: SupabaseClient, kinder: { id: string; class_id: str
         due: effectiveDueDate(h.due_date, h.id, extMap), done: erledigt.has(`${k.id}:${h.id}`),
       })),
       fehltage: fehl.filter(f => f.student_id === k.id).map(f => f.date),
+      eintritt: k.joined_class_at?.slice(0, 10),
     }))
   }
   return ergebnis

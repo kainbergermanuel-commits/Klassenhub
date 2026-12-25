@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAuth } from '@/lib/auth'
@@ -10,7 +11,7 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 async function assertAdmin() {
   const { profile } = await getAuth()
-  if (!profile || !profile.is_admin) throw new Error('Unauthorized')
+  if (!profile || !profile.is_admin) throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
   return profile
 }
 
@@ -74,7 +75,7 @@ async function createAuthUserUnique(
   }
 }
 
-export async function createClass(formData: FormData) {
+export async function createClass(formData: FormData) { return alsErgebnis(async () => {
   await assertAdmin()
   const name = (formData.get('name') as string).trim()
 
@@ -85,7 +86,7 @@ export async function createClass(formData: FormData) {
   const { data, error } = await supabase.from('classes').insert({ name, school }).select('id').single()
   if (error) throw new Error(error.message)
   return { classId: data.id as string, className: name }
-}
+}) }
 
 /**
  * Ein Kind für die Sammelanlage. Ein reiner String verhält sich wie bisher:
@@ -103,7 +104,7 @@ export interface StudentInput {
   password?: string
 }
 
-export async function adminCreateStudentsForClass(classId: string, names: (string | StudentInput)[]) {
+export async function adminCreateStudentsForClass(classId: string, names: (string | StudentInput)[]) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
 
@@ -148,7 +149,7 @@ export async function adminCreateStudentsForClass(classId: string, names: (strin
   }
 
   return { results, errors }
-}
+}) }
 
 /**
  * Ein Elternkonto für die Sammelanlage, immer an genau ein Kind gebunden.
@@ -175,7 +176,7 @@ export interface ParentInput {
  * so auf dem Zugangszettel, deshalb meldet die Rückgabe jeden Benutzernamen
  * ausdrücklich zurück.
  */
-export async function adminCreateParentsForClass(classId: string, eltern: ParentInput[]) {
+export async function adminCreateParentsForClass(classId: string, eltern: ParentInput[]) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
 
@@ -231,7 +232,7 @@ export async function adminCreateParentsForClass(classId: string, eltern: Parent
   }
 
   return { results, errors }
-}
+}) }
 
 /**
  * Hängt ein weiteres Kind an ein bestehendes Elternkonto.
@@ -240,17 +241,17 @@ export async function adminCreateParentsForClass(classId: string, eltern: Parent
  * Kontos bekommt die Familie ein zweites Kind an ihrem vorhandenen Zugang.
  * Das erste Kind bleibt Hauptkind, es sei denn, es gibt noch keines.
  */
-export async function adminLinkChildToParent(parentId: string, studentId: string) {
+export async function adminLinkChildToParent(parentId: string, studentId: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
 
   const { data: eltern } = await service
     .from('profiles').select('id,role').eq('id', parentId).maybeSingle()
-  if (!eltern || (eltern as { role: string }).role !== 'parent') throw new Error('Kein Elternkonto')
+  if (!eltern || (eltern as { role: string }).role !== 'parent') throw new Meldung('Kein Elternkonto')
 
   const { data: kind } = await service
     .from('profiles').select('id,role').eq('id', studentId).maybeSingle()
-  if (!kind || (kind as { role: string }).role !== 'student') throw new Error('Kein Schülerkonto')
+  if (!kind || (kind as { role: string }).role !== 'student') throw new Meldung('Kein Schülerkonto')
 
   const { count } = await service
     .from('parent_children').select('student_id', { count: 'exact', head: true })
@@ -262,10 +263,10 @@ export async function adminLinkChildToParent(parentId: string, studentId: string
     is_primary: (count ?? 0) === 0,
   } as never)
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Löst eine Kind-Verknüpfung wieder. Das Hauptkind lässt sich so nicht entfernen. */
-export async function adminUnlinkChildFromParent(parentId: string, studentId: string) {
+export async function adminUnlinkChildFromParent(parentId: string, studentId: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
 
@@ -274,15 +275,15 @@ export async function adminUnlinkChildFromParent(parentId: string, studentId: st
     .eq('parent_id', parentId).eq('student_id', studentId).maybeSingle()
   if (!zeile) return
   if ((zeile as { is_primary: boolean }).is_primary) {
-    throw new Error('Das Hauptkind kann nicht gelöst werden. Vorher ein anderes Kind zum Hauptkind machen.')
+    throw new Meldung('Das Hauptkind kann nicht gelöst werden. Vorher ein anderes Kind zum Hauptkind machen.')
   }
 
   const { error } = await service.from('parent_children')
     .delete().eq('parent_id', parentId).eq('student_id', studentId)
   if (error) throw new Error(error.message)
-}
+}) }
 
-export async function createTeacher(formData: FormData) {
+export async function createTeacher(formData: FormData) { return alsErgebnis(async () => {
   await assertAdmin()
   const fullName = (formData.get('full_name') as string).trim()
   const classIds = formData.getAll('class_ids').map(v => (v as string)).filter(Boolean)
@@ -315,23 +316,23 @@ export async function createTeacher(formData: FormData) {
   }
 
   return { username, password, fullName }
-}
+}) }
 
-export async function adminRenameClass(classId: string, name: string) {
+export async function adminRenameClass(classId: string, name: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const supabase = await createClient()
   const { error } = await supabase.from('classes').update({ name: name.trim() }).eq('id', classId)
   if (error) throw new Error(error.message)
-}
+}) }
 
-export async function adminDeleteClass(classId: string) {
+export async function adminDeleteClass(classId: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
   const { error } = await service.from('classes').delete().eq('id', classId)
   if (error) throw new Error(error.message)
-}
+}) }
 
-export async function adminUpdateTeacherClasses(profileId: string, classIds: string[], primaryClassId?: string) {
+export async function adminUpdateTeacherClasses(profileId: string, classIds: string[], primaryClassId?: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
 
@@ -358,9 +359,9 @@ export async function adminUpdateTeacherClasses(profileId: string, classIds: str
   }
 
   await service.from('profiles').update({ class_id: effectivePrimary ?? classIds[0] ?? null }).eq('id', profileId)
-}
+}) }
 
-export async function adminRenameStudent(profileId: string, fullName: string) {
+export async function adminRenameStudent(profileId: string, fullName: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const trimmed = fullName.trim()
   const service = createServiceClient()
@@ -375,20 +376,20 @@ export async function adminRenameStudent(profileId: string, fullName: string) {
   const parts = normalized.split(/\s+/)
   const username = parts.length >= 2 ? `${parts[0]}.${parts.slice(1).join('')}` : parts[0]
   await adminFetch(`users/${profileId}`, 'PUT', { email: `${username}@klassenhub.local` })
-}
+}) }
 
-export async function adminMoveStudent(profileId: string, classId: string) {
+export async function adminMoveStudent(profileId: string, classId: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const service = createServiceClient()
   const { error } = await (service.from('profiles').update({ class_id: classId, joined_class_at: new Date().toISOString() } as never).eq('id', profileId) as unknown as Promise<{ error: { message: string } | null }>)
   if (error) throw new Error(error.message)
-}
+}) }
 
-export async function adminResetPassword(profileId: string) {
+export async function adminResetPassword(profileId: string) { return alsErgebnis(async () => {
   await assertAdmin()
   const supabase = await createClient()
   const { data: profile } = await supabase.from('profiles').select('full_name,role').eq('id', profileId).single()
-  if (!profile) throw new Error('Profil nicht gefunden')
+  if (!profile) throw new Meldung('Profil nicht gefunden')
 
   const password = neuesPasswort()
 
@@ -415,9 +416,9 @@ export async function adminResetPassword(profileId: string) {
   await service.from('profiles').update({ onboarded_at: null }).eq('id', profileId)
 
   return { password }
-}
+}) }
 
-export async function adminDeleteUser(profileId: string) {
+export async function adminDeleteUser(profileId: string) { return alsErgebnis(async () => {
   await assertAdmin()
 
   const res = await adminFetch(`users/${profileId}`, 'DELETE')
@@ -428,4 +429,4 @@ export async function adminDeleteUser(profileId: string) {
 
   const service = createServiceClient()
   await service.from('profiles').delete().eq('id', profileId)
-}
+}) }

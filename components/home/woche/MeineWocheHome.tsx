@@ -15,6 +15,7 @@
  * Kein Abenteuer hier: das lebt auf /streaks.
  */
 
+import { pruefe } from '@/lib/meldung'
 import WortreiseKarte from './WortreiseKarte'
 import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import { useMemo, useState, useTransition, useEffect } from 'react'
@@ -100,7 +101,7 @@ function useHueToggle(hue: WocheHue, isPreview: boolean) {
     feuer?.melde(hue.id, next)
     if (isPreview) return
     try {
-      await toggleHomeworkCompletion(hue.id, next)
+      pruefe(await toggleHomeworkCompletion(hue.id, next))
       startTransition(() => router.refresh())
     } catch {
       setDone(!next)
@@ -493,7 +494,7 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
             </AnimateIn>
           )}
           <AnimateIn delay={60}>
-            <WochenKarte tage={plan.tage} fortschritt={plan.hueImFenster} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} danach={plan.spaeter} />
+            <WochenKarte tage={plan.tage} duties={myDuties} confirmableUntil={dutyConfirmableUntil} isPreview={isPreview} heuteHue={hue => <HeuteHueHinweis hue={hue} />} danach={plan.spaeter} />
           </AnimateIn>
         </div>
 

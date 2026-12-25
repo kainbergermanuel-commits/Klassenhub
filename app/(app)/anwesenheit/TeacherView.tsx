@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { Fragment, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { schoolYearStartISO, isSchoolday, schooldayOnOrBefore, stepSchoolday } from '@/lib/date'
@@ -55,15 +56,12 @@ function StudentStatsDetail({ studentEntries, today }: { studentEntries: Attenda
       if (isSchoolday(e.date)) byWeekday[wd - 1]++
     }
 
-    // Längster zusammenhängender Block (Schultage; Fr→Mo zählt als Folge)
+    // Längster zusammenhängender Block (Schultage, über Wochenende und Ferien hinweg)
     const asc = [...studentEntries].map(e => e.date).sort()
     let longest = 0, run = 0
     for (let i = 0; i < asc.length; i++) {
       if (i === 0) { run = 1 } else {
-        const prev = new Date(`${asc[i - 1]}T00:00:00`)
-        const diff = Math.round((new Date(`${asc[i]}T00:00:00`).getTime() - prev.getTime()) / 86400000)
-        const fridayToMonday = prev.getDay() === 5 && diff === 3
-        run = (diff === 1 || fridayToMonday) ? run + 1 : 1
+        run = stepSchoolday(asc[i - 1], 1) === asc[i] ? run + 1 : 1
       }
       longest = Math.max(longest, run)
     }
@@ -241,13 +239,13 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
     requestSeq.current[key] = seq
     ;(async () => {
       try {
-        if (next === 'anwesend') await clearAttendance(studentId, date)
-        else await setAttendanceStatus(studentId, date, next)
+        if (next === 'anwesend') pruefe(await clearAttendance(studentId, date))
+        else pruefe(await setAttendanceStatus(studentId, date, next))
         if (requestSeq.current[key] === seq) router.refresh()
       } catch (e) {
         if (requestSeq.current[key] !== seq) return
         setOverrides(prev => { const rest = { ...prev }; delete rest[key]; return rest })
-        setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+        setError(fehlertext(e, 'Speichern fehlgeschlagen'))
       }
     })()
   }
@@ -256,11 +254,11 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
     setError(null)
     startTransition(async () => {
       try {
-        if (action === 'confirm') await confirmReport(id)
-        else await rejectReport(id)
+        if (action === 'confirm') pruefe(await confirmReport(id))
+        else pruefe(await rejectReport(id))
         router.refresh()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Aktion fehlgeschlagen')
+        setError(fehlertext(e, 'Aktion fehlgeschlagen'))
       }
     })
   }
@@ -421,8 +419,10 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
             </span>
           </div>
 
+          <p className="text-[12px] font-medium text-kh-muted mb-2.5">Da = anwesend · E = entschuldigt · U = unentschuldigt</p>
+
           {/* Klassenliste */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,370px),1fr))] gap-1.5">
             {students.length === 0 && <div className="col-span-full text-kh-muted text-[14px] py-6 text-center">Keine Schüler:innen in dieser Klasse.</div>}
             {students.map(s => {
               const status = rowStatus(s.id)
@@ -439,11 +439,13 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
                   ? { opacity: 0.6 }
                   : {}
               return (
-                <div key={s.id} className="kh-card-flat px-3.5 py-2.5 flex items-center gap-3" style={rowStyle}>
+                <div key={s.id} className="kh-card-flat px-3.5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2" style={rowStyle}>
                   <Avatar name={s.full_name} color={s.avatar_color} seed={s.avatar_seed} hairColor={s.avatar_hair_color} skinColor={s.avatar_skin_color} size={34} />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-bold text-[14px] text-kh-dark truncate flex items-center gap-1.5">
-                      {s.full_name}
+                  {/* Der Name bekommt immer Platz: wird es eng, rutschen die
+                      Knöpfe in eine zweite Zeile statt ihn zu verdrängen. */}
+                  <div className="flex-1 min-w-[8.5rem]">
+                    <div className="font-bold text-[14px] text-kh-dark flex items-center gap-1.5">
+                      <span className="truncate">{s.full_name}</span>
                       {isParentPending && (
                         <span className="text-[10px] font-bold uppercase tracking-wide text-kh-amber bg-kh-amber-light px-1.5 py-0.5 rounded-full">gemeldet</span>
                       )}
@@ -458,6 +460,7 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
                   {/* Die Uhr erscheint nur bei anwesenden Kindern: bei einem
                       ganzen Fehltag gibt es weder eine Verspätung noch eine
                       Gehzeit einzutragen. */}
+                  <div className="flex items-center gap-2 ml-auto">
                   {status === 'anwesend' && (
                     <button
                       onClick={() => setPartialFor(s.id)}
@@ -484,18 +487,19 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
                           role="radio"
                           aria-checked={active}
                           title={meta.label}
-                          className={`px-2.5 py-1.5 rounded-full text-[12px] font-bold transition-all ${
+                          aria-label={meta.label}
+                          className={`min-w-[38px] min-h-[34px] px-2.5 py-1.5 rounded-full text-[12px] font-bold transition-all ${
                             active ? '' : 'opacity-[0.65] hover:opacity-100'
                           }`}
                           style={active
                             ? { background: meta.color, color: '#fff' }
                             : { background: meta.bg, color: meta.color }}
                         >
-                          <span className="max-lg:hidden">{meta.label}</span>
-                          <span className="lg:hidden">{meta.short}</span>
+                          {meta.short}
                         </button>
                       )
                     })}
+                  </div>
                   </div>
                 </div>
               )
@@ -510,7 +514,7 @@ export default function TeacherView({ students, entries, slots, today }: Props) 
             <h2 className="font-extrabold text-[16px] text-kh-dark">Fehltage pro Kind</h2>
             <span className="text-[12px] text-kh-muted font-medium">seit Schuljahresbeginn · Schultage, keine Stunden</span>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,370px),1fr))] gap-1.5">
             {summary.map(({ student, e, u, lesson }) => {
               const hasDays = e + u > 0
               const quiet = [

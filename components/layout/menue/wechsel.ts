@@ -1,5 +1,6 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -38,6 +39,7 @@ export function useWechsel(art: 'klasse' | 'kind', aktiv: string | null) {
       startTransition(() => router.refresh())
     } catch {
       setGewaehlt(aktiv)
+      melde('Der Wechsel hat nicht geklappt. Bitte noch einmal versuchen.')
     } finally {
       setSendet(false)
     }
@@ -51,7 +53,7 @@ export function useAbmelden() {
     const supabase = createClient()
     await forgetDeviceOnLogout()
     await Promise.all([
-      supabase.auth.signOut(),
+      supabase.auth.signOut({ scope: 'local' }),
       fetch('/api/preview-role', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: null }) }),
     ])
     router.replace('/login')

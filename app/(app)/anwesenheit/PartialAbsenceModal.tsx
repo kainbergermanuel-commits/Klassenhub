@@ -1,5 +1,7 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { setAttendancePartial } from '@/app/actions/attendance'
@@ -40,27 +42,19 @@ export default function PartialAbsenceModal({ student, date, entry, onClose }: P
     setError(null)
     startTransition(async () => {
       try {
-        await setAttendancePartial(student.id, date, late, goneFrom)
+        pruefe(await setAttendancePartial(student.id, date, late, goneFrom))
         router.refresh()
         onClose()
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen')
+        setError(fehlertext(e, 'Speichern fehlgeschlagen'))
       }
     })
   }
 
   return (
-    <div
-      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="modal-panel bg-white rounded-3xl w-full max-w-sm shadow-2xl"
-        onClick={e => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Zeiten für ${student.full_name}`}
-      >
+    <Fenster label={`Zeiten für ${student.full_name}`} onClose={onClose}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-sm shadow-2xl max-h-[88dvh] overflow-y-auto">
         <div className="flex items-start gap-3 px-6 pt-5 pb-4">
           <Avatar
             name={student.full_name} color={student.avatar_color} seed={student.avatar_seed}
@@ -155,7 +149,6 @@ export default function PartialAbsenceModal({ student, date, entry, onClose }: P
             {isPending ? 'Wird gespeichert …' : nothingSet && partial ? 'Entfernen' : 'Speichern'}
           </button>
         </div>
-      </div>
-    </div>
+    </Fenster>
   )
 }

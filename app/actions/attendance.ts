@@ -1,38 +1,39 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { getActiveChildId } from '@/lib/auth'
-import { isSchoolday } from '@/lib/date'
+import { isSchoolday, todayISO } from '@/lib/date'
 import type { AttendanceStatus } from '@/lib/types'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 async function getTeacherCtx(): Promise<{ userId: string; classId: string }> {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
-  if (!activeClassId) throw new Error('Keine Klasse aktiv')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
+  if (!activeClassId) throw new Meldung('Keine Klasse aktiv')
   return { userId: user.id, classId: activeClassId }
 }
 
 /** Lehrperson: Status für (Schüler:in, Tag) setzen. Bestehende Einträge
  *  (auch Elternmeldungen) werden aktualisiert und gelten damit als bestätigt —
  *  die Eltern-Notiz bleibt dabei erhalten. */
-export async function setAttendanceStatus(studentId: string, date: string, status: AttendanceStatus) {
+export async function setAttendanceStatus(studentId: string, date: string, status: AttendanceStatus) { return alsErgebnis(async () => {
   const { userId, classId } = await getTeacherCtx()
-  if (!ISO_DATE.test(date)) throw new Error('Ungültiges Datum')
+  if (!ISO_DATE.test(date)) throw new Meldung('Ungültiges Datum')
   // Samstag und Sonntag zählen nicht zur Anwesenheit. Die Sammel-Eintragungen
   // unten überspringen sie längst; hier fehlte die Regel, und über den
   // Tages-Abgleich ist am Wochenende tatsächlich schon ein Eintrag entstanden.
-  if (!isSchoolday(date)) throw new Error('Samstag und Sonntag sind keine Schultage')
-  if (status !== 'entschuldigt' && status !== 'unentschuldigt') throw new Error('Ungültiger Status')
+  if (!isSchoolday(date)) throw new Meldung('An diesem Tag ist keine Schule')
+  if (status !== 'entschuldigt' && status !== 'unentschuldigt') throw new Meldung('Ungültiger Status')
 
   const supabase = await createClient()
   const { data: student } = await supabase
     .from('profiles').select('id,role,class_id').eq('id', studentId).maybeSingle()
   if (!student || student.role !== 'student' || student.class_id !== classId) {
-    throw new Error('Schüler:in gehört nicht zur aktiven Klasse')
+    throw new Meldung('Schüler:in gehört nicht zur aktiven Klasse')
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,7 +53,7 @@ export async function setAttendanceStatus(studentId: string, date: string, statu
         ...partialReset, source: 'teacher', reported_by: userId, ...confirmed,
       })
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Lehrperson: Teilabwesenheit für (Schüler:in, Tag) setzen — zu spät
  *  gekommen und/oder vorzeitig gegangen. Das Kind war da, die Zeile ist
@@ -66,12 +67,12 @@ export async function setAttendancePartial(
   date: string,
   late: boolean,
   goneFromSlot: number | null,
-) {
+) { return alsErgebnis(async () => {
   const { userId, classId } = await getTeacherCtx()
-  if (!ISO_DATE.test(date)) throw new Error('Ungültiges Datum')
-  if (!isSchoolday(date)) throw new Error('Samstag und Sonntag sind keine Schultage')
+  if (!ISO_DATE.test(date)) throw new Meldung('Ungültiges Datum')
+  if (!isSchoolday(date)) throw new Meldung('An diesem Tag ist keine Schule')
   if (goneFromSlot !== null && (!Number.isInteger(goneFromSlot) || goneFromSlot < 1 || goneFromSlot > 10)) {
-    throw new Error('Ungültige Stunde')
+    throw new Meldung('Ungültige Stunde')
   }
 
   // Nichts angegeben = keine Abweichung, also auch keine Zeile.
@@ -81,7 +82,7 @@ export async function setAttendancePartial(
   const { data: student } = await supabase
     .from('profiles').select('id,role,class_id').eq('id', studentId).maybeSingle()
   if (!student || student.role !== 'student' || student.class_id !== classId) {
-    throw new Error('Schüler:in gehört nicht zur aktiven Klasse')
+    throw new Meldung('Schüler:in gehört nicht zur aktiven Klasse')
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -98,22 +99,22 @@ export async function setAttendancePartial(
         ...fields, source: 'teacher', reported_by: userId, ...confirmed,
       })
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Lehrperson: Eintrag entfernen (= wieder anwesend). */
-export async function clearAttendance(studentId: string, date: string) {
+export async function clearAttendance(studentId: string, date: string) { return alsErgebnis(async () => {
   const { classId } = await getTeacherCtx()
-  if (!ISO_DATE.test(date)) throw new Error('Ungültiges Datum')
+  if (!ISO_DATE.test(date)) throw new Meldung('Ungültiges Datum')
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any)
     .from('attendance').delete()
     .eq('student_id', studentId).eq('date', date).eq('class_id', classId)
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Lehrperson: offene Elternmeldung mit einem Tap bestätigen. */
-export async function confirmReport(id: string) {
+export async function confirmReport(id: string) { return alsErgebnis(async () => {
   const { userId, classId } = await getTeacherCtx()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,10 +123,10 @@ export async function confirmReport(id: string) {
     .update({ confirmed_by: userId, confirmed_at: new Date().toISOString() })
     .eq('id', id).eq('class_id', classId).is('confirmed_at', null)
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Lehrperson: offene Elternmeldung ablehnen (Eintrag entfernen = anwesend). */
-export async function rejectReport(id: string) {
+export async function rejectReport(id: string) { return alsErgebnis(async () => {
   const { classId } = await getTeacherCtx()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -133,7 +134,7 @@ export async function rejectReport(id: string) {
     .from('attendance').delete()
     .eq('id', id).eq('class_id', classId).eq('source', 'parent').is('confirmed_at', null)
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Lehrperson: mehrere Kinder für einen Zeitraum als entschuldigt eintragen
  *  (Skikurs, Wettbewerb, längere Krankheit).
@@ -144,23 +145,23 @@ export async function rejectReport(id: string) {
  *  vorhandenen Meldung mitlöschen — so bleibt sie erhalten, und offene
  *  Elternmeldungen im Zeitraum gelten nebenbei als bestätigt.
  *
- *  Wochenenden werden übersprungen. Max. 30 Tage (großzügiger als bei Eltern,
+ *  Wochenenden und Ferien werden übersprungen. Max. 30 Tage (großzügiger als bei Eltern,
  *  weil hier auch längere Kuraufenthalte eingetragen werden). */
 export async function setBulkAbsence(
   studentIds: string[],
   startDate: string,
   endDate: string,
   note: string,
-): Promise<{ students: number; days: number }> {
+): Promise<Ergebnis<{ students: number; days: number }>> { return alsErgebnis(async () => {
   const { userId, classId } = await getTeacherCtx()
-  if (studentIds.length === 0) throw new Error('Bitte mindestens ein Kind auswählen')
-  if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) throw new Error('Ungültiges Datum')
-  if (endDate < startDate) throw new Error('Enddatum liegt vor dem Startdatum')
+  if (studentIds.length === 0) throw new Meldung('Bitte mindestens ein Kind auswählen')
+  if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) throw new Meldung('Ungültiges Datum')
+  if (endDate < startDate) throw new Meldung('Enddatum liegt vor dem Startdatum')
 
   const start = new Date(`${startDate}T00:00:00`)
   const end = new Date(`${endDate}T00:00:00`)
   const spanDays = Math.round((end.getTime() - start.getTime()) / 86400000) + 1
-  if (spanDays > 30) throw new Error('Bitte maximal 30 Tage pro Eintrag')
+  if (spanDays > 30) throw new Meldung('Bitte maximal 30 Tage pro Eintrag')
 
   const supabase = await createClient()
 
@@ -170,7 +171,7 @@ export async function setBulkAbsence(
     .from('profiles').select('id').eq('class_id', classId).eq('role', 'student').in('id', studentIds)
   const validIds = (valid ?? []).map(s => s.id)
   if (validIds.length !== studentIds.length) {
-    throw new Error('Mindestens ein Kind gehört nicht zur aktiven Klasse')
+    throw new Meldung('Mindestens ein Kind gehört nicht zur aktiven Klasse')
   }
 
   const dates: string[] = []
@@ -181,7 +182,7 @@ export async function setBulkAbsence(
     if (!isSchoolday(iso)) continue
     dates.push(iso)
   }
-  if (dates.length === 0) throw new Error('Der Zeitraum enthält nur Wochenendtage')
+  if (dates.length === 0) throw new Meldung('In diesem Zeitraum ist keine Schule')
 
   const trimmedNote = note.trim().slice(0, 300)
   const rows = validIds.flatMap(studentId =>
@@ -214,29 +215,29 @@ export async function setBulkAbsence(
   if (updateError) throw new Error(updateError.message)
 
   return { students: validIds.length, days: dates.length }
-}
+}) }
 
 /** Elternteil: eigenes Kind für einen Tag oder Zeitraum abmelden.
- *  Wochenenden werden übersprungen; bereits vorhandene Einträge bleiben
+ *  Wochenenden und Ferien werden übersprungen; bereits vorhandene Einträge bleiben
  *  unangetastet (ON CONFLICT DO NOTHING). Max. 14 Tage pro Meldung. */
-export async function reportAbsence(startDate: string, endDate: string, note: string) {
+export async function reportAbsence(startDate: string, endDate: string, note: string) { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'parent') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'parent') throw new Meldung('Keine Berechtigung')
   const kindId = await getActiveChildId(profile)
-  if (!kindId) throw new Error('Kein Kind verknüpft')
-  if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) throw new Error('Ungültiges Datum')
-  if (endDate < startDate) throw new Error('Enddatum liegt vor dem Startdatum')
+  if (!kindId) throw new Meldung('Kein Kind verknüpft')
+  if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) throw new Meldung('Ungültiges Datum')
+  if (endDate < startDate) throw new Meldung('Enddatum liegt vor dem Startdatum')
 
   const start = new Date(`${startDate}T00:00:00`)
   const end = new Date(`${endDate}T00:00:00`)
   const spanDays = Math.round((end.getTime() - start.getTime()) / 86400000) + 1
-  if (spanDays > 14) throw new Error('Bitte maximal 14 Tage pro Meldung')
+  if (spanDays > 14) throw new Meldung('Bitte maximal 14 Tage pro Meldung')
 
   const supabase = await createClient()
   const { data: child } = await supabase
     .from('profiles').select('id,class_id').eq('id', kindId).maybeSingle()
-  if (!child?.class_id) throw new Error('Kind ist keiner Klasse zugeordnet')
+  if (!child?.class_id) throw new Meldung('Kind ist keiner Klasse zugeordnet')
 
   const rows = []
   for (let i = 0; i < spanDays; i++) {
@@ -254,27 +255,27 @@ export async function reportAbsence(startDate: string, endDate: string, note: st
       reported_by: user.id,
     })
   }
-  if (rows.length === 0) throw new Error('Der Zeitraum enthält nur Wochenendtage')
+  if (rows.length === 0) throw new Meldung('In diesem Zeitraum ist keine Schule')
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any)
     .from('attendance')
     .upsert(rows, { onConflict: 'student_id,date', ignoreDuplicates: true })
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Elternteil: eigene, noch unbestätigte Meldung zurückziehen. */
-export async function withdrawReport(id: string) {
+export async function withdrawReport(id: string) { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'parent') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'parent') throw new Meldung('Keine Berechtigung')
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any)
     .from('attendance').delete()
     .eq('id', id).eq('reported_by', user.id).is('confirmed_at', null)
   if (error) throw new Error(error.message)
-}
+}) }
 
 /** Elternteil: „kommt heute später" ankündigen.
  *
@@ -282,20 +283,19 @@ export async function withdrawReport(id: string) {
  *  Mitteilungsheft (an alle Lehrpersonen der Klasse, mit Push über den
  *  bestehenden Webhook). Die Verspätung selbst trägt die Lehrperson ein,
  *  wenn das Kind da ist, dann stimmt auch die Stunde. */
-export async function reportLateArrival(reason: string) {
+export async function reportLateArrival(reason: string) { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'parent') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'parent') throw new Meldung('Keine Berechtigung')
   const kindId = await getActiveChildId(profile)
-  if (!kindId) throw new Error('Kein Kind verknüpft')
+  if (!kindId) throw new Meldung('Kein Kind verknüpft')
 
-  const now = new Date()
-  if (!isSchoolday(now)) throw new Error('Heute ist kein Schultag')
+  if (!isSchoolday(todayISO())) throw new Meldung('Heute ist kein Schultag')
 
   const supabase = await createClient()
   const { data: child } = await supabase
     .from('profiles').select('full_name,class_id').eq('id', kindId).maybeSingle()
-  if (!child?.class_id) throw new Error('Kind ist keiner Klasse zugeordnet')
+  if (!child?.class_id) throw new Meldung('Kind ist keiner Klasse zugeordnet')
 
   const vorname = child.full_name.split(' ')[0]
   const grund = reason.trim().slice(0, 200)
@@ -307,5 +307,5 @@ export async function reportLateArrival(reason: string) {
     sender_id: user.id,
     body,
   })
-  if (error) throw new Error('Die Meldung konnte nicht gesendet werden')
-}
+  if (error) throw new Meldung('Die Meldung konnte nicht gesendet werden')
+}) }

@@ -1,5 +1,8 @@
 'use client'
 
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
@@ -101,7 +104,7 @@ function targetLabel(event: CalendarEvent, studentNames?: Record<string, string>
 function RowActions({ onEdit, onDelete, title }: { onEdit?: () => void; onDelete?: () => void; title: string }) {
   if (!onEdit && !onDelete) return null
   return (
-    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-all duration-150 flex-shrink-0">
+    <div className="flex items-center gap-1 flex-shrink-0">
       {onEdit && (
         <button onClick={onEdit} aria-label={`${title} bearbeiten`}
           className="msym text-[18px] text-[#CBD5D3] hover:text-kh-teal transition-colors">
@@ -290,11 +293,19 @@ export default function TermineView({ events, role, today, classId, userId, stud
     setEditEvent(null)
   }
 
+  const { confirm, dialog } = useConfirm()
+
   async function handleDelete(id: string) {
+    const ev = events.find(e => e.id === id)
+    const ok = await confirm({
+      title: 'Termin löschen?', message: `„${ev?.title ?? 'Dieser Termin'}“ wird entfernt. Das lässt sich nicht rückgängig machen.`,
+      confirmLabel: 'Löschen', tone: 'danger', icon: 'delete',
+    })
+    if (!ok) return
     try {
-      await deleteEvent(id)
+      pruefe(await deleteEvent(id))
       router.refresh()
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Löschen fehlgeschlagen. Bitte noch einmal versuchen.')) }
   }
 
   const filteredEvents = useMemo(() => {
@@ -662,6 +673,7 @@ export default function TermineView({ events, role, today, classId, userId, stud
         )}
       </div>
 
+      {dialog}
       {showModal && (
         <AddEventModal
           today={today}

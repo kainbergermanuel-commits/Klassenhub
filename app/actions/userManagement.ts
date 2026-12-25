@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAuth, getTeacherActiveClassId, getTeacherClasses } from '@/lib/auth'
@@ -77,7 +78,7 @@ async function createAuthUserUnique(
 
 async function assertTeacher() {
   const { profile } = await getAuth()
-  if (!profile || profile.role !== 'teacher') throw new Error('Unauthorized')
+  if (!profile || profile.role !== 'teacher') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
   return profile
 }
 
@@ -130,7 +131,7 @@ async function createParentUnsafe(formData: FormData) {
     const { data: kind } = await service
       .from('profiles').select('id').eq('id', childId)
       .eq('role', 'student').eq('class_id', classId).maybeSingle()
-    if (!kind) throw new Error('Das Kind gehört nicht zur gewählten Klasse')
+    if (!kind) throw new Meldung('Das Kind gehört nicht zur gewählten Klasse')
   }
 
   // Gleicher Nachname heißt nicht gleiche Familie: ist eltern.<nachname> schon
@@ -173,7 +174,7 @@ type AnlageErgebnis =
  * den Text geworfener Fehler durch eine Standardmeldung. Dann sähe niemand,
  * ob die Klasse, das Kind oder Supabase das Problem war.
  */
-async function alsErgebnis(
+async function anlageErgebnis(
   anlegen: () => Promise<{ username: string; password: string; fullName: string }>,
 ): Promise<AnlageErgebnis> {
   try {
@@ -185,11 +186,11 @@ async function alsErgebnis(
 }
 
 export async function createStudent(formData: FormData): Promise<AnlageErgebnis> {
-  return alsErgebnis(() => createStudentUnsafe(formData))
+  return anlageErgebnis(() => createStudentUnsafe(formData))
 }
 
 export async function createParent(formData: FormData): Promise<AnlageErgebnis> {
-  return alsErgebnis(() => createParentUnsafe(formData))
+  return anlageErgebnis(() => createParentUnsafe(formData))
 }
 
 /**
@@ -206,10 +207,10 @@ async function pruefeKontoDerKlasse(profileId: string) {
   const { data: ziel, error } = await service
     .from('profiles').select('id,role,class_id,is_admin').eq('id', profileId).maybeSingle()
   if (error) throw new Error(error.message)
-  if (!ziel) throw new Error('Profil nicht gefunden')
+  if (!ziel) throw new Meldung('Profil nicht gefunden')
   const konto = ziel as { id: string; role: string; class_id: string | null; is_admin: boolean }
   if (konto.is_admin || (konto.role !== 'student' && konto.role !== 'parent')) {
-    throw new Error('Dieses Konto lässt sich hier nicht verwalten')
+    throw new Meldung('Dieses Konto lässt sich hier nicht verwalten')
   }
 
   const meine = new Set((await getTeacherClasses(lehrkraft.id)).map(k => k.id))
@@ -226,12 +227,12 @@ async function pruefeKontoDerKlasse(profileId: string) {
     if (ueberKinder.length > 0) klassen = ueberKinder
   }
   if (!lehrkraft.is_admin && !klassen.some(k => k && meine.has(k))) {
-    throw new Error('Das Konto gehört nicht zu deinen Klassen')
+    throw new Meldung('Das Konto gehört nicht zu deinen Klassen')
   }
   return service
 }
 
-export async function resetPassword(profileId: string) {
+export async function resetPassword(profileId: string) { return alsErgebnis(async () => {
   const service = await pruefeKontoDerKlasse(profileId)
   const password = neuesPasswort()
 
@@ -240,26 +241,26 @@ export async function resetPassword(profileId: string) {
   // Login einer anderen Familie.
   const res = await adminFetch(`users/${profileId}`, 'PUT', { password })
   if (!res.ok) {
-    throw new Error(`Passwort-Reset fehlgeschlagen: ${(await adminError(res)).msg}`)
+    throw new Meldung(`Passwort-Reset fehlgeschlagen: ${(await adminError(res)).msg}`)
   }
 
   // Beim nächsten Login wieder ein eigenes Passwort anbieten (wie im Admin-Bereich).
   await service.from('profiles').update({ onboarded_at: null }).eq('id', profileId)
 
   return { password }
-}
+}) }
 
-export async function deleteUser(profileId: string) {
+export async function deleteUser(profileId: string) { return alsErgebnis(async () => {
   const service = await pruefeKontoDerKlasse(profileId)
 
   // Auth-Account löschen (Supabase löscht das Profil via CASCADE nicht automatisch)
   const res = await adminFetch(`users/${profileId}`, 'DELETE')
   if (!res.ok && res.status !== 404) {
-    throw new Error(`Löschen fehlgeschlagen: ${(await adminError(res)).msg}`)
+    throw new Meldung(`Löschen fehlgeschlagen: ${(await adminError(res)).msg}`)
   }
 
   // Service-Client: Lehrpersonen haben seit sanierung-1-rechte.sql kein
   // Löschrecht auf Profile mehr, die Prüfung steht oben.
   const { error } = await service.from('profiles').delete().eq('id', profileId)
   if (error) throw new Error(error.message)
-}
+}) }

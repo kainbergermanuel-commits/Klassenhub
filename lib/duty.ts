@@ -1,14 +1,14 @@
 /** Hilfslogik für die Dienst-Selbstbestätigung (pro Wochentag, 1=Mo … 5=Fr).
  *  Siehe supabase/feature-duty-completions.sql + toggleDutyCompletion.ts. */
 
-import { getMondayOfWeek } from './date'
+import { addDaysISO, getMondayOfWeek, isSchoolday, jetztWien } from './date'
 
 /** Aktueller Schulwochentag als 1..5 (Mo..Fr). Am Wochenende → 5 (ganze
  *  Woche gilt als "vergangen"), damit die Erledigung dann Mo–Fr umfasst.
  *  BEWUSST nicht exportiert: für sich genommen weiß die Funktion nicht, auf
  *  welche Woche sie sich bezieht, und genau daraus entstand die Sonntagslücke.
  *  Nach außen geht ausschließlich confirmableWeekday(weekStart). */
-function currentSchoolWeekday(from: Date = new Date()): number {
+function currentSchoolWeekday(from: Date = jetztWien()): number {
   const d = from.getDay() // 0=So … 6=Sa
   if (d === 0 || d === 6) return 5
   return d // Mo=1 … Fr=5
@@ -24,7 +24,7 @@ function currentSchoolWeekday(from: Date = new Date()): number {
  *  freigeschaltet und die Dienst-Quests wären sonntagabends mit fünf Klicks
  *  erfüllt gewesen. Deshalb wird der Wochentag immer gegen die Woche geprüft,
  *  zu der der Dienst tatsächlich gehört. */
-export function confirmableWeekday(weekStart: string, from: Date = new Date()): number {
+export function confirmableWeekday(weekStart: string, from: Date = jetztWien()): number {
   const currentWeekStart = getMondayOfWeek(from)
   if (weekStart > currentWeekStart) return 0 // Woche hat noch nicht begonnen
   if (weekStart < currentWeekStart) return 5 // vergangene Woche: Mo–Fr nachtragbar
@@ -33,9 +33,17 @@ export function confirmableWeekday(weekStart: string, from: Date = new Date()): 
 
 /** Die bereits vergangenen (inkl. heute) Schulwochentage der Dienstwoche
  *  `weekStart`: [1..n]. Leer, solange die Woche noch nicht begonnen hat. */
-export function pastSchoolWeekdays(weekStart: string, from: Date = new Date()): number[] {
+export function pastSchoolWeekdays(weekStart: string, from: Date = jetztWien()): number[] {
   const n = confirmableWeekday(weekStart, from)
-  return Array.from({ length: n }, (_, i) => i + 1)
+  const montag = new Date(`${weekStart}T00:00:00`)
+  // Schulfreie Tage zählen nicht: niemand wischt am Feiertag die Tafel.
+  return Array.from({ length: n }, (_, i) => i + 1).filter(wd => isSchoolday(addDaysISO(wd - 1, montag)))
+}
+
+/** Schulfreie Wochentage (1..5) der Dienstwoche: an ihnen gibt es keinen Dienst. */
+export function freieDiensttage(weekStart: string): number[] {
+  const montag = new Date(`${weekStart}T00:00:00`)
+  return [1, 2, 3, 4, 5].filter(wd => !isSchoolday(addDaysISO(wd - 1, montag)))
 }
 
 /** "Dienst diese Woche erfüllt" für die Quest-Auswertung: das Kind hat den
@@ -44,7 +52,7 @@ export function pastSchoolWeekdays(weekStart: string, from: Date = new Date()): 
  *  bestätigten Wochentage dieses Kindes für seinen Dienst.
  *  Hat die Woche noch nicht begonnen, ist nichts "durchgehalten" — sonst wäre
  *  die Bedingung sonntags leer und damit für alle erfüllt. */
-export function dutyKeptUp(doneWeekdays: Set<number>, weekStart: string, from: Date = new Date()): boolean {
+export function dutyKeptUp(doneWeekdays: Set<number>, weekStart: string, from: Date = jetztWien()): boolean {
   const past = pastSchoolWeekdays(weekStart, from)
   if (past.length === 0) return false
   return past.every(wd => doneWeekdays.has(wd))
@@ -61,7 +69,7 @@ export function buildDutyDone(
   duties: { id: string; assignee_ids: string[] }[],
   completions: { duty_id: string; student_id: string; weekday: number }[],
   weekStart: string,
-  from: Date = new Date(),
+  from: Date = jetztWien(),
 ): { doneByDutyStudent: Map<string, Set<number>>; keptUpStudents: Set<string>; assignedStudents: Set<string>; dutyDayCounts: Map<string, number> } {
   const doneByDutyStudent = new Map<string, Set<number>>()
   for (const c of completions) {

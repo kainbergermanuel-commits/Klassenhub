@@ -171,7 +171,7 @@ function visibility(role: Role): { icon: string; who: string; text: string }[] {
       {
         icon: 'family_restroom',
         who: 'Deine Eltern',
-        text: 'sehen deine Hausübungen, deine Flamme, deine Termine und deine Anwesenheit. Sie sehen dieselben Dinge wie du.',
+        text: 'sehen deine Hausübungen, deine Termine und deine Anwesenheit. Deine Flamme wird ihnen nicht angezeigt.',
       },
       {
         icon: 'group',
@@ -191,7 +191,7 @@ function visibility(role: Role): { icon: string; who: string; text: string }[] {
       {
         icon: 'family_restroom',
         who: 'Sie als Elternteil',
-        text: 'sehen Ihr eigenes Kind: Hausübungen, Flamme, Termine, Anwesenheit und Ihr eigenes Mitteilungsheft. Andere Kinder werden Ihnen nie namentlich angezeigt.',
+        text: 'sehen Ihr eigenes Kind: Hausübungen, Termine, Anwesenheit und Ihr eigenes Mitteilungsheft. Die Flamme auf der Startseite Ihres Kindes wird aus den Hausübungen berechnet und nur dem Kind angezeigt. Andere Kinder werden Ihnen nie namentlich angezeigt.',
       },
       {
         icon: 'school',

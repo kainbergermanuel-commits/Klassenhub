@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useState } from 'react'
+import Fenster from './Fenster'
 
 export interface ConfirmOptions {
   title: string
@@ -16,13 +16,11 @@ export interface ConfirmOptions {
 /** Gestyltes Bestätigungs-Modal statt des nackten `window.confirm` — hält die
  *  Designsprache der App auch im Bestätigungs-Moment durch. Bewusst als Hook
  *  (kein globaler Provider): `confirm(opts)` gibt ein Promise<boolean> zurück,
- *  `dialog` wird von der Komponente einmal gerendert. Per createPortal an
- *  document.body (fixed-Overlay unter transform-animierten Vorfahren, siehe
- *  AnimateIn/RiddleCard). */
+ *  `dialog` wird von der Komponente einmal gerendert. Liegt über allen anderen
+ *  Fenstern. Beim Löschen steht der Fokus auf „Abbrechen“: ein versehentliches
+ *  Enter darf nichts vernichten. */
 export function useConfirm() {
   const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
 
   const confirm = useCallback(
     (opts: ConfirmOptions) => new Promise<boolean>(resolve => setState({ ...opts, resolve })),
@@ -33,28 +31,13 @@ export function useConfirm() {
     setState(prev => { prev?.resolve(value); return null })
   }, [])
 
-  useEffect(() => {
-    if (!state) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') close(false)
-      if (e.key === 'Enter') close(true)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [state, close])
-
   const danger = state?.tone === 'danger'
 
-  const dialog = mounted && state
-    ? createPortal(
-        <div
-          className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4"
-          onClick={() => close(false)}
-        >
-          <div
-            className="modal-panel w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
+  const dialog = state
+    ? (
+        <Fenster label={state.title} onClose={() => close(false)}
+          huelle="modal-backdrop fixed inset-0 z-[300] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4"
+          panel="modal-panel w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl">
             <div className="flex items-start gap-3">
               <span
                 className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${danger ? 'bg-kh-red/12' : 'bg-kh-teal/12'}`}
@@ -75,6 +58,7 @@ export function useConfirm() {
             <div className="flex gap-2.5 mt-5">
               <button
                 type="button"
+                autoFocus={danger}
                 onClick={() => close(false)}
                 className="flex-1 rounded-full border border-kh-border/70 bg-white px-4 py-2.5 text-[13px] font-bold text-kh-dark hover:bg-kh-page transition-colors"
               >
@@ -82,16 +66,14 @@ export function useConfirm() {
               </button>
               <button
                 type="button"
-                autoFocus
+                autoFocus={!danger}
                 onClick={() => close(true)}
                 className={`flex-1 rounded-full px-4 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90 ${danger ? 'bg-kh-red' : 'gradient-teal'}`}
               >
                 {state.confirmLabel ?? 'Bestätigen'}
               </button>
             </div>
-          </div>
-        </div>,
-        document.body
+        </Fenster>
       )
     : null
 

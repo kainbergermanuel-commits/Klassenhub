@@ -1,5 +1,7 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
+import { melde } from '@/components/ui/Meldungen'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { confirmHomeworkCompletion, confirmAllHomeworkCompletions } from '@/app/actions/confirmHomeworkCompletion'
@@ -32,10 +34,12 @@ export default function ParentHwConfirmList({ items, childFirstName, nudgedHomew
   async function confirm(item: PendingConfirmation) {
     setLoading(item.homework_id)
     try {
-      const { reachedMilestone } = await confirmHomeworkCompletion(item.homework_id, item.student_id)
+      const { reachedMilestone } = pruefe(await confirmHomeworkCompletion(item.homework_id, item.student_id))
       setConfirmed(prev => new Set([...prev, item.homework_id]))
       celebrate(reachedMilestone)
       startTransition(() => router.refresh())
+    } catch (e) {
+      melde(fehlertext(e, 'Bestätigen fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       setLoading(null)
     }
@@ -47,10 +51,12 @@ export default function ParentHwConfirmList({ items, childFirstName, nudgedHomew
     const ids = pending.map(p => p.homework_id)
     setLoading('__all__')
     try {
-      const { reachedMilestone } = await confirmAllHomeworkCompletions(ids, studentId)
+      const { reachedMilestone } = pruefe(await confirmAllHomeworkCompletions(ids, studentId))
       setConfirmed(prev => new Set([...prev, ...ids]))
       celebrate(reachedMilestone)
       startTransition(() => router.refresh())
+    } catch (e) {
+      melde(fehlertext(e, 'Bestätigen fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       setLoading(null)
     }

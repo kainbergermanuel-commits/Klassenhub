@@ -1,7 +1,8 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import Fenster from '@/components/ui/Fenster'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import Avatar from '@/components/ui/Avatar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -85,7 +86,12 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
     if (!userId || viewedSet.has(reminderId)) return
     setViewedSet(prev => new Set([...prev, reminderId]))
     const supabase = createClient()
-    await supabase.from('reminder_views').upsert({ reminder_id: reminderId, student_id: userId })
+    const { error } = await supabase.from('reminder_views').upsert({ reminder_id: reminderId, student_id: userId })
+    if (error) {
+      setViewedSet(prev => new Set([...prev].filter(x => x !== reminderId)))
+      melde('Konnte nicht gespeichert werden. Bitte noch einmal versuchen.')
+      return
+    }
     router.refresh()
   }
 
@@ -359,8 +365,7 @@ export default function AgendaPanel({ reminders, events = [], eventCount, subjec
         onClose={() => setShowAddEvent(false)}
       />
     )}
-    {offen && (() => { const g = empfaenger(offen); return g && createPortal(
-      <GesehenPopup titel={offen.title} datum={offen.event_date} ja={g.ja} nein={g.nein} onClose={() => setOffen(null)} />, document.body) })()}
+    {offen && (() => { const g = empfaenger(offen); return g && <GesehenPopup titel={offen.title} datum={offen.event_date} ja={g.ja} nein={g.nein} onClose={() => setOffen(null)} /> })()}
     </>
   )
 }
@@ -384,8 +389,9 @@ function GesehenPopup({ titel, datum, ja, nein, onClose }: { titel: string; datu
     </div>
   )
   return (
-    <div className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="gesehen-titel" onClick={onClose}>
-      <div className="modal-panel w-full max-w-[400px] max-h-[85vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]" onClick={e => e.stopPropagation()}>
+    <Fenster label={`Wer hat es gesehen? ${titel}`} onClose={onClose}
+      huelle="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
+      panel="modal-panel w-full max-w-[400px] max-h-[85vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
             <h2 id="gesehen-titel" className="font-extrabold text-[17px] text-kh-dark leading-snug">{titel}</h2>
@@ -406,7 +412,6 @@ function GesehenPopup({ titel, datum, ja, nein, onClose }: { titel: string; datu
         <Gruppe kopf="Noch nicht gesehen" kinder={nein} gedimmt />
         <Gruppe kopf="Gesehen" kinder={ja} />
         {nein.length === 0 && <p className="mt-4 text-[13px] font-semibold text-kh-teal text-center">Alle haben es gesehen.</p>}
-      </div>
-    </div>
+    </Fenster>
   )
 }

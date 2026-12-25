@@ -1,5 +1,6 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
 import FadingScroll from './FadingScroll'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -75,7 +76,7 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
     // als eine Nachricht still zu verlieren.
     if (error) {
       setSending(false)
-      alert('Die Nachricht konnte nicht gesendet werden. Bitte später nochmal versuchen.')
+      melde('Die Nachricht konnte nicht gesendet werden. Bitte später nochmal versuchen.')
       return
     }
     setBody('')
@@ -93,11 +94,12 @@ export default function ParentBooklet({ messages, userId, classId, senderNames, 
   async function zumHeft(childId: string) {
     if (wechselt) return
     setWechselt(childId)
-    await fetch('/api/active-child', {
+    const r = await fetch('/api/active-child', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ childId }),
-    })
+    }).catch(() => null)
+    if (!r?.ok) { setWechselt(null); melde('Das Heft konnte nicht geöffnet werden. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
 

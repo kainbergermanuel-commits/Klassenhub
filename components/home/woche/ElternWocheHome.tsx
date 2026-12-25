@@ -15,6 +15,7 @@
  * Keine Vala, keine Flammen, keine Etappen.
  */
 
+import { pruefe } from '@/lib/meldung'
 import DesignNeuPopup from '@/components/home/DesignNeuPopup'
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
@@ -83,8 +84,8 @@ function GesehenListe({ items: offen, childFirst, nudged, isPreview, onGesehen }
     setFehler(false)
     try {
       if (!isPreview) {
-        if (ids.length === 1) await confirmHomeworkCompletion(ids[0], offen[0].student_id)
-        else await confirmAllHomeworkCompletions(ids, offen[0].student_id)
+        if (ids.length === 1) pruefe(await confirmHomeworkCompletion(ids[0], offen[0].student_id))
+        else pruefe(await confirmAllHomeworkCompletions(ids, offen[0].student_id))
       }
       onGesehen(ids)
       if (!isPreview) startTransition(() => router.refresh())
@@ -318,7 +319,6 @@ export default function ElternWocheHome(p: Props) {
             <WochenKarte
               titel={`${genitiv(childFirst)} Woche`}
               tage={plan.tage}
-              fortschritt={plan.hueImFenster}
               duties={p.myDuties}
               confirmableUntil={p.dutyConfirmableUntil}
               isPreview={p.isPreview}

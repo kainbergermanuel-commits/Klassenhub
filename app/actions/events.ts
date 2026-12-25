@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -8,17 +9,17 @@ import type { Database } from '@/lib/types'
 
 async function getTeacherClassId(): Promise<{ userId: string; classId: string }> {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
-  if (!activeClassId) throw new Error('Keine Klasse aktiv')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
+  if (!activeClassId) throw new Meldung('Keine Klasse aktiv')
   return { userId: user.id, classId: activeClassId }
 }
 
 async function getStudentClassId(): Promise<{ userId: string; classId: string }> {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'student') throw new Error('Keine Berechtigung')
-  if (!activeClassId) throw new Error('Keine Klasse aktiv')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'student') throw new Meldung('Keine Berechtigung')
+  if (!activeClassId) throw new Meldung('Keine Klasse aktiv')
   return { userId: user.id, classId: activeClassId }
 }
 
@@ -56,18 +57,18 @@ async function assertKnownSubject(
 ) {
   if (!short) return
   const { data } = await supabase.from('subjects').select('short').eq('short', short).maybeSingle()
-  if (!data) throw new Error('Unbekanntes Fach')
+  if (!data) throw new Meldung('Unbekanntes Fach')
 }
 
 function validateEventInput(input: EventInput) {
-  if (!input.title.trim()) throw new Error('Titel fehlt')
-  if (input.endDate < input.startDate) throw new Error('Enddatum liegt vor dem Startdatum')
+  if (!input.title.trim()) throw new Meldung('Titel fehlt')
+  if (input.endDate < input.startDate) throw new Meldung('Enddatum liegt vor dem Startdatum')
   if (!input.allDay && input.startTime && input.endTime && input.endTime <= input.startTime) {
-    throw new Error('Endzeit liegt vor der Startzeit')
+    throw new Meldung('Endzeit liegt vor der Startzeit')
   }
 }
 
-export async function createEvent(input: EventInput & { targetStudentIds?: string[] | null }) {
+export async function createEvent(input: EventInput & { targetStudentIds?: string[] | null }) { return alsErgebnis(async () => {
   const { userId, classId } = await getTeacherClassId()
   validateEventInput(input)
 
@@ -94,10 +95,10 @@ export async function createEvent(input: EventInput & { targetStudentIds?: strin
   // deterministisch frisch ist (nicht nur vom Client-router.refresh() abhängig).
   revalidatePath('/termine')
   revalidatePath('/')
-}
+}) }
 
 // Schüler:innen dürfen nur persönliche Termine für sich selbst anlegen (nie klassenweit, nie für andere)
-export async function createOwnEvent(input: EventInput) {
+export async function createOwnEvent(input: EventInput) { return alsErgebnis(async () => {
   const { userId, classId } = await getStudentClassId()
   validateEventInput(input)
 
@@ -122,7 +123,7 @@ export async function createOwnEvent(input: EventInput) {
   if (error) throw new Error(error.message)
   revalidatePath('/termine')
   revalidatePath('/')
-}
+}) }
 
 /** Bestehenden Termin ändern. Lehrpersonen dürfen jeden Termin ihrer Klasse
  *  bearbeiten, Schüler:innen ausschliesslich ihre eigenen — dieselbe Regel wie
@@ -135,11 +136,11 @@ export async function createOwnEvent(input: EventInput) {
 export async function updateEvent(
   id: string,
   input: EventInput & { targetStudentIds?: string[] | null },
-) {
+) { return alsErgebnis(async () => {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (!activeClassId) throw new Error('Keine Klasse aktiv')
-  if (profile.role !== 'teacher' && profile.role !== 'student') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (!activeClassId) throw new Meldung('Keine Klasse aktiv')
+  if (profile.role !== 'teacher' && profile.role !== 'student') throw new Meldung('Keine Berechtigung')
   validateEventInput(input)
 
   const isStudent = profile.role === 'student'
@@ -178,17 +179,17 @@ export async function updateEvent(
   // und nichts hätte sich geändert.
   const { data, error } = await query.select('id')
   if (error) throw new Error(error.message)
-  if (!data || data.length === 0) throw new Error('Termin konnte nicht geändert werden.')
+  if (!data || data.length === 0) throw new Meldung('Termin konnte nicht geändert werden.')
 
   revalidatePath('/termine')
   revalidatePath('/')
-}
+}) }
 
-export async function deleteEvent(id: string) {
+export async function deleteEvent(id: string) { return alsErgebnis(async () => {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (!activeClassId) throw new Error('Keine Klasse aktiv')
-  if (profile.role !== 'teacher' && profile.role !== 'student') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (!activeClassId) throw new Meldung('Keine Klasse aktiv')
+  if (profile.role !== 'teacher' && profile.role !== 'student') throw new Meldung('Keine Berechtigung')
 
   const supabase = await createClient()
   let query = supabase.from('events').delete().eq('id', id).eq('class_id', activeClassId)
@@ -197,4 +198,4 @@ export async function deleteEvent(id: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/termine')
   revalidatePath('/')
-}
+}) }

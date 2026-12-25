@@ -6,6 +6,8 @@
  * beiden Ansichten nicht auseinanderlaufen.
  */
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -41,15 +43,16 @@ export function DienstLeiste({ duty, confirmableUntil, isPreview, nurLesen = fal
   const laufend = useRef(new Set<number>())
 
   async function toggle(wd: number) {
-    if (nurLesen || wd > confirmableUntil || laufend.current.has(wd)) return
+    if (nurLesen || wd > confirmableUntil || duty.frei?.includes(wd) || laufend.current.has(wd)) return
     const will = !done.has(wd)
     setDone(prev => { const n = new Set(prev); if (will) n.add(wd); else n.delete(wd); return n })
     if (isPreview) return
     laufend.current.add(wd)
     try {
-      await toggleDutyCompletion(duty.id, wd, will)
-    } catch {
+      pruefe(await toggleDutyCompletion(duty.id, wd, will))
+    } catch (e) {
       setDone(prev => { const n = new Set(prev); if (will) n.delete(wd); else n.add(wd); return n })
+      melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       laufend.current.delete(wd)
       if (laufend.current.size === 0) startTransition(() => router.refresh())
@@ -70,14 +73,15 @@ export function DienstLeiste({ duty, confirmableUntil, isPreview, nurLesen = fal
         {WT.map((label, i) => {
           const wd = i + 1
           const isDone = done.has(wd)
-          const locked = wd > confirmableUntil
+          const frei = duty.frei?.includes(wd) ?? false
+          const locked = wd > confirmableUntil || frei
           const today = wd === confirmableUntil
           return (
             <button
               key={wd}
               onClick={() => toggle(wd)}
               disabled={locked || nurLesen}
-              aria-label={`${label}: ${isDone ? 'erledigt' : 'nicht bestätigt'}`}
+              aria-label={`${label}: ${isDone ? 'erledigt' : frei ? 'schulfrei' : 'nicht bestätigt'}`}
               className={`w-8 h-8 rounded-full flex items-center justify-center text-[10.5px] font-extrabold transition-all tap-sm ${locked ? 'opacity-35' : ''}`}
               style={isDone
                 ? { background: '#5965B8', color: '#fff' }
@@ -129,9 +133,8 @@ export function HueChip({ h }: { h: WocheHue }) {
   )
 }
 
-export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPreview, titel = 'Meine Woche', dienstNurLesen = false, heuteHue, danach }: {
+export function WochenKarte({ tage, duties, confirmableUntil, isPreview, titel = 'Meine Woche', dienstNurLesen = false, heuteHue, danach }: {
   tage: Wochenplan['tage']
-  fortschritt: { erledigt: number; gesamt: number }
   duties: MyDuty[]
   confirmableUntil: number
   isPreview: boolean
@@ -154,9 +157,6 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
           <span className="msym text-[20px] text-kh-teal" style={{ fontVariationSettings: "'FILL' 1" }}>view_week</span>
           {titel}
         </h2>
-        {fortschritt.gesamt > 0 && !zeigDanach && (
-          <span className="text-[12px] font-bold text-kh-muted">{fortschritt.erledigt} von {fortschritt.gesamt} HÜ erledigt</span>
-        )}
       </div>
 
       {danach && (
@@ -170,7 +170,7 @@ export function WochenKarte({ tage, fortschritt, duties, confirmableUntil, isPre
 
       {zeigDanach ? <div className="lg:hidden"><SpaeterInhalt termine={danach!.termine} erinnerungen={danach!.erinnerungen} /></div> : null}
       <div className={zeigDanach ? 'hidden lg:block' : ''}>
-      {duties.map(d => <DienstLeiste key={d.id} duty={d} confirmableUntil={confirmableUntil} isPreview={isPreview} nurLesen={dienstNurLesen} />)}
+      {duties.filter(d => d.frei?.length !== 5).map(d => <DienstLeiste key={d.id} duty={d} confirmableUntil={confirmableUntil} isPreview={isPreview} nurLesen={dienstNurLesen} />)}
 
       <div className="flex flex-col gap-2">
         {tage.map(t => {

@@ -1,19 +1,15 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useEffect, useState, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { addDaysISO } from '@/lib/date'
+import { fruehesteFaelligkeit } from '@/lib/date'
 import IconButton from '@/components/ui/IconButton'
 import DatePicker from '@/components/ui/DatePicker'
 import SubjectPicker from './SubjectPicker'
 import StudentExclusionPicker from './StudentExclusionPicker'
 import type { SubjectOption } from '@/lib/subjectsCatalog'
-
-/** Frühestes wählbares Fälligkeitsdatum: morgen. Eine heute fällige HÜ wäre
- *  nach der Fälligkeitsregel im Moment des Anlegens bereits versäumt (siehe
- *  isOver in lib/date.ts), die darf man gar nicht erst auswählen können. */
-const EARLIEST_DUE = () => addDaysISO(1)
 
 /** Obergrenze für die Details. Bewusst nur hier und nicht als CHECK in der
  *  Datenbank — eine spätere Lockerung soll keine Migration brauchen. */
@@ -35,7 +31,7 @@ export default function AddHomeworkModal({ classId, userId, subjects, asPending 
   const [isPending, startTransition] = useTransition()
   const [subjectIdx, setSubjectIdx] = useState(0)
   const [title, setTitle] = useState('')
-  const [dueDate, setDueDate] = useState(EARLIEST_DUE())
+  const [dueDate, setDueDate] = useState(fruehesteFaelligkeit())
   const [details, setDetails] = useState('')
   // Leer = die HÜ gilt für alle, der Normalfall. Siehe lib/homeworkScope.ts.
   const [excludedIds, setExcludedIds] = useState<string[]>([])
@@ -120,8 +116,10 @@ export default function AddHomeworkModal({ classId, userId, subjects, asPending 
   }
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto" onClick={onClose}>
-      <div className="modal-panel w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl my-auto" onClick={e => e.stopPropagation()}>
+    <Fenster label="Neue Hausübung" onClose={onClose} geaendert={!!(title.trim() || details.trim())}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40 overflow-y-auto"
+      panel="modal-panel w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl my-auto">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-lg font-extrabold text-kh-dark">Neue Hausübung</h2>
@@ -129,7 +127,7 @@ export default function AddHomeworkModal({ classId, userId, subjects, asPending 
               <p className="text-xs text-kh-amber font-semibold mt-0.5">Wird zuerst von der Lehrperson bestätigt</p>
             )}
           </div>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -173,7 +171,7 @@ export default function AddHomeworkModal({ classId, userId, subjects, asPending 
 
           <div>
             <label className="text-xs font-bold text-kh-dark mb-1.5 block">Fällig am</label>
-            <DatePicker value={dueDate} min={EARLIEST_DUE()} onChange={setDueDate} />
+            <DatePicker value={dueDate} min={fruehesteFaelligkeit()} onChange={setDueDate} nurSchultage />
           </div>
 
           {/* Wer bekommt die HÜ? Einreichungen von Kindern (hw_admin) bieten das
@@ -220,7 +218,7 @@ export default function AddHomeworkModal({ classId, userId, subjects, asPending 
             }
           </button>
         </form>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 }

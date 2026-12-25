@@ -18,6 +18,8 @@ export interface MyDuty {
   name: string
   partners: Partner[]
   doneWeekdays: number[]
+  /** Schulfreie Wochentage dieser Woche (kein Dienst). */
+  frei?: number[]
 }
 
 interface Props {
@@ -40,7 +42,8 @@ export default function DutyModule({ duties, confirmableUntil, preview }: Props)
   const [counts, setCounts] = useState<Record<string, number>>(
     () => Object.fromEntries(duties.map(d => [d.id, d.doneWeekdays.length]))
   )
-  if (duties.length === 0) return null
+  // Ganze Woche frei: kein Dienst, also auch keine Karte.
+  if (duties.length === 0 || duties[0].frei?.length === 5) return null
 
   const multi = duties.length > 1
   // Bei mehreren Diensten zählt der beste — dieselbe Schwelle, die auch die
@@ -64,7 +67,7 @@ export default function DutyModule({ duties, confirmableUntil, preview }: Props)
           </p>
         </div>
         <span className="text-[11px] font-extrabold text-kh-violet bg-kh-violet/10 px-2 py-0.5 rounded-full flex-shrink-0">
-          {shownCount}/5
+          {shownCount}/{5 - (duties[0].frei?.length ?? 0)}
         </span>
       </div>
 
@@ -99,6 +102,7 @@ export default function DutyModule({ duties, confirmableUntil, preview }: Props)
               dutyId={duty.id}
               doneWeekdays={duty.doneWeekdays}
               confirmableUntil={confirmableUntil}
+              frei={duty.frei}
               preview={preview}
               onCountChange={c => setCounts(prev => ({ ...prev, [duty.id]: c }))}
             />

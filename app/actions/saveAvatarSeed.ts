@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth } from '@/lib/auth'
@@ -10,7 +11,7 @@ export async function saveAvatarSeed(
   hairColor: string | null,
   skinColor: string | null,
   gender: Gender | null = null,
-) {
+) { return alsErgebnis(async () => {
   const { user } = await getAuth()
   if (!user) return
   const supabase = await createClient()
@@ -21,4 +22,4 @@ export async function saveAvatarSeed(
     gender,
   }).eq('id', user.id)
   revalidatePath('/', 'layout')
-}
+}) }

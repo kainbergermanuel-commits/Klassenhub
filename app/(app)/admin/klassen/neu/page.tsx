@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClass, adminCreateStudentsForClass } from '@/app/actions/adminManagement'
@@ -22,20 +23,20 @@ export default function NeueKlassePage() {
     setError(null)
     try {
       const fd = new FormData(e.currentTarget)
-      const { classId, className } = await createClass(fd)
+      const { classId, className } = pruefe(await createClass(fd))
 
       const namesRaw = (fd.get('students') as string) ?? ''
       const names = namesRaw.split('\n').map(n => n.trim()).filter(Boolean)
 
       if (names.length > 0) {
-        const { results: students, errors } = await adminCreateStudentsForClass(classId, names)
+        const { results: students, errors } = pruefe(await adminCreateStudentsForClass(classId, names))
         setResults({ className, students, errors })
       } else {
         router.push('/admin')
         router.refresh()
       }
     } catch (err) {
-      setError((err as Error).message)
+      setError(fehlertext(err, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       setLoading(false)
     }

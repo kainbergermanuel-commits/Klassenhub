@@ -1,5 +1,6 @@
 'use client'
 
+import { jetztWien } from '@/lib/date'
 import { useEffect, useState } from 'react'
 
 /** Weihnachts-Theme: kühler Hauch am oberen Rand + Glas-Karten (html.winter).
@@ -13,7 +14,7 @@ import { useEffect, useState } from 'react'
  *    verwischen; im Stromsparmodus brach die Bildrate ein. Nichts
  *    Bewegtes hinter Glas legen.
  */
-export function isWinterSeason(d = new Date()): boolean {
+export function isWinterSeason(d = jetztWien()): boolean {
   const m = d.getMonth() // 0 = Jänner
   const day = d.getDate()
   return m === 11 || (m === 0 && day <= 6)

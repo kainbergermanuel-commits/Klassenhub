@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -17,10 +19,10 @@ export default function AdminClassManageBar({ classId, name }: { classId: string
     if (!newName.trim() || newName.trim() === name) { setRenaming(false); return }
     setLoading('rename')
     try {
-      await adminRenameClass(classId, newName.trim())
+      pruefe(await adminRenameClass(classId, newName.trim()))
       router.refresh()
       setRenaming(false)
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 
@@ -28,9 +30,9 @@ export default function AdminClassManageBar({ classId, name }: { classId: string
     if (!confirmDelete) { setConfirmDelete(true); return }
     setLoading('delete')
     try {
-      await adminDeleteClass(classId)
+      pruefe(await adminDeleteClass(classId))
       router.refresh()
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 

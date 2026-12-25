@@ -1,5 +1,6 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -78,11 +79,13 @@ export default function AddDutyModal({ classId, userId, weekStart, students, ass
   }
 
   return (
-    <div className="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div className="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+    <Fenster label={isEdit ? 'Dienst bearbeiten' : 'Dienst zuweisen'} onClose={onClose} geaendert={customName !== (initialDutyName === 'Benutzerdefiniert' ? editDuty?.duty_name ?? '' : '') || selected.join() !== (editDuty?.assignee_ids ?? []).join()}
+      huelle="modal-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[88dvh] overflow-y-auto">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-extrabold text-kh-dark">{isEdit ? 'Dienst bearbeiten' : 'Dienst zuweisen'}</h2>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         {/* Duty picker */}
@@ -160,7 +163,7 @@ export default function AddDutyModal({ classId, userId, weekStart, students, ass
         )}
 
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
+          <button onClick={schliessen} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
             Abbrechen
           </button>
           <button
@@ -171,7 +174,7 @@ export default function AddDutyModal({ classId, userId, weekStart, students, ass
             {saving ? 'Speichern…' : isEdit ? 'Speichern' : 'Zuweisen'}
           </button>
         </div>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 }

@@ -27,7 +27,11 @@ export default function ChangePasswordForm() {
     setSaving(false)
 
     if (error) {
-      setError(error.message)
+      // Die Meldungen von Supabase sind englisch.
+      setError(
+        error.code === 'same_password' ? 'Das ist schon das jetzige Passwort. Bitte ein anderes wählen.'
+        : error.code === 'weak_password' ? 'Dieses Passwort ist zu leicht zu erraten. Bitte ein längeres wählen.'
+        : 'Das Passwort konnte nicht geändert werden. Bitte noch einmal versuchen.')
       return
     }
     setSuccess(true)

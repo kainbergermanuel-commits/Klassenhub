@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext } from '@/lib/meldung'
 import { useEffect, useState } from 'react'
 import { deviceStatus, enablePush, type DeviceStatus } from '@/lib/push/client'
 
@@ -69,7 +70,7 @@ export default function PushPromptCard({ variante = 'karte' }: {
         setStatus(null)
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Aktivieren fehlgeschlagen')
+      setError(fehlertext(e, 'Aktivieren fehlgeschlagen'))
     } finally {
       setBusy(false)
     }

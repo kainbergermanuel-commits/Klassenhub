@@ -1,10 +1,12 @@
 'use client'
 
+import { pruefe } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useState, useTransition, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { deleteGroupHomework, updateGroupHomework } from '@/app/actions/learningGroups'
 import { useRouter } from 'next/navigation'
-import { todayISO, addDaysISO, dueInfo, isOver, isActionable } from '@/lib/date'
+import { todayISO, addDaysISO, fruehesteFaelligkeit, dueInfo, isOver, isActionable } from '@/lib/date'
 import type { HomeworkWithStatus, Role } from '@/lib/types'
 import type { SubjectOption } from '@/lib/subjectsCatalog'
 import { dueDateFor, extensionDays } from '@/lib/homework'
@@ -29,11 +31,10 @@ interface Props {
   subjects?: SubjectOption[]
 }
 
-const TODAY = todayISO()
-const TOMORROW = addDaysISO(1)
 const DETAILS_MAX = 500
 
 function getStatus(hw: HomeworkWithStatus, done: boolean, role: Role) {
+  const heute = todayISO()
   // Maßgeblich ist die für DIESES Kind geltende Frist — bei eingesetztem
   // Zeitkristall die verlängerte. Ohne Verlängerung identisch zu due_date,
   // für alle anderen ändert sich dadurch nichts.
@@ -45,14 +46,14 @@ function getStatus(hw: HomeworkWithStatus, done: boolean, role: Role) {
     // wird — dann bleibt es beim bisherigen grünen „Erledigt".
     if (hw.confirmed === false) return {
       pillLabel: 'Wartet auf Bestätigung', pillIcon: 'hourglass_top', pillColor: '#C98A2B', pillBg: '#F8ECD6',
-      metaColor: '#C98A2B', cardBg: '#fff', cardBorder: 'none', canToggle: isActionable(due, TODAY),
+      metaColor: '#C98A2B', cardBg: '#fff', cardBorder: 'none', canToggle: isActionable(due, heute),
     }
     return {
       pillLabel: 'Erledigt', pillIcon: 'check_circle', pillColor: '#2E9C6E', pillBg: '#DDF0E7',
-      metaColor: '#2E9C6E', cardBg: '#fff', cardBorder: 'none', canToggle: isActionable(due, TODAY),
+      metaColor: '#2E9C6E', cardBg: '#fff', cardBorder: 'none', canToggle: isActionable(due, heute),
     }
   }
-  if (isOver(due, TODAY)) {
+  if (isOver(due, heute)) {
     if (role === 'teacher') return {
       pillLabel: 'Abgeschlossen', pillIcon: 'event_available', pillColor: '#6E7E80', pillBg: '#ECE6D9',
       metaColor: '#6E7E80', cardBg: '#fff', cardBorder: 'none', canToggle: false,
@@ -62,7 +63,7 @@ function getStatus(hw: HomeworkWithStatus, done: boolean, role: Role) {
       metaColor: '#C0473A', cardBg: '#FEF5F3', cardBorder: '1px solid #F5D5D0', canToggle: false,
     }
   }
-  if (due === TOMORROW) return {
+  if (due === addDaysISO(1)) return {
     pillLabel: 'Morgen', pillIcon: 'schedule', pillColor: '#C98A2B', pillBg: '#F8ECD6',
     metaColor: '#C98A2B', cardBg: '#fff', cardBorder: 'none', canToggle: true,
   }
@@ -95,6 +96,10 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
   // erneute Abspielen nach einem Zurücknehmen.
   const [celebrate, setCelebrate] = useState(false)
   const { confirm, dialog } = useConfirm()
+  // Neue Daten vom Server übernehmen, etwa wenn das andere Elternteil
+  // inzwischen bestätigt oder das Kind auf einem zweiten Gerät abgehakt hat.
+  useEffect(() => { setOptimisticDone(hw.done) }, [hw.done])
+  useEffect(() => { setOptimisticConfirmed(hw.confirmed === true) }, [hw.confirmed])
 
   useEffect(() => {
     if (!celebrate) return
@@ -124,7 +129,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
     setOptimisticConfirmed(false)
     setActionError(null)
     try {
-      const { autoConfirmed } = await toggleHomeworkCompletion(hw.id, next)
+      const { autoConfirmed } = pruefe(await toggleHomeworkCompletion(hw.id, next))
       if (next && autoConfirmed) setOptimisticConfirmed(true)
       startTransition(() => router.refresh())
     } catch {
@@ -170,7 +175,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
     // darf nur als Ganzes verschwinden — sonst bliebe sie bei der halben
     // Gruppe stehen. Deshalb über die geprüfte Funktion, nicht über delete().
     if (hw.group_batch_id) {
-      try { await deleteGroupHomework(hw.group_batch_id) }
+      try { pruefe(await deleteGroupHomework(hw.group_batch_id)) }
       catch { setActionError('Löschen fehlgeschlagen. Bitte erneut versuchen.'); return }
       setDeleted(true)
       startTransition(() => router.refresh())
@@ -188,7 +193,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
     setConfirming(true)
     setActionError(null)
     try {
-      await confirmHomeworkCompletion(hw.id, childId)
+      pruefe(await confirmHomeworkCompletion(hw.id, childId))
       setOptimisticConfirmed(true)
       startTransition(() => router.refresh())
     } catch {
@@ -207,7 +212,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
     // sind hier deshalb nicht änderbar.
     if (hw.group_batch_id) {
       try {
-        await updateGroupHomework(hw.group_batch_id, editTitle.trim(), editDate, editDetails)
+        pruefe(await updateGroupHomework(hw.group_batch_id, editTitle.trim(), editDate, editDetails))
       } catch {
         setSaving(false)
         setActionError('Speichern fehlgeschlagen. Bitte erneut versuchen.')
@@ -414,11 +419,13 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
 
       {/* Edit modal */}
       {editing && (
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm" onClick={() => setEditing(false)}>
-          <div className="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+        <Fenster label="Hausübung bearbeiten" onClose={() => setEditing(false)} geaendert={editTitle !== hw.title || editDetails !== (hw.details ?? '') || editDate !== hw.due_date || editSubject !== hw.subject || editExcluded.join() !== (hw.excluded_student_ids ?? []).join()}
+      huelle="modal-backdrop fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[88dvh] overflow-y-auto">
+      {schliessen => <>
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-lg font-extrabold text-kh-dark">HÜ bearbeiten</h2>
-              <button onClick={() => setEditing(false)} aria-label="Schließen" className="msym text-2xl text-kh-muted hover:text-kh-dark transition-colors">close</button>
+              <button onClick={schliessen} aria-label="Schließen" className="msym text-2xl text-kh-muted hover:text-kh-dark transition-colors">close</button>
             </div>
             <div className="flex flex-col gap-3">
               <input
@@ -457,7 +464,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
               </div>
               <div>
                 <label className="text-xs font-bold text-kh-muted uppercase tracking-wider block mb-1.5">Fällig am</label>
-                <DatePicker value={editDate} min={TOMORROW} onChange={setEditDate} />
+                <DatePicker value={editDate} min={fruehesteFaelligkeit()} onChange={setEditDate} nurSchultage />
               </div>
               {/* Bestehende Ausnahmen gleich sichtbar, sonst ändert man sie
                   beim Bearbeiten versehentlich nicht mit. Bei einer Gruppen-HÜ
@@ -473,7 +480,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
               )}
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setEditing(false)} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
+              <button onClick={schliessen} className="flex-1 py-3 rounded-full border border-kh-border text-sm font-bold text-kh-muted hover:bg-[#F6F3ED] transition-colors">
                 Abbrechen
               </button>
               <button
@@ -484,8 +491,8 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [],
                 {saving ? 'Speichern…' : 'Speichern'}
               </button>
             </div>
-          </div>
-        </div>
+      </>}
+    </Fenster>
       )}
     </>
   )

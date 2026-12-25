@@ -1,5 +1,6 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -22,8 +23,9 @@ export default function SpecialRolePicker({ studentId, currentRole }: { studentI
     setSaving(true)
     setOpen(false)
     const supabase = createClient()
-    await supabase.from('profiles').update({ special_role: value }).eq('id', studentId)
+    const { error } = await supabase.from('profiles').update({ special_role: value }).eq('id', studentId)
     setSaving(false)
+    if (error) { melde('Die Rolle konnte nicht gespeichert werden. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
 
@@ -40,6 +42,7 @@ export default function SpecialRolePicker({ studentId, currentRole }: { studentI
         }`}
         style={currentRole ? { background: current.color } : {}}
         title="Spezialrolle vergeben"
+        aria-label={`Spezialrolle: ${current.label}`}
       >
         <span className="msym text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>{current.icon}</span>
         {currentRole && <span className="hidden xl:inline">{current.label}</span>}

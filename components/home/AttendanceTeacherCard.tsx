@@ -1,5 +1,7 @@
 'use client'
 
+import { fehlertext, pruefe } from '@/lib/meldung'
+import { todayISO } from '@/lib/date'
 import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -56,12 +58,12 @@ export default function AttendanceTeacherCard({ pendingReports, absentToday, stu
     setHandled(prev => ({ ...prev, [id]: action }))
     setError(null)
     try {
-      if (action === 'confirm') await confirmReport(id)
-      else await rejectReport(id)
+      if (action === 'confirm') pruefe(await confirmReport(id))
+      else pruefe(await rejectReport(id))
       router.refresh()
     } catch (e) {
       setHandled(prev => { const rest = { ...prev }; delete rest[id]; return rest })
-      setError(e instanceof Error ? e.message : 'Aktion fehlgeschlagen')
+      setError(fehlertext(e, 'Aktion fehlgeschlagen'))
     }
   }
 
@@ -69,8 +71,7 @@ export default function AttendanceTeacherCard({ pendingReports, absentToday, stu
   const rejectedIds = new Set(
     pendingReports.filter(r => handled[r.id] === 'reject').map(r => `${r.student_id}|${r.date}`)
   )
-  const now = new Date()
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const todayIso = todayISO()
   const visibleAbsent = absentToday.filter(a => !rejectedIds.has(`${a.student_id}|${todayIso}`))
 
   if (visibleReports.length === 0 && visibleAbsent.length === 0 && !error) return null

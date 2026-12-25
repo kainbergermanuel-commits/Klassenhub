@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth } from '@/lib/auth'
@@ -30,14 +31,14 @@ export interface LearningGroupInput {
 
 async function requireAdmin(): Promise<string> {
   const { user, profile } = await getAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (!profile.is_admin) throw new Error('Nur die Administration darf Lerngruppen verwalten')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (!profile.is_admin) throw new Meldung('Nur die Administration darf Lerngruppen verwalten')
   return user.id
 }
 
-export async function createLearningGroup(input: LearningGroupInput): Promise<string> {
+export async function createLearningGroup(input: LearningGroupInput): Promise<Ergebnis<string>> { return alsErgebnis(async () => {
   const userId = await requireAdmin()
-  if (!input.name.trim()) throw new Error('Name fehlt')
+  if (!input.name.trim()) throw new Meldung('Name fehlt')
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
@@ -55,11 +56,11 @@ export async function createLearningGroup(input: LearningGroupInput): Promise<st
   if (error) throw new Error(error.message)
   revalidatePath('/admin/gruppen')
   return data.id as string
-}
+}) }
 
-export async function updateLearningGroup(groupId: string, input: LearningGroupInput) {
+export async function updateLearningGroup(groupId: string, input: LearningGroupInput) { return alsErgebnis(async () => {
   await requireAdmin()
-  if (!input.name.trim()) throw new Error('Name fehlt')
+  if (!input.name.trim()) throw new Meldung('Name fehlt')
   const supabase = await createClient()
   // Der Name läuft über die Funktion, weil er auch in bereits ausgespielten
   // Hausübungen steht (homework.group_label) und dort mitgezogen werden muss.
@@ -81,9 +82,9 @@ export async function updateLearningGroup(groupId: string, input: LearningGroupI
   if (error) throw new Error(error.message)
   revalidatePath('/admin/gruppen')
   revalidatePath('/gruppen')
-}
+}) }
 
-export async function setLearningGroupArchived(groupId: string, archived: boolean) {
+export async function setLearningGroupArchived(groupId: string, archived: boolean) { return alsErgebnis(async () => {
   await requireAdmin()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,14 +93,14 @@ export async function setLearningGroupArchived(groupId: string, archived: boolea
   if (error) throw new Error(error.message)
   revalidatePath('/admin/gruppen')
   revalidatePath('/gruppen')
-}
+}) }
 
 /**
  * Löscht eine Gruppe. Bereits ausgespielte Hausübungen bleiben als ganz
  * normale Klassen-HÜ stehen (group_id wird zu null) — die Kinder sollen
  * ihre Aufgaben nicht dadurch verlieren, dass jemand eine Gruppe aufräumt.
  */
-export async function deleteLearningGroup(groupId: string) {
+export async function deleteLearningGroup(groupId: string) { return alsErgebnis(async () => {
   await requireAdmin()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -107,7 +108,7 @@ export async function deleteLearningGroup(groupId: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/admin/gruppen')
   revalidatePath('/gruppen')
-}
+}) }
 
 /**
  * Setzt die Mitgliederliste einer Gruppe.
@@ -119,7 +120,7 @@ export async function deleteLearningGroup(groupId: string) {
  * wird die Reihenfolge so gewählt, dass ein Teilfehler nichts vernichtet:
  * schlägt das Einfügen fehl, ist die alte Liste noch vollständig vorhanden.
  */
-export async function setLearningGroupMembers(groupId: string, studentIds: string[]) {
+export async function setLearningGroupMembers(groupId: string, studentIds: string[]) { return alsErgebnis(async () => {
   await requireAdmin()
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -144,7 +145,7 @@ export async function setLearningGroupMembers(groupId: string, studentIds: strin
   }
   revalidatePath('/admin/gruppen')
   revalidatePath('/gruppen')
-}
+}) }
 
 /**
  * Hausübung für eine Lerngruppe. Die Aufteilung auf die beteiligten Klassen
@@ -156,11 +157,11 @@ export async function createGroupHomework(
   groupId: string, title: string, dueDate: string, details: string | null,
   /** Mitglieder, die diese eine Hausübung ausnahmsweise NICHT bekommen. */
   excludedIds: string[] = [],
-) {
+) { return alsErgebnis(async () => {
   const { user, profile } = await getAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
-  if (!title.trim()) throw new Error('Aufgabe fehlt')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
+  if (!title.trim()) throw new Meldung('Aufgabe fehlt')
 
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -174,14 +175,14 @@ export async function createGroupHomework(
   if (error) throw new Error(error.message)
   revalidatePath('/gruppen')
   revalidatePath('/hausaufgaben')
-}
+}) }
 
 export async function updateGroupHomework(
   batchId: string, title: string, dueDate: string, details: string | null,
-) {
+) { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
 
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -194,12 +195,12 @@ export async function updateGroupHomework(
   if (error) throw new Error(error.message)
   revalidatePath('/gruppen')
   revalidatePath('/hausaufgaben')
-}
+}) }
 
-export async function deleteGroupHomework(batchId: string) {
+export async function deleteGroupHomework(batchId: string) { return alsErgebnis(async () => {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
 
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -207,4 +208,4 @@ export async function deleteGroupHomework(batchId: string) {
   if (error) throw new Error(error.message)
   revalidatePath('/gruppen')
   revalidatePath('/hausaufgaben')
-}
+}) }

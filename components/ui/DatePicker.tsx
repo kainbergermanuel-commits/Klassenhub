@@ -41,16 +41,16 @@ function formatDisplay(iso: string) {
  *  abhängt und die Panelhöhe kaum schwankt. */
 const PANEL_HEIGHT = 330
 export default function DatePicker({
-  value, min, onChange, placeholder = 'Datum wählen', disableWeekends = false, sofortOffen = false,
+  value, min, onChange, placeholder = 'Datum wählen', nurSchultage = false, sofortOffen = false,
 }: {
   value: string
   min?: string
   onChange: (v: string) => void
   placeholder?: string
-  /** Samstag und Sonntag nicht wählbar — für die Anwesenheit, wo das
-   *  Wochenende kein Schultag ist. Bewusst abschaltbar: Termine und
-   *  Erinnerungen dürfen sehr wohl auf ein Wochenende fallen. */
-  disableWeekends?: boolean
+  /** Nur Schultage wählbar (kein Wochenende, keine Ferien): Anwesenheit und
+   *  Hausübungen. Bewusst abschaltbar: Termine und Erinnerungen dürfen sehr
+   *  wohl auf einen freien Tag fallen. */
+  nurSchultage?: boolean
   /** Kalender gleich beim Erscheinen aufklappen („Anderes Datum“). */
   sofortOffen?: boolean
 }) {
@@ -93,6 +93,19 @@ export default function DatePicker({
       window.removeEventListener('scroll', close, true)
       window.removeEventListener('resize', close)
     }
+  }, [open])
+
+  // Escape schließt nur den Kalender; das Fenster darunter bleibt offen
+  // (components/ui/Fenster.tsx achtet auf data-aufklapper).
+  useEffect(() => {
+    if (!open) return
+    function taste(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      triggerRef.current?.focus()
+    }
+    window.addEventListener('keydown', taste)
+    return () => window.removeEventListener('keydown', taste)
   }, [open])
 
   // Springt der Wert von außen in einen anderen Monat (z.B. weil das Enddatum
@@ -144,7 +157,7 @@ export default function DatePicker({
   function selectDay(day: number) {
     const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
     if (min && iso < min) return
-    if (disableWeekends && !isSchoolday(iso)) return
+    if (nurSchultage && !isSchoolday(iso)) return
     onChange(iso); setOpen(false)
   }
 
@@ -162,6 +175,7 @@ export default function DatePicker({
       {open && pos && createPortal(
         <div
           ref={panelRef}
+          data-aufklapper
           style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}
           className="fixed z-[1000] bg-white rounded-2xl shadow-xl border border-kh-border p-4 w-[280px]"
         >
@@ -179,10 +193,10 @@ export default function DatePicker({
               const day = i + 1
               const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
               const isSelected = iso === value
-              // Zwei Gründe, ein Zustand: vor der Mindestgrenze oder (in der
-              // Anwesenheit) ein Wochenende. Beide sehen gleich aus und sind
+              // Zwei Gründe, ein Zustand: vor der Mindestgrenze oder kein
+              // Schultag. Beide sehen gleich aus und sind
               // gleich behandelt — deshalb ein neutraler Name statt „isPast".
-              const isBlocked = (!!min && iso < min) || (disableWeekends && !isSchoolday(iso))
+              const isBlocked = (!!min && iso < min) || (nurSchultage && !isSchoolday(iso))
               const isToday = iso === today
               return (
                 <button key={day} type="button" onClick={() => selectDay(day)} disabled={isBlocked}

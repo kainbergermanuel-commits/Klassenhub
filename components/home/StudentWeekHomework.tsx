@@ -1,5 +1,6 @@
 'use client'
 
+import { pruefe } from '@/lib/meldung'
 import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -10,7 +11,6 @@ import { toggleHomeworkCompletion } from '@/app/actions/toggleHomeworkCompletion
 import HomeworkDetails from '@/components/homework/HomeworkDetails'
 import { getSeasonTheme, guideShortName, isCollectiveGuide } from '@/lib/seasonTheme'
 
-const TODAY = todayISO()
 
 interface Props {
   homework: HomeworkWithStatus[]
@@ -29,7 +29,7 @@ function Row({ hw, userId }: { hw: HomeworkWithStatus; userId: string }) {
   // würde beim zweiten Mal nichts mehr auslösen).
   const [celebrate, setCelebrate] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const canToggle = isActionable(dueDateFor(hw), TODAY)
+  const canToggle = isActionable(dueDateFor(hw), todayISO())
 
   useEffect(() => {
     if (!celebrate) return
@@ -44,7 +44,7 @@ function Row({ hw, userId }: { hw: HomeworkWithStatus; userId: string }) {
     setCelebrate(next)
     setError(null)
     try {
-      await toggleHomeworkCompletion(hw.id, next)
+      pruefe(await toggleHomeworkCompletion(hw.id, next))
       startTransition(() => router.refresh())
     } catch {
       // Zurückrollen statt still zu lügen: sonst steht der Haken, obwohl

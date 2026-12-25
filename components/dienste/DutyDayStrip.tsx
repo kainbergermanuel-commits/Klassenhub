@@ -1,5 +1,6 @@
 'use client'
 
+import { pruefe } from '@/lib/meldung'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toggleDutyCompletion } from '@/app/actions/toggleDutyCompletion'
@@ -13,6 +14,8 @@ interface Props {
   /** Bis zu welchem Wochentag bestätigt werden darf; 0 = Woche noch nicht
    *  begonnen. Kommt aus confirmableWeekday(weekStart) auf dem Server. */
   confirmableUntil: number
+  /** Schulfreie Wochentage: nicht antippbar und nicht verlangt. */
+  frei?: number[]
   /** Lehrer-Vorschau. Die Datenbank-Session ist dort die des Lehrers, ein
    *  Schreibversuch scheitert an der RLS-Policy (student_id = auth.uid()) —
    *  und DARF auch nicht gelingen: der Dienst ist die Selbstbestätigung des
@@ -31,7 +34,7 @@ interface Props {
  *  gab es das Abhaken NUR auf der Startseite, während die Dienste-Seite
  *  kalendarisch vergangene Tage mit demselben grünen Haken zeigte. */
 export default function DutyDayStrip({
-  dutyId, doneWeekdays, confirmableUntil, preview = false, tone = 'light', onCountChange,
+  dutyId, doneWeekdays, confirmableUntil, frei = [], preview = false, tone = 'light', onCountChange,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -59,12 +62,12 @@ export default function DutyDayStrip({
    *  damit genau der, der anderswo zählt. */
   function isCaughtUp(set: Set<number>): boolean {
     if (confirmableUntil === 0) return false
-    for (let wd = 1; wd <= confirmableUntil; wd++) if (!set.has(wd)) return false
+    for (let wd = 1; wd <= confirmableUntil; wd++) if (!set.has(wd) && !frei.includes(wd)) return false
     return true
   }
 
   function toggle(weekday: number) {
-    if (weekday > confirmableUntil || pending) return
+    if (weekday > confirmableUntil || frei.includes(weekday) || pending) return
     const next = new Set(done)
     const willBeDone = !next.has(weekday)
     if (willBeDone) next.add(weekday)
@@ -88,7 +91,7 @@ export default function DutyDayStrip({
     if (preview) return
     startTransition(async () => {
       try {
-        await toggleDutyCompletion(dutyId, weekday, willBeDone)
+        pruefe(await toggleDutyCompletion(dutyId, weekday, willBeDone))
         router.refresh()
       } catch {
         // Optimismus zurücknehmen und den Fehlschlag sichtbar machen, statt
@@ -111,7 +114,8 @@ export default function DutyDayStrip({
         {DAY_LABELS.map((label, i) => {
           const weekday = i + 1
           const isDone = done.has(weekday)
-          const isLocked = weekday > confirmableUntil
+          const istFrei = frei.includes(weekday)
+          const isLocked = weekday > confirmableUntil || istFrei
           const isToday = weekday === confirmableUntil && confirmableUntil > 0
           const disabled = isLocked || pending
           return (
@@ -130,7 +134,7 @@ export default function DutyDayStrip({
                     ? 'rgba(255,255,255,0.18)'
                     : isToday ? 'rgba(89,101,184,.10)' : '#F3F0EA',
               }}
-              aria-label={`${label} ${isDone ? 'erledigt' : isLocked ? 'noch nicht möglich' : 'offen'}`}
+              aria-label={`${label} ${isDone ? 'erledigt' : istFrei ? 'schulfrei' : isLocked ? 'noch nicht möglich' : 'offen'}`}
               aria-pressed={isDone}
             >
               <span className={`text-[10.5px] font-bold ${
@@ -142,7 +146,7 @@ export default function DutyDayStrip({
                 }`}
                 style={{ fontVariationSettings: `'FILL' ${isDone ? 1 : 0}` }}
               >
-                {isDone ? 'check_circle' : 'radio_button_unchecked'}
+                {isDone ? 'check_circle' : istFrei ? 'remove' : 'radio_button_unchecked'}
               </span>
             </button>
           )

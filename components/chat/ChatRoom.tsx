@@ -13,6 +13,7 @@
  * Eingabefeld noch die letzte Nachricht verdeckt.
  */
 
+import Fenster from '@/components/ui/Fenster'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -1153,19 +1154,13 @@ function Sperre({ art, pauseText, oeffnet }: { art: 'aus' | 'pause' | 'nacht' | 
 // ── Blatt von unten ──────────────────────────────────────────────────────
 
 function BlattRahmen({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [onClose])
   return (
-    <div className="absolute inset-0 z-30 flex items-end md:items-center justify-center" role="dialog" aria-modal="true">
-      <button aria-label="Schließen" onClick={onClose} className="kein-tap absolute inset-0 bg-black/35 modal-backdrop" />
-      <div className="modal-panel relative w-full md:w-[440px] max-h-[85%] overflow-y-auto bg-white rounded-t-[28px] md:rounded-[28px] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[0_-10px_40px_rgba(20,40,45,.2)]">
-        <div className="mx-auto w-10 h-1.5 rounded-full bg-kh-border mb-3 md:hidden" />
-        {children}
-      </div>
-    </div>
+    <Fenster label="Auswahl" onClose={onClose}
+      huelle="modal-backdrop fixed inset-0 z-[120] flex items-end md:items-center justify-center bg-black/35"
+      panel="modal-panel relative w-full md:w-[440px] max-h-[85dvh] overflow-y-auto bg-white rounded-t-[28px] md:rounded-[28px] px-3 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[0_-10px_40px_rgba(20,40,45,.2)]">
+      <div className="mx-auto w-10 h-1.5 rounded-full bg-kh-border mb-3 md:hidden" />
+      {children}
+    </Fenster>
   )
 }
 

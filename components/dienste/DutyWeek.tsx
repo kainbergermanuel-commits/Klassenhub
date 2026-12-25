@@ -1,5 +1,10 @@
 'use client'
 
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { melde } from '@/components/ui/Meldungen'
+import { addDaysISO, jetztWien } from '@/lib/date'
+import { freieDiensttage } from '@/lib/duty'
+import { schulfrei, wocheFrei } from '@/lib/ferien'
 import { Hinweis } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
@@ -39,8 +44,18 @@ export default function DutyWeek({
   const [editDuty, setEditDuty] = useState<Duty | null>(null)
   const [randomizing, setRandomizing] = useState(false)
 
+  const { confirm, dialog } = useConfirm()
+
   async function randomAssign() {
     if (randomizing) return
+    // Überschreibt eine vorhandene Einteilung: nur mit Rückfrage.
+    if (duties.length > 0) {
+      const ok = await confirm({
+        title: 'Dienste neu auslosen?', message: 'Für diese Woche sind schon Kinder eingeteilt. Die Standarddienste werden neu verteilt, die bisherige Einteilung geht verloren.',
+        confirmLabel: 'Neu auslosen', icon: 'shuffle',
+      })
+      if (!ok) return
+    }
     setRandomizing(true)
     const shuffled = [...students].sort(() => Math.random() - 0.5)
     const supabase = createClient()
@@ -51,7 +66,7 @@ export default function DutyWeek({
       name,
       picks: shuffled.slice(i * 2, i * 2 + 2).map(s => s.id),
     })).filter(r => r.picks.length > 0)
-    await Promise.all(rows.map(r =>
+    const antworten = await Promise.all(rows.map(r =>
       supabase.from('duties').upsert({
         class_id: classId,
         week_start: weekStart,
@@ -61,15 +76,22 @@ export default function DutyWeek({
       }, { onConflict: 'class_id,week_start,duty_name' })
     ))
     setRandomizing(false)
+    if (antworten.some(a => a.error)) melde('Nicht alle Dienste konnten gespeichert werden. Bitte noch einmal versuchen.')
     router.refresh()
   }
 
   const studentMap = Object.fromEntries(students.map(s => [s.id, s]))
   const assignedStudentIds = [...new Set(duties.flatMap(d => d.assignee_ids))]
 
-  async function deleteDuty(id: string) {
+  async function deleteDuty(duty: Duty) {
+    const ok = await confirm({
+      title: 'Dienst löschen?', message: `„${duty.duty_name}“ wird für diese Woche entfernt, auch die Haken der Kinder. Das lässt sich nicht rückgängig machen.`,
+      confirmLabel: 'Löschen', tone: 'danger', icon: 'delete',
+    })
+    if (!ok) return
     const supabase = createClient()
-    await supabase.from('duties').delete().eq('id', id)
+    const { data, error } = await supabase.from('duties').delete().eq('id', duty.id).select('id')
+    if (error || !data?.length) { melde('Löschen fehlgeschlagen. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
 
@@ -84,9 +106,11 @@ export default function DutyWeek({
     myDuties.flatMap(d => doneMap[`${d.id}:${highlightStudentId}`] ?? [])
   )
   const showOwnProgress = myDuties.length > 0
+  const freieTage = freieDiensttage(weekStart)
+  const ferien = wocheFrei(weekStart)
 
   const weekStartDate = new Date(`${weekStart}T00:00:00`)
-  const todayMidnight = new Date(); todayMidnight.setHours(0, 0, 0, 0)
+  const todayMidnight = jetztWien(); todayMidnight.setHours(0, 0, 0, 0)
   const weekDays = Array.from({ length: 5 }, (_, i) => {
     const d = new Date(weekStartDate); d.setDate(d.getDate() + i)
     return {
@@ -95,11 +119,13 @@ export default function DutyWeek({
       passed: d.getTime() < todayMidnight.getTime(),
       isToday: d.getTime() === todayMidnight.getTime(),
       confirmed: myDoneDays.has(i + 1),
+      frei: schulfrei(addDaysISO(i, weekStartDate)),
     }
   })
 
   return (
     <>
+      {dialog}
       <div className="flex items-center justify-between mb-5 flex-wrap gap-2.5">
         <PageHeader icon="cleaning_services" title="Dienste" subtitle={weekLabel} gradient="from-kh-violet to-[#7C86D6]" className="" />
         {role === 'teacher' && (
@@ -127,6 +153,7 @@ export default function DutyWeek({
         {weekDays.map((d, i) => (
           <div
             key={i}
+            title={d.frei ?? undefined}
             className={`flex items-center justify-center gap-1 px-2.5 max-md:px-1 py-1 rounded-full text-[12px] font-semibold border transition-colors ${
               showOwnProgress && d.confirmed
                 ? 'bg-kh-teal-light text-kh-teal border-transparent'
@@ -139,7 +166,8 @@ export default function DutyWeek({
           >
             <span>{d.label}</span>
             <span className="opacity-60">{d.date}</span>
-            {showOwnProgress && (
+            {d.frei && <span className="text-[11px]">frei</span>}
+            {showOwnProgress && !d.frei && (
               <span className="msym text-[14px]" style={{ fontVariationSettings: `'FILL' ${d.confirmed ? 1 : 0}` }}>
                 {d.confirmed ? 'check_circle' : 'radio_button_unchecked'}
               </span>
@@ -152,6 +180,8 @@ export default function DutyWeek({
           {role === 'parent' ? 'Bestätigte Diensttage des Kindes.' : 'Deine bestätigten Diensttage.'}
         </p>
       )}
+
+      {ferien && <Hinweis className="mb-5">Diese Woche ist frei ({ferien}). Es gibt keinen Dienst.</Hinweis>}
 
       <Hinweis className="mb-5">
         Die Dienste werden in der Regel nach dem Zufallsprinzip vergeben. Gerne darf sich ein nicht-zugeteiltes Kind anbieten, um mit jemandem den Dienst zu tauschen. Mithelfen ist in jedem Fall erlaubt und gerne gesehen.
@@ -213,8 +243,8 @@ export default function DutyWeek({
                           {s.full_name.split(' ')[0]}
                           {/* Lehrer:innen sehen den Bestätigungsstand je Kind —
                               bisher gab es dafür nirgends einen Ort. */}
-                          {role === 'teacher' && (
-                            <span className="text-[10.5px] font-extrabold opacity-70 tabular-nums">{doneCount}/5</span>
+                          {role === 'teacher' && !ferien && (
+                            <span className="text-[10.5px] font-extrabold opacity-70 tabular-nums">{doneCount}/{5 - freieTage.length}</span>
                           )}
                         </span>
                       )
@@ -230,6 +260,7 @@ export default function DutyWeek({
                         dutyId={duty.id}
                         doneWeekdays={doneMap[`${duty.id}:${userId}`] ?? []}
                         confirmableUntil={confirmableUntil}
+                        frei={freieTage}
                         preview={isPreview}
                         tone="onTeal"
                       />
@@ -238,17 +269,17 @@ export default function DutyWeek({
                 </div>
 
                 {role === 'teacher' && (
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all duration-150 flex-shrink-0">
+                  <div className="flex items-center -mt-2 -mr-2 flex-shrink-0">
                     <button
                       onClick={() => { setEditDuty(duty); setShowModal(true) }}
-                      className="msym text-[19px] text-[#CBD5D3] hover:text-kh-teal transition-colors"
+                      className="msym text-[19px] w-10 h-10 rounded-full text-kh-muted/80 hover:text-kh-teal hover:bg-kh-page transition-colors"
                       aria-label={`${duty.duty_name} bearbeiten`}
                     >
                       edit
                     </button>
                     <button
-                      onClick={() => deleteDuty(duty.id)}
-                      className="msym text-[19px] text-[#CBD5D3] hover:text-kh-red transition-colors"
+                      onClick={() => deleteDuty(duty)}
+                      className="msym text-[19px] w-10 h-10 rounded-full text-kh-muted/80 hover:text-kh-red hover:bg-kh-page transition-colors"
                       aria-label={`${duty.duty_name} löschen`}
                     >
                       delete

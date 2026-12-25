@@ -1,7 +1,8 @@
 'use client'
 
+import { fehlertext } from '@/lib/meldung'
+import Fenster from '@/components/ui/Fenster'
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import {
   removePushSubscription, sendTestPush,
   loadNotificationPrefs, setNotificationPref,
@@ -65,7 +66,7 @@ export default function PushSettingsCard({ rolle, mitFlamme = true }: { rolle: '
       setStatus(res.status)
       if (res.error) setMessage(res.error)
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Aktivieren fehlgeschlagen')
+      setMessage(fehlertext(e, 'Aktivieren fehlgeschlagen'))
     } finally {
       setBusy(false)
     }
@@ -162,7 +163,7 @@ export default function PushSettingsCard({ rolle, mitFlamme = true }: { rolle: '
         </button>
       </div>
       {/* Portal: die Glaskarte (backdrop-filter) fängt sonst position:fixed ein */}
-      {info && createPortal(<PushInfo du={du} onClose={() => setInfo(false)} />, document.body)}
+      {info && <PushInfo du={du} onClose={() => setInfo(false)} />}
 
       {status === 'loading' && <p className="text-sm text-kh-muted">Wird geprüft …</p>}
 
@@ -238,8 +239,9 @@ function PushInfo({ onClose, du }: { onClose: () => void; du: boolean }) {
     ['power_settings_new', 'Jederzeit aus', 'Mit „Ausschalten“ ist sofort Ruhe. Die Auswahl bleibt für später gespeichert.'],
   ]
   return (
-    <div className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="push-info-titel" onClick={onClose}>
-      <div className="modal-panel w-full max-w-[380px] max-h-[90vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]" onClick={e => e.stopPropagation()}>
+    <Fenster label="So funktionieren Benachrichtigungen" onClose={onClose}
+      huelle="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
+      panel="modal-panel w-full max-w-[380px] max-h-[90vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
         <h2 id="push-info-titel" className="font-extrabold text-[18px] text-kh-dark text-center">So funktionieren Benachrichtigungen</h2>
         <div className="flex flex-col gap-2 mt-4">
           {punkte.map(([icon, titel, text]) => (
@@ -255,7 +257,6 @@ function PushInfo({ onClose, du }: { onClose: () => void; du: boolean }) {
           ))}
         </div>
         <button type="button" onClick={onClose} className="mt-4 w-full px-4 py-2.5 rounded-full gradient-teal text-white text-[13.5px] font-extrabold tap">Verstanden</button>
-      </div>
-    </div>
+    </Fenster>
   )
 }

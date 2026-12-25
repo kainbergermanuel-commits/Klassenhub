@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { adminResetPassword, adminDeleteUser, adminUpdateTeacherClasses } from '@/app/actions/adminManagement'
@@ -35,9 +37,9 @@ export default function AdminManageBar({
   async function handleReset() {
     setLoading('reset')
     try {
-      const { password } = await adminResetPassword(profileId)
+      const { password } = pruefe(await adminResetPassword(profileId))
       setNewPassword(password)
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 
@@ -52,12 +54,12 @@ export default function AdminManageBar({
     setLoading('classes')
     setClassError(null)
     try {
-      await adminUpdateTeacherClasses(profileId, selectedClassIds, primaryClassId)
+      pruefe(await adminUpdateTeacherClasses(profileId, selectedClassIds, primaryClassId))
       router.refresh()
       setClassSaved(true)
       setTimeout(() => { setClassSaved(false); setEditingClasses(false) }, 1200)
     } catch (e) {
-      setClassError((e as Error).message ?? 'Unbekannter Fehler')
+      setClassError(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     }
     setLoading(null)
   }
@@ -76,9 +78,9 @@ export default function AdminManageBar({
     if (!confirmDelete) { setConfirmDelete(true); return }
     setLoading('delete')
     try {
-      await adminDeleteUser(profileId)
+      pruefe(await adminDeleteUser(profileId))
       router.refresh()
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(null)
   }
 

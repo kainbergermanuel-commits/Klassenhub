@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung, type Ergebnis } from '@/lib/meldung'
 import { ABENTEUER_AN } from '@/lib/abenteuer'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth, getParentChildren } from '@/lib/auth'
@@ -12,12 +13,12 @@ import { hwForStudent } from '@/lib/homeworkScope'
 export async function confirmHomeworkCompletion(
   homeworkId: string,
   studentId: string,
-): Promise<{ reachedMilestone: number | null }> {
+): Promise<Ergebnis<{ reachedMilestone: number | null }>> { return alsErgebnis(async () => {
   const { profile } = await getAuth()
-  if (!profile || profile.role !== 'parent') throw new Error('Unauthorized')
+  if (!profile || profile.role !== 'parent') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
   // Besitzprüfung gegen ALLE verknüpften Kinder, nicht nur das Hauptkind.
   const kind = (await getParentChildren(profile.id)).find(k => k.id === studentId)
-  if (!kind) throw new Error('Not your child')
+  if (!kind) throw new Meldung('Dieses Kind gehört nicht zu diesem Konto.')
 
   const supabase = await createClient()
   const { error } = await supabase
@@ -32,17 +33,17 @@ export async function confirmHomeworkCompletion(
   // Schwelle (5/10/15/20) frisch überschritten hat (für die Jubel-Anzeige).
   const reachedMilestone = await recordReachedMilestones(supabase, studentId, kind.class_id ?? null, profile.id, [homeworkId])
   return { reachedMilestone }
-}
+}) }
 
 /** Bestätigt alle übergebenen (noch offenen) HÜ-Erledigungen des Kindes auf einmal. */
 export async function confirmAllHomeworkCompletions(
   homeworkIds: string[],
   studentId: string,
-): Promise<{ reachedMilestone: number | null }> {
+): Promise<Ergebnis<{ reachedMilestone: number | null }>> { return alsErgebnis(async () => {
   const { profile } = await getAuth()
-  if (!profile || profile.role !== 'parent') throw new Error('Unauthorized')
+  if (!profile || profile.role !== 'parent') throw new Meldung('Dafür fehlt die Berechtigung. Bitte neu anmelden.')
   const kind = (await getParentChildren(profile.id)).find(k => k.id === studentId)
-  if (!kind) throw new Error('Not your child')
+  if (!kind) throw new Meldung('Dieses Kind gehört nicht zu diesem Konto.')
   if (homeworkIds.length === 0) return { reachedMilestone: null }
 
   const supabase = await createClient()
@@ -57,7 +58,7 @@ export async function confirmAllHomeworkCompletions(
 
   const reachedMilestone = await recordReachedMilestones(supabase, studentId, kind.class_id ?? null, profile.id, homeworkIds)
   return { reachedMilestone }
-}
+}) }
 
 async function recordReachedMilestones(
   supabase: Awaited<ReturnType<typeof createClient>>,

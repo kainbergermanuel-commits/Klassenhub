@@ -20,8 +20,8 @@ function secretMatches(given: string | null, expected: string | undefined): bool
  *  - neue Erinnerungen → Eltern, sofort (in der Ruhezeit 20–7 Uhr gewartet)
  *  - Gut zu wissen     → Eltern: neuer Vorschlag, Angabe läuft bald aus
  *  - 18:00 So–Do       → Eltern: alles für morgen in einem Push
- *  - 7:15 Mo–Fr        → Lehrpersonen: Morgen-Briefing
- *  - 17:00 So–Do       → Kinder: Morgen fällig (Do: Flamme)
+ *  - 7:15 Schultag     → Lehrpersonen: Morgen-Briefing
+ *  - 17:00 vor Schultag→ Kinder: Morgen fällig (Do: Flamme)
  *
  * Jeder Push wird vor dem Versand in push_log „beansprucht“ (Schlüssel als
  * Primärschlüssel): läuft der Cron doppelt, geht trotzdem nichts zweimal raus.
@@ -42,8 +42,8 @@ export async function POST(req: Request) {
   const db = createServiceClient()
   const plaene: GeplanterPush[] = [...await planeNeueErinnerungen(db, datum), ...await planeGutZuWissen(db, datum)]
   if (vorabendDran(minuten, wochentag)) plaene.push(...await planeVorabend(db, datum, plusTage(datum, 1)))
-  if (briefingDran(minuten, wochentag)) plaene.push(...await planeBriefing(db, datum, wochentag))
-  if (kinderDran(minuten, wochentag)) plaene.push(...await planeKinder(db, datum, flammeTag(wochentag)))
+  if (briefingDran(minuten, datum)) plaene.push(...await planeBriefing(db, datum, wochentag))
+  if (kinderDran(minuten, datum)) plaene.push(...await planeKinder(db, datum, flammeTag(wochentag)))
 
   if (trocken) {
     return NextResponse.json({ datum, minuten, wochentag, trocken: true, plaene: plaene.map(p => ({ key: p.logKey, kind: p.kind, to: p.recipientIds.length, title: p.title, body: p.body })) })

@@ -17,7 +17,7 @@ import type { AchievementCounts } from '@/lib/achievements'
 import type { RucksackState } from '@/lib/rucksack'
 import type { GuideNote, ChronicleEntry } from '@/lib/heldenbuch'
 import type { Riddle } from '@/lib/riddles'
-import { greeting } from '@/lib/date'
+import { greeting, heuteLang } from '@/lib/date'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 
 interface DutyPartner {
@@ -73,7 +73,7 @@ export default function StudentHome({
   fullName, userId, classId, allHomework, reminders, myViewedIds, upcomingEvents, upcomingEventCount, myDuties, dutyConfirmableUntil, isPreview, streak, confirmedStreak, broken, pendingMilestone, classGoal, classGoalDone, season, quests, questWeekStart, riddles, weekPulse, guideNote, noteGuideIcon, preferredGuideIcon, chronicle, guildSection, achievementCounts, rucksack, adventureUnlocked,
 }: StudentHomeProps) {
   const firstName = fullName.split(' ')[0]
-  const today = new Date().toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = heuteLang()
   // Kontextabhängige Reihenfolge (Manuels Entscheidung): offene HÜ = Dringlichkeit
   // vor Motivation, Hausübungen-Karte springt an die erste Stelle (Desktop UND
   // Mobile — ein einheitliches Prinzip statt getrennter Regeln pro Breakpoint).

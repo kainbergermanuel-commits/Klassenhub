@@ -39,6 +39,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   const [notfall, setNotfall] = useState(vorhanden?.notfall ?? false)
   const [bis, setBis] = useState<string | null>(vorhanden && vorhanden.valid_until >= heute ? vorhanden.valid_until : null)
   const [ja, setJa] = useState(false)
+  const startText = useRef(body)
   // Kalender nur auf Wunsch: „getippt“ klappt ihn gleich auf.
   const [eigenesDatum, setEigenesDatum] = useState<'nein' | 'vorhanden' | 'getippt'>(
     bis && ![plusTage(heute, 7), plusTage(heute, 30), ende].includes(bis) ? 'vorhanden' : 'nein')
@@ -127,7 +128,7 @@ export default function AngabeDialog({ rolle, kinder, heute, vorhanden, eingewil
   }
 
   return (
-    <Blatt titel={info.titel} untertitel={eltern ? `Angabe zu ${vorname}` : 'Vorschlag an die Familie'} icon={info.icon} farbe={info.farbe} onClose={onClose}
+    <Blatt titel={info.titel} untertitel={eltern ? `Angabe zu ${vorname}` : 'Vorschlag an die Familie'} icon={info.icon} farbe={info.farbe} onClose={onClose} geaendert={body !== startText.current}
       onZurueck={vorhanden ? undefined : () => setArt(null)}
       fuss={
         <>

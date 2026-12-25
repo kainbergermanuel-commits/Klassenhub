@@ -1,3 +1,5 @@
+import { istSchultag } from '../woche.ts'
+
 // Reine Regeln für zeitgesteuerte Push-Nachrichten (ohne Datenbank, testbar:
 // lib/push/zeitplan.test.mjs). Der Cron-Endpunkt läuft alle 15 Minuten und
 // fragt hier, was gerade dran ist.
@@ -36,9 +38,9 @@ export const BRIEFING_START = 7 * 60 + 15   // 7:15
 export const VORABEND_START = 18 * 60       // 18:00
 export const KINDER_START = 17 * 60         // 17:00
 
-/** Morgen-Briefing nur an Schultagen (Mo–Fr). */
-export function briefingDran(minuten: number, wochentag: number): boolean {
-  return wochentag <= 5 && imFenster(minuten, BRIEFING_START)
+/** Morgen-Briefing nur an Schultagen (nicht am Wochenende, nicht in den Ferien). */
+export function briefingDran(minuten: number, datum: string): boolean {
+  return istSchultag(datum) && imFenster(minuten, BRIEFING_START)
 }
 
 /** Vorabend-Hinweis So–Do: am nächsten Tag ist Schule. */
@@ -93,10 +95,10 @@ export function vorabendText(titel: string[]): string | null {
   return eindeutig.length ? zeile(eindeutig) : null
 }
 
-/** Kinder um 17 Uhr, So–Do (am Freitag ist für Montag noch Zeit, das
- *  kommt am Sonntag). */
-export function kinderDran(minuten: number, wochentag: number): boolean {
-  return (wochentag <= 4 || wochentag === 7) && imFenster(minuten, KINDER_START)
+/** Kinder um 17 Uhr, wenn am nächsten Tag Schule ist (am Freitag ist für
+ *  Montag noch Zeit, das kommt am Sonntag; in den Ferien am letzten Abend). */
+export function kinderDran(minuten: number, datum: string): boolean {
+  return istSchultag(plusTage(datum, 1)) && imFenster(minuten, KINDER_START)
 }
 
 /** Donnerstag: der letzte Abend, an dem sich die Wochenflamme noch retten lässt. */

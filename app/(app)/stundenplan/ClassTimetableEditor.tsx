@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
 import { useState, useRef, useEffect, useTransition } from 'react'
 import { saveClassTimetableEntry, pushClassTimetable } from '@/app/actions/classTimetable'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
@@ -55,14 +57,14 @@ export default function ClassTimetableEditor({ entries, subjects, lastPushedAt }
     setPopup(null)
     setPushResult(null)
     try {
-      await saveClassTimetableEntry(day, slot, subject ?? '')
+      pruefe(await saveClassTimetableEntry(day, slot, subject ?? ''))
       setGrid(prev => {
         const next = new Map(prev)
         if (subject) next.set(k, subject)
         else next.delete(k)
         return next
       })
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.')) }
     setSaving(null)
   }
 
@@ -78,7 +80,7 @@ export default function ClassTimetableEditor({ entries, subjects, lastPushedAt }
     setPushResult(null)
     startPushing(async () => {
       try {
-        const { studentCount } = await pushClassTimetable()
+        const { studentCount } = pruefe(await pushClassTimetable())
         setPushResult({ ok: true, count: studentCount })
       } catch {
         setPushResult({ ok: false })
@@ -238,7 +240,7 @@ export default function ClassTimetableEditor({ entries, subjects, lastPushedAt }
           <span className="msym text-[14px]">schedule</span>
           Zuletzt gesendet: {pushResult?.ok
             ? 'gerade eben'
-            : new Date(lastPushedAt!).toLocaleString('de-AT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
+            : new Date(lastPushedAt!).toLocaleString('de-AT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' })}
         </p>
       )}
     </div>

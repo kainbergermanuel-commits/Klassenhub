@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import Fenster from '@/components/ui/Fenster'
+import { useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import Avatar from '@/components/ui/Avatar'
 import { isHwForStudent } from '@/lib/homeworkScope'
@@ -42,24 +42,26 @@ interface StudentRow {
  */
 export default function HomeworkStudentsPopup({ hw }: { hw: EyeHomework }) {
   const [open, setOpen] = useState(false)
+  const [fehler, setFehler] = useState(false)
   const [students, setStudents] = useState<StudentRow[] | null>(null)
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
 
   const openPopup = useCallback(async () => {
     setOpen(true)
+    setFehler(false)
     // Bei jedem Öffnen neu laden. Hakt ein Kind zwischendurch ab, wäre eine
     // einmal gecachte Liste dauerhaft falsch — die Karte wird durch
     // router.refresh() nicht neu erzeugt. Die alte Liste bleibt so lange
     // stehen, bis die neue da ist, deshalb kein Flackern.
     const supabase = createClient()
-    const [{ data: allStudents }, { data: completions }, { data: extensions }] = await Promise.all([
+    const [{ data: allStudents, error: f1 }, { data: completions, error: f2 }, { data: extensions, error: f3 }] = await Promise.all([
       supabase.from('profiles').select('id, full_name, avatar_color, avatar_seed, avatar_hair_color, avatar_skin_color').eq('class_id', hw.class_id).eq('role', 'student').order('full_name'),
       supabase.from('homework_completions').select('student_id,confirmed_by_parent_at').eq('homework_id', hw.id),
       // Verlängerungen sind für die Lehrkraft sichtbar (Transparenz statt
       // stiller Ausnahme, siehe supabase/feature-hw-extension.sql).
       supabase.from('homework_extensions').select('student_id,extra_days').eq('homework_id', hw.id),
     ])
+    // Ohne diese Prüfung stünden bei einem Ladefehler alle unter „Nicht gemacht“.
+    if (f1 || f2 || f3) { setFehler(true); return }
     const doneIds = new Set((completions ?? []).map(c => c.student_id))
     const confirmedIds = new Set((completions ?? []).filter(c => c.confirmed_by_parent_at).map(c => c.student_id))
     const extraById = new Map((extensions ?? []).map(e => [e.student_id, e.extra_days]))
@@ -78,9 +80,10 @@ export default function HomeworkStudentsPopup({ hw }: { hw: EyeHomework }) {
   return (
     <>
       <button onClick={openPopup} aria-label="Wer hat die Hausübung gemacht?" className="msym text-[17px] text-kh-teal/60 hover:text-kh-teal transition-colors leading-none">visibility</button>
-      {open && mounted && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div className="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+      {open && (
+        <Fenster label="Wer hat die Hausübung gemacht?" onClose={() => setOpen(false)}
+      huelle="modal-backdrop fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4 bg-black/30 backdrop-blur-sm"
+      panel="modal-panel bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl max-h-[88dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-3">
                 <div
@@ -93,7 +96,12 @@ export default function HomeworkStudentsPopup({ hw }: { hw: EyeHomework }) {
               </div>
               <button onClick={() => setOpen(false)} aria-label="Schließen" className="msym text-2xl text-kh-muted hover:text-kh-dark transition-colors">close</button>
             </div>
-            {students === null ? (
+            {fehler ? (
+              <div role="alert" className="text-center py-8 text-[14px] font-semibold text-[#B23F30]">
+                Die Liste konnte nicht geladen werden.
+                <button type="button" onClick={openPopup} className="block mx-auto mt-3 text-kh-teal font-bold">Noch einmal versuchen</button>
+              </div>
+            ) : students === null ? (
               <div className="text-center py-8 text-kh-muted text-sm">Lädt…</div>
             ) : (
               <div className="flex flex-col gap-4">
@@ -148,9 +156,7 @@ export default function HomeworkStudentsPopup({ hw }: { hw: EyeHomework }) {
                 )}
               </div>
             )}
-          </div>
-        </div>,
-        document.body,
+    </Fenster>
       )}
     </>
   )

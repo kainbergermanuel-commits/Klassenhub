@@ -1,5 +1,6 @@
 'use client'
 
+import { fehlertext } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createParent } from '@/app/actions/userManagement'
@@ -24,7 +25,7 @@ export default function NeuesElternteilForm({ students }: { students: Student[] 
       if (res.ok) setResult(res)
       else setError(res.error)
     } catch (err) {
-      setError((err as Error).message)
+      setError(fehlertext(err, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.'))
     } finally {
       setLoading(false)
     }

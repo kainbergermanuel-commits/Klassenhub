@@ -1,5 +1,6 @@
 'use server'
 
+import { alsErgebnis, Meldung } from '@/lib/meldung'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -18,15 +19,15 @@ import { getEffectiveAuth } from '@/lib/previewAuth'
 
 async function requireTeacherClass(classId: string) {
   const { user, profile } = await getEffectiveAuth()
-  if (!user || !profile) throw new Error('Nicht angemeldet')
-  if (profile.role !== 'teacher') throw new Error('Keine Berechtigung')
-  if (!classId) throw new Error('Keine Klasse')
+  if (!user || !profile) throw new Meldung('Die Anmeldung ist abgelaufen. Bitte neu anmelden.')
+  if (profile.role !== 'teacher') throw new Meldung('Keine Berechtigung')
+  if (!classId) throw new Meldung('Keine Klasse')
   return user.id
 }
 
 export async function setSubjectDefaultExclusion(
   classId: string, studentId: string, subjectShort: string, excluded: boolean,
-) {
+) { return alsErgebnis(async () => {
   const userId = await requireTeacherClass(classId)
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,4 +45,4 @@ export async function setSubjectDefaultExclusion(
     if (error) throw new Error(error.message)
   }
   revalidatePath('/einstellungen')
-}
+}) }

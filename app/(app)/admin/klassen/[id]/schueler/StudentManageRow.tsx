@@ -1,5 +1,7 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext, type Ergebnis } from '@/lib/meldung'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Avatar from '@/components/ui/Avatar'
@@ -37,9 +39,9 @@ export default function StudentManageRow({ student: s, classId, otherClasses }: 
 
   function close() { setMode(null); setOpen(false) }
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<Ergebnis>) {
     setLoading(true)
-    try { await fn(); router.refresh(); close() } catch {}
+    try { pruefe(await fn()); router.refresh(); close() } catch (e) { melde(fehlertext(e, 'Das hat nicht geklappt. Bitte noch einmal versuchen.')) }
     setLoading(false)
   }
 
@@ -61,6 +63,7 @@ export default function StudentManageRow({ student: s, classId, otherClasses }: 
           {open && <div className="fixed inset-0 z-10" onClick={close} />}
           <button
             onClick={() => setOpen(o => !o)}
+            aria-label={`${s.full_name} verwalten`}
             className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-kh-page transition text-kh-muted"
           >
             <span className="msym text-[20px]">more_vert</span>
@@ -110,7 +113,7 @@ export default function StudentManageRow({ student: s, classId, otherClasses }: 
           <button
             onClick={async () => {
               setLoading(true)
-              try { const { password } = await adminResetPassword(s.id); setNewPassword(password) } catch {}
+              try { const { password } = pruefe(await adminResetPassword(s.id)); setNewPassword(password) } catch (e) { melde(fehlertext(e, 'Das Passwort konnte nicht zurückgesetzt werden.')) }
               setLoading(false)
             }}
             disabled={loading}

@@ -1,10 +1,12 @@
 'use client'
 
+import { useConfirm } from '@/components/ui/ConfirmDialog'
+import { melde } from '@/components/ui/Meldungen'
 import { AbschnittsBadge, ABSCHNITT_FARBE } from '@/components/ui/Abschnitt'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
-import { daysUntil } from '@/lib/date'
+import { daysUntil, todayISO } from '@/lib/date'
 import AddReminderModal from './AddReminderModal'
 import PageHeader from '@/components/layout/PageHeader'
 import type { Reminder, Role, SpecialRole } from '@/lib/types'
@@ -40,21 +42,32 @@ export default function ReminderList({ reminders, role, specialRole, userId, cla
   const canCreate = role === 'teacher' || specialRole === 'klassensprecher' || specialRole === 'stv_klassensprecher'
   const isPendingCreator = role !== 'teacher'
 
-  const today = new Date(); today.setHours(0,0,0,0)
+  const { confirm, dialog } = useConfirm()
+  const today = todayISO()
   const pending = reminders.filter(r => r.status === 'pending')
   const published = reminders.filter(r => r.status === 'published')
-  const upcoming = published.filter(r => new Date(r.event_date) >= today)
-  const past = published.filter(r => new Date(r.event_date) < today)
+  const upcoming = published.filter(r => r.event_date >= today)
+  // Neueste zuerst: gezeigt werden nur die letzten fünf.
+  const past = published.filter(r => r.event_date < today).sort((a, b) => b.event_date.localeCompare(a.event_date))
 
   async function deleteReminder(id: string) {
+    const r = reminders.find(x => x.id === id)
+    const ok = await confirm({
+      title: 'Erinnerung löschen?', message: `„${r?.title ?? 'Diese Erinnerung'}“ verschwindet für alle. Das lässt sich nicht rückgängig machen.`,
+      confirmLabel: 'Löschen', tone: 'danger', icon: 'delete',
+    })
+    if (!ok) return
     const supabase = createClient()
-    await supabase.from('reminders').delete().eq('id', id)
+    // Mit Rückgabezeile: eine abgewiesene Löschung meldet sonst keinen Fehler.
+    const { data, error } = await supabase.from('reminders').delete().eq('id', id).select('id')
+    if (error || !data?.length) { melde('Löschen fehlgeschlagen. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
 
   async function confirmReminder(id: string) {
     const supabase = createClient()
-    await supabase.from('reminders').update({ status: 'published' }).eq('id', id)
+    const { error } = await supabase.from('reminders').update({ status: 'published' }).eq('id', id)
+    if (error) { melde('Bestätigen fehlgeschlagen. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
 
@@ -62,12 +75,18 @@ export default function ReminderList({ reminders, role, specialRole, userId, cla
     if (viewedSet.has(reminderId)) return
     setViewedSet(prev => new Set([...prev, reminderId]))
     const supabase = createClient()
-    await supabase.from('reminder_views').upsert({ reminder_id: reminderId, student_id: userId })
+    const { error } = await supabase.from('reminder_views').upsert({ reminder_id: reminderId, student_id: userId })
+    if (error) {
+      setViewedSet(prev => new Set([...prev].filter(x => x !== reminderId)))
+      melde('Konnte nicht gespeichert werden. Bitte noch einmal versuchen.')
+      return
+    }
     router.refresh()
   }
 
   return (
     <>
+      {dialog}
       <div className="flex items-center justify-between mb-5 flex-wrap gap-2.5">
         <PageHeader icon="push_pin" title="Erinnerungen" subtitle={`${upcoming.length} bevorstehend`} gradient="from-[#2F86C5] to-[#56AEE6]" className="" />
         {canCreate && (
@@ -216,7 +235,8 @@ function ReminderCard({
           {canDelete && (
             <button
               onClick={() => onDelete(r.id)}
-              className="msym text-[18px] text-[#CBD5D3] hover:text-kh-red opacity-0 group-hover:opacity-100 transition-all duration-150 flex-shrink-0"
+              aria-label={`Erinnerung „${r.title}“ löschen`}
+              className="msym text-[19px] w-10 h-10 -mt-2 -mr-2 rounded-full text-kh-muted/80 hover:text-kh-red hover:bg-kh-page transition-colors flex-shrink-0"
             >
               delete
             </button>

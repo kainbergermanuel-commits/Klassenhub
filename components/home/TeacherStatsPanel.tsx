@@ -166,7 +166,7 @@ export default function TeacherStatsPanel({ stats }: { stats: TeacherStats }) {
               href="/dienste"
               icon="cleaning_services" iconColor="#0F8A82" barColor="#0F8A82"
               label="Dienste erledigt"
-              value={stats.dienste.weekStarted ? `${stats.dienste.done}/${stats.dienste.assigned}` : 'ab Montag'}
+              value={stats.dienste.weekStarted ? `${stats.dienste.done}/${stats.dienste.assigned}` : 'startet bald'}
               pct={dienstePct}
             />
           </StatTooltip>

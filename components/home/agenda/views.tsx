@@ -7,6 +7,8 @@
 
 import Link from 'next/link'
 import { type SupervisionBreak } from '@/lib/supervisionSlots'
+import { schulfrei } from '@/lib/ferien'
+import { addDaysISO } from '@/lib/date'
 import {
   slotStart, slotEnd, DAY_SHORT, DAY_FULL, fmtDayNum,
   SubjChip, ClassPill, LessonCell, SupervisionColumn, WeekNoteLine,
@@ -14,9 +16,11 @@ import {
 } from './shared'
 
 export function TagView({
-  weekday, tabLabel, entries, subjOf, dateLabel, showPlanningLinks, emptyMessage, classColorOf, planCount, onOpenPlanning, weekNote, supervisions,
+  weekday, frei, tabLabel, entries, subjOf, dateLabel, showPlanningLinks, emptyMessage, classColorOf, planCount, onOpenPlanning, weekNote, supervisions,
 }: {
   weekday: number
+  /** Name der Ferien oder des Feiertags, sonst null. */
+  frei: string | null
   tabLabel: string
   entries: Entry[]
   subjOf: (l: string) => Subject
@@ -29,11 +33,12 @@ export function TagView({
   weekNote: string | null
   supervisions: (SupervisionBreak & { location: string })[]
 }) {
-  if (weekday > 5) {
+  if (weekday > 5 || frei) {
     return (
       <div className="flex flex-col items-center justify-center text-center py-8">
         <span className="msym text-[34px] text-[#3E8DB8]/50 mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>weekend</span>
-        <p className="text-sm font-semibold text-kh-dark">{tabLabel} ist unterrichtsfrei</p>
+        {dateLabel && <p className="text-[12.5px] font-semibold text-kh-muted mb-0.5">{dateLabel}</p>}
+        <p className="text-sm font-semibold text-kh-dark">{tabLabel} ist {frei && frei !== 'schulautonom frei' ? `unterrichtsfrei: ${frei}` : frei ?? 'unterrichtsfrei'}</p>
         <p className="text-[12.5px] text-kh-muted mt-0.5">Wechsle zur Wochenansicht für die Übersicht.</p>
       </div>
     )
@@ -155,6 +160,7 @@ export function WocheView({
           const noteCount = dayPlanCount(day)
           const tappable = dayHasPlan(day)
           const isFocus = day === focusWeekday
+          const frei = schulfrei(addDaysISO(i, new Date(`${weekStart}T00:00:00`)))
           const Row = (
             <div
               className={`agenda-row grid items-center gap-x-1 rounded-xl px-1 py-2 transition-colors ${
@@ -172,7 +178,9 @@ export function WocheView({
                   </span>
                 )}
               </div>
-              {slots.map(s => {
+              {frei ? (
+                <span className="col-span-full col-start-2 h-10 rounded-lg bg-kh-border/20 flex items-center px-3 text-[12px] font-semibold text-kh-muted first-letter:uppercase">{frei}</span>
+              ) : slots.map(s => {
                 const e = byDaySlot.get(`${day}-${s}`)
                 return e ? (
                   <LessonCell

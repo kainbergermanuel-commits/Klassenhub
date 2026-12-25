@@ -1,5 +1,8 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import { pruefe, fehlertext } from '@/lib/meldung'
+import { jetztWien } from '@/lib/date'
 import { useState, useRef, useEffect } from 'react'
 import { saveTimetableEntry } from '@/app/actions/timetable'
 import { subjectShortStyle, SUBJECT_SHORT_CLASSES } from '@/lib/subjectShortFit'
@@ -127,7 +130,7 @@ export default function TimetableGrid({ entries, subjects, readonly = false, due
   // Heutige Spalte hervorheben — getDay(): So=0, Mo=1 … Sa=6; das Grid nutzt
   // 1–5 für Mo–Fr, am Wochenende gibt es kein Highlight. Client-seitig ist
   // hier richtig (lokale Zeitzone des Geräts = die Schulwoche des Kindes).
-  const todayCol = (() => { const d = new Date().getDay(); return d >= 1 && d <= 5 ? d : null })()
+  const todayCol = (() => { const d = jetztWien().getDay(); return d >= 1 && d <= 5 ? d : null })()
   const reminderByDay = new Map<number, string[]>()
   for (const m of reminderMarkers) {
     if (!reminderByDay.has(m.day)) reminderByDay.set(m.day, [])
@@ -165,14 +168,14 @@ export default function TimetableGrid({ entries, subjects, readonly = false, due
     setSaving(k)
     setPopup(null)
     try {
-      await saveTimetableEntry(day, slot, subject ?? '')
+      pruefe(await saveTimetableEntry(day, slot, subject ?? ''))
       setGrid(prev => {
         const next = new Map(prev)
         if (subject) next.set(k, subject)
         else next.delete(k)
         return next
       })
-    } catch {}
+    } catch (e) { melde(fehlertext(e, 'Speichern fehlgeschlagen. Bitte noch einmal versuchen.')) }
     setSaving(null)
   }
 

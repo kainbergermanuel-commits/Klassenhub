@@ -1,5 +1,6 @@
 'use client'
 
+import Fenster from '@/components/ui/Fenster'
 import { useEffect, useState } from 'react'
 
 /** Bis wann das Popup erscheint. Danach rendert es nichts mehr. Zum
@@ -99,13 +100,9 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
   const t = INHALT[variante]
 
   return (
-    <div
-      className="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="design-neu-titel"
-    >
-      <div className="modal-panel w-full max-w-[380px] max-h-[90vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
+    <Fenster label={t.titel} onClose={weg} danebenSchliesst={false}
+      huelle="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4 bg-kh-dark/40 backdrop-blur-sm"
+      panel="modal-panel w-full max-w-[380px] max-h-[90vh] overflow-y-auto ohne-scrollbalken rounded-3xl p-5 bg-white/90 backdrop-blur-xl ring-1 ring-white/70 shadow-[0_20px_50px_rgba(20,40,45,.35)]">
         <div className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-kh-teal bg-kh-teal/10">
             <span className="msym text-[14px]" style={{ fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
@@ -135,7 +132,6 @@ export default function DesignNeuPopup({ variante }: { variante: DesignVariante 
         >
           Alles klar
         </button>
-      </div>
-    </div>
+    </Fenster>
   )
 }

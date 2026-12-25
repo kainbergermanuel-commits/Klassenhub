@@ -1,5 +1,6 @@
 'use client'
 
+import { addDaysISO, todayISO, uhrzeit, WIEN } from '@/lib/date'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -49,21 +50,18 @@ function kindOf(m: Message, currentUserId: string): Kind {
 }
 
 function timeOf(iso: string) {
-  return new Date(iso).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' })
+  return uhrzeit(iso)
 }
 
 function dayKey(iso: string) {
-  const d = new Date(iso); d.setHours(0, 0, 0, 0)
-  return d.getTime()
+  return todayISO(new Date(iso))
 }
 
 function dayLabel(iso: string) {
-  const d = new Date(iso); d.setHours(0, 0, 0, 0)
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1)
-  if (d.getTime() === today.getTime()) return 'Heute'
-  if (d.getTime() === yesterday.getTime()) return 'Gestern'
-  return new Date(iso).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const tag = dayKey(iso)
+  if (tag === todayISO()) return 'Heute'
+  if (tag === addDaysISO(-1)) return 'Gestern'
+  return new Date(iso).toLocaleDateString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', timeZone: WIEN })
 }
 
 // URLs im Text klickbar machen und kuerzen (Domain + Pfadende), voller Link im href.
@@ -212,7 +210,7 @@ export default function MessageThread({ messages, side, currentUserId, senderNam
     )
   }
 
-  let lastDay: number | null = null
+  let lastDay: string | null = null
 
   return (
     <div className="flex flex-col gap-4 py-2 pr-5">
