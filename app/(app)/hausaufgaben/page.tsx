@@ -4,6 +4,7 @@ import { getEffectiveAuth } from '@/lib/previewAuth'
 import { resolveActiveChild } from '@/lib/auth'
 import HomeworkList from '@/components/homework/HomeworkList'
 import AnimateIn from '@/components/ui/AnimateIn'
+import { zaehleErledigungen } from '@/lib/hwZaehler'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
 import { todayISO, schoolYearStartISO, isOver, isActionable } from '@/lib/date'
 import { effectiveDueDate } from '@/lib/streak'
@@ -20,7 +21,7 @@ export default async function HomeworkPage() {
   // Fächer-Katalog parallel zur Hausübungsliste laden (Promise.all statt
   // sequenziellem Await) — kostet dadurch keine zusätzliche wahrgenommene
   // Ladezeit, nur ein 13-Zeilen-Query mehr im selben Bündel.
-  const [{ data: homeworkRaw }, subjects] = await Promise.all([
+  const [{ data: homeworkRaw }, subjects, zahlen, { data: studentRows }] = await Promise.all([
     supabase
       .from('homework')
       .select('*')
@@ -31,6 +32,10 @@ export default async function HomeworkPage() {
       .gte('due_date', schoolYearStartISO())
       .order('due_date', { ascending: true }),
     loadSubjectsCatalog(supabase),
+    profile.role === 'teacher' ? zaehleErledigungen(supabase, activeClassId, schoolYearStartISO()) : null,
+    // IDs statt nur der Anzahl: der Nenner unten wird je HÜ gebildet, weil
+    // einzelne Kinder von einer HÜ ausgenommen sein können.
+    supabase.from('profiles').select('id,full_name').eq('class_id', activeClassId).eq('role', 'student'),
   ])
 
   const homeworkAll = homeworkRaw ?? []
@@ -66,34 +71,18 @@ export default async function HomeworkPage() {
       ...extensionField(h, extMap),
     }))
   } else if (profile.role === 'teacher') {
-    // Erledigungen je HÜ — zusätzlich getrennt nach „bestätigt", weil nur
-    // die bestätigte Erledigung für Flamme und Klassenziel zählt. Ohne diese
-    // Unterscheidung sieht die Lehrkraft 20 „gemacht", während für das
-    // Abenteuer vielleicht nur 12 zählen.
-    const { data: counts } = await supabase
-      .from('homework_completions')
-      .select('homework_id,confirmed_by_parent_at')
-      .in('homework_id', homework.map(h => h.id))
-
-    const countMap: Record<string, number> = {}
-    const confirmedMap: Record<string, number> = {}
-    for (const c of counts ?? []) {
-      countMap[c.homework_id] = (countMap[c.homework_id] ?? 0) + 1
-      if (c.confirmed_by_parent_at) confirmedMap[c.homework_id] = (confirmedMap[c.homework_id] ?? 0) + 1
-    }
+    // Erledigungen je HÜ, getrennt nach „bestätigt“ (lib/hwZaehler.ts).
     // Kein extended_due_date für Lehrer: eine Verlängerung ist persönlich,
     // die Lehrkraft hat keine eigene Frist. Sie sieht sie im Schüler-Popup.
     homeworkWithStatus = homework.map(h => ({
       ...h,
       done: false,
-      completion_count: countMap[h.id] ?? 0,
-      confirmed_count: confirmedMap[h.id] ?? 0,
+      completion_count: zahlen?.get(h.id)?.erledigt ?? 0,
+      confirmed_count: zahlen?.get(h.id)?.bestaetigt ?? 0,
     }))
   } else {
     // parent: show child's completions
-    const { data: allStudents } = await supabase
-      .from('profiles').select('id,full_name').eq('class_id', activeClassId).eq('role', 'student')
-    const child = await resolveActiveChild(profile, allStudents ?? [])
+    const child = await resolveActiveChild(profile, studentRows ?? [])
     childId = child?.id ?? null
     const childDoneIds = new Set<string>()
     const childConfirmedIds = new Set<string>()
@@ -128,13 +117,6 @@ export default async function HomeworkPage() {
   const openCount = published.filter(h => !h.done && isActionable(h.due_date, today)).length
   const missedCount = published.filter(h => !h.done && isOver(h.due_date, today)).length
 
-  // IDs statt nur der Anzahl: der Nenner unten wird je HÜ gebildet, weil
-  // einzelne Kinder von einer HÜ ausgenommen sein können.
-  const { data: studentRows } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('class_id', activeClassId)
-    .eq('role', 'student')
   const studentIds = (studentRows ?? []).map(r => r.id)
 
   const subtitle =

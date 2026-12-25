@@ -5,6 +5,7 @@ import { briefingText, flammeText, morgenText, vorabendText, zeile } from './zei
 import { isHwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
 import { naechsterSchultag, vorherigerSchultag } from '@/lib/woche'
+import { alleZeilen } from '@/lib/alleZeilen'
 import { gutZuWissenFrei, zeigtMeineWoche } from '@/lib/vorschau'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { laeuftBaldAb, neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
@@ -200,14 +201,21 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
   const woche = montagVon(heute)
   const klassen = [...new Set(liste.map(k => k.class_id!))]
   const ids = liste.map(k => k.id)
-  const [{ data: hw }, { data: done }, { data: ext }, { data: aus }] = await Promise.all([
+  const [{ data: hw }, { data: ext }, { data: aus }] = await Promise.all([
     db.from('homework').select('id,class_id,due_date,subject,subject_short,title,excluded_student_ids')
       .in('class_id', klassen).eq('status', 'published').gte('due_date', heute).lte('due_date', plusTageISO(heute, 14)),
-    db.from('homework_completions').select('homework_id,student_id').in('student_id', ids),
     db.from('homework_extensions').select('homework_id,student_id,extra_days').in('student_id', ids),
     db.from('notification_prefs' as never).select('user_id,kind,enabled').in('user_id', ids).eq('kind', 'flamme') as unknown as Promise<{ data: { user_id: string; enabled: boolean }[] | null }>,
   ])
-  const erledigt = new Set((done ?? []).map((d: { homework_id: string; student_id: string }) => `${d.student_id}:${d.homework_id}`))
+  // Nur die Erledigungen zu genau diesen HÜ: das ganze Schuljahr aller Kinder
+  // liefe irgendwann über Supabase' 1000-Zeilen-Grenze, und dann käme ein Push
+  // zu längst erledigten Aufgaben.
+  const hwIds = ((hw ?? []) as Hue[]).map(h => h.id)
+  if (hwIds.length === 0) return []
+  const done = await alleZeilen<{ homework_id: string; student_id: string }>((von, bis) =>
+    db.from('homework_completions').select('homework_id,student_id').in('homework_id', hwIds).in('student_id', ids)
+      .order('homework_id').order('student_id').range(von, bis))
+  const erledigt = new Set(done.map(d => `${d.student_id}:${d.homework_id}`))
   const flammeAus = new Set((aus ?? []).filter(a => !a.enabled).map(a => a.user_id))
 
   const plaene: GeplanterPush[] = []

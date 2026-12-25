@@ -24,6 +24,7 @@ import { activeRiddles } from '@/lib/riddles'
 import { adventureUnlocked } from '@/lib/adventureStart'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
 import { ABENTEUER_AN } from '@/lib/abenteuer'
+import { zaehleErledigungen } from '@/lib/hwZaehler'
 import TeacherHome from '@/components/home/TeacherHome'
 import GutZuWissenPopup from '@/components/gutzuwissen/GutZuWissenPopup'
 import StudentHome from '@/components/home/StudentHome'
@@ -154,10 +155,9 @@ export default async function HomePage() {
     // Promise.resolve() startet die Supabase-Abfrage sofort (die Builder sind
     // träge und laufen erst beim ersten then()).
     const agendaWeekStart = getRelevantMondayOfWeek()
-    const allHwIds = homeworkAll.map(h => h.id)
-    const allCompletionsP = allHwIds.length > 0
-      ? Promise.resolve(supabase.from('homework_completions').select('homework_id,student_id,confirmed_by_parent_at').in('homework_id', allHwIds))
-      : Promise.resolve({ data: [] })
+    const zahlenP = zaehleErledigungen(supabase, activeClassId, schoolYearStart)
+    // Fehler erst dort melden, wo gewartet wird (sonst „unhandled rejection“).
+    zahlenP.catch(() => {})
     // Anwesenheitsverlauf fürs Statistik-Panel: Fehltage der letzten zwei Wochen.
     const statsAttendanceP = Promise.resolve(supabase.from('attendance' as never)
       .select('student_id,date,status').eq('class_id', activeClassId)
@@ -190,14 +190,10 @@ export default async function HomePage() {
         .select('day,break_slot,location').eq('teacher_id', user.id) as unknown as Promise<{ data: { day: number; break_slot: number; location: string }[] | null }>,
     ])
     const [
-      { count: studentCount },
-      { count: submittedCount },
       { data: allStudents },
       { data: attendanceRaw },
       subjects,
     ] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('class_id', activeClassId).eq('role', 'student'),
-      supabase.from('homework_completions').select('homework_id', { count: 'exact', head: true }).in('homework_id', homework.map(h => h.id)),
       supabase.from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').eq('class_id', activeClassId).eq('role', 'student'),
       // Anwesenheit für die Startkarte: heutige Einträge + alle offenen
       // Elternmeldungen in einem Rutsch (statt zwei Abfragen).
@@ -232,15 +228,12 @@ export default async function HomePage() {
       .filter(h => isOver(h.due_date, today) && !h.group_batch_id)
       .slice(0, 3)
 
-    const { data: allCompletions } = await allCompletionsP
+    const zahlen = await zahlenP
 
     const students = allStudents ?? []
 
-    const completionCountByHw = new Map<string, number>()
-    for (const c of allCompletions ?? []) {
-      completionCountByHw.set(c.homework_id, (completionCountByHw.get(c.homework_id) ?? 0) + 1)
-    }
-    const homeworkWithCounts = homework.map(h => ({ ...h, done: false, completion_count: completionCountByHw.get(h.id) ?? 0 }))
+    const erledigt = (id: string) => zahlen.get(id)?.erledigt ?? 0
+    const homeworkWithCounts = homework.map(h => ({ ...h, done: false, completion_count: erledigt(h.id) }))
 
     // ─── STATISTIK-PANEL (rechte Nav der Lehrer-Startseite) ─────────────────
     // Fünf Kennzahlen "auf einen Blick" — bewusst kollektive Anteile, kein
@@ -290,19 +283,14 @@ export default async function HomePage() {
     // einer HÜ ausgenommen, wäre eine vollständig erledigte HÜ sonst dauerhaft
     // als 87 Prozent ausgewiesen und die Quote könnte nie 100 erreichen.
     const hwHistory = pastHw.slice(0, 6).reverse()
-      .map(h => pctOfNum(completionCountByHw.get(h.id) ?? 0, studentCountForHw(h, studentIds)))
+      .map(h => pctOfNum(erledigt(h.id), studentCountForHw(h, studentIds)))
     const hwTrend = hwHistory.length >= 2
       ? hwHistory[hwHistory.length - 1] - hwHistory[hwHistory.length - 2]
       : 0
 
     // Offene Eltern-Bestätigungen zu bereits fälligen HÜ: abgegeben, aber die
     // Reise wächst nicht weiter, bis ein Elternteil bestätigt.
-    const pastHwIds = new Set(pastHw.map(h => h.id))
-    const statsUnconfirmed = (allCompletions ?? []).filter(c =>
-      pastHwIds.has(c.homework_id)
-      && studentIdSet.has(c.student_id)
-      && !(c as { confirmed_by_parent_at?: string | null }).confirmed_by_parent_at
-    ).length
+    const statsUnconfirmed = pastHw.reduce((n, h) => n + erledigt(h.id) - (zahlen.get(h.id)?.bestaetigt ?? 0), 0)
 
     // Aus demselben Grund summiert statt multipliziert: jede aktive HÜ steuert
     // nur so viele Plätze bei, wie sie Kinder betrifft.
@@ -313,7 +301,7 @@ export default async function HomePage() {
         history: attHistory,
       },
       homework: {
-        submitted: submittedCount ?? 0, slots: statsHwSlots, active: homework.length,
+        submitted: homework.reduce((n, h) => n + erledigt(h.id), 0), slots: statsHwSlots, active: homework.length,
         history: hwHistory, trend: hwTrend,
       },
       unconfirmed: statsUnconfirmed,
@@ -371,7 +359,7 @@ export default async function HomePage() {
           reminderViews={(statsReminderViews ?? []) as { reminder_id: string; student_id: string }[]}
           upcomingEvents={upcomingEvents}
           upcomingEventCount={upcomingEventCount ?? upcomingEvents.length}
-          recentHomework={recentHw.map(h => ({ ...h, completion_count: completionCountByHw.get(h.id) ?? 0 }))}
+          recentHomework={recentHw.map(h => ({ ...h, completion_count: erledigt(h.id) }))}
           attendancePendingReports={attendancePendingReports}
           absentToday={absentToday}
           students={students}

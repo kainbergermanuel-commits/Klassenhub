@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { getClass, getParentsOfStudents } from '@/lib/auth'
-import { todayISO, todayLocal } from '@/lib/date'
+import { todayISO, todayLocal, schoolYearStartISO } from '@/lib/date'
+import { alleZeilen } from '@/lib/alleZeilen'
 import { gutZuWissenFrei } from '@/lib/vorschau'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { SITUATIONEN } from '@/lib/gutZuWissen'
@@ -27,7 +28,7 @@ export default async function KlassePage({ searchParams }: { searchParams: Promi
 
   const [{ data: students }, { data: allHomework }] = await Promise.all([
     supabase.from('profiles').select('*').eq('class_id', activeClassId).eq('role', 'student').order('full_name'),
-    supabase.from('homework').select('*').eq('class_id', activeClassId).eq('status', 'published').order('due_date', { ascending: false }),
+    supabase.from('homework').select('*').eq('class_id', activeClassId).eq('status', 'published').gte('due_date', schoolYearStartISO()).order('due_date', { ascending: false }),
   ])
 
   const studentList = (students ?? []) as Profile[]
@@ -44,9 +45,11 @@ export default async function KlassePage({ searchParams }: { searchParams: Promi
   const hwIds = homeworkList.map(h => h.id)
   const completionsByStudent: Record<string, { homeworkId: string; completedAt: string; confirmedAt: string | null }[]> = {}
   if (hwIds.length > 0) {
-    const { data: completions } = await supabase
+    // Seitenweise: eine Klasse hat übers Jahr mehr als 1000 Erledigungen.
+    const completions = await alleZeilen<{ homework_id: string; student_id: string; completed_at: string; confirmed_by_parent_at: string | null }>((von, bis) => supabase
       .from('homework_completions').select('homework_id,student_id,completed_at,confirmed_by_parent_at').in('homework_id', hwIds)
-    for (const c of completions ?? []) {
+      .order('homework_id').order('student_id').range(von, bis))
+    for (const c of completions) {
       if (!completionsByStudent[c.student_id]) completionsByStudent[c.student_id] = []
       completionsByStudent[c.student_id].push({
         homeworkId: c.homework_id, completedAt: c.completed_at, confirmedAt: c.confirmed_by_parent_at,
