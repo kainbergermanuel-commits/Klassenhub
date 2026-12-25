@@ -32,6 +32,26 @@ function meansSignedOut(error: unknown): boolean {
 }
 
 /**
+ * Wer ist angemeldet? Prüft die Signatur des Tokens lokal (ES256), das spart
+ * bei jedem Klick eine Rundreise zum Auth-Server.
+ *
+ * Nur wenn das nicht glatt geht, entscheidet wie früher getUser(): Damit
+ * bleibt die Unterscheidung „abgemeldet“ gegen „Störung“ unverändert.
+ * Ein gelöschtes Konto fällt weiterhin sofort heraus, weil sein Profil fehlt.
+ */
+async function angemeldet(supabase: Awaited<ReturnType<typeof createClient>>): Promise<{ id: string; email?: string } | null> {
+  try {
+    const { data, error } = await supabase.auth.getClaims()
+    if (data?.claims?.sub) return { id: data.claims.sub, email: data.claims.email }
+    if (!error) return null // keine Session
+  } catch { /* unten genau nachfragen */ }
+
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error && !meansSignedOut(error)) throw new AuthUnavailableError(error.message)
+  return user
+}
+
+/**
  * Holt User + Profil einmal pro Request (dedupliziert via React cache),
  * sodass Layout und Seite nicht jeweils erneut die DB abfragen.
  *
@@ -42,8 +62,7 @@ function meansSignedOut(error: unknown): boolean {
  */
 export const getAuth = cache(async (): Promise<{ user: { id: string; email?: string } | null; profile: Profile | null }> => {
   const supabase = await createClient()
-  const { data: { user }, error } = await supabase.auth.getUser()
-  if (error && !meansSignedOut(error)) throw new AuthUnavailableError(error.message)
+  const user = await angemeldet(supabase)
   if (!user) return { user: null, profile: null }
 
   const { data: profile, error: profileError } = await supabase

@@ -21,8 +21,12 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Refresh session — do not redirect here to avoid loops in Next.js 16
-  await supabase.auth.getUser()
+  // Session erneuern, falls sie abläuft. Hier nie umleiten (Schleifen).
+  //
+  // getClaims statt getUser: prüft die Signatur des Tokens lokal, statt bei
+  // jedem Aufruf den Auth-Server zu fragen. Ein abgelaufenes Token erneuert es
+  // genauso. Fehler bewusst übergehen, die Entscheidung trifft lib/auth.ts.
+  try { await supabase.auth.getClaims() } catch { /* siehe lib/auth.ts */ }
 
   return supabaseResponse
 }
