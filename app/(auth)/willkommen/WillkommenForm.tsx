@@ -11,14 +11,18 @@ import Wordmark from '@/components/ui/Wordmark'
  *
  * Für Kinder ist der Passwortwechsel eine Empfehlung, keine Pflicht. Ein
  * erzwungener Wechsel würde bei Zehnjährigen verlässlich dazu führen, dass
- * ein Teil der Klasse am nächsten Morgen nicht mehr hineinkommt. Eltern und
- * Lehrpersonen vergeben dagegen immer ein eigenes: Ihre Konten sehen mehr,
- * und die ersten Startpasswörter ließen sich aus dem Namen erraten.
+ * ein Teil der Klasse am nächsten Morgen nicht mehr hineinkommt. Eltern
+ * vergeben immer ein eigenes, die ersten Startpasswörter ließen sich aus dem
+ * Namen erraten. Lehrpersonen bekommen eine Anleitung und dürfen ihr Passwort
+ * trotzdem behalten (Manuels Entscheidung vom 25.12.2026).
+ *
+ * `bekannt`: Lehrperson, die ClassHaven schon nutzt und nur wegen des
+ * Startpassworts noch einmal hier landet. Sie wird nicht neu begrüßt.
  */
 export default function WillkommenForm({
-  vorname, nachname, role,
-}: { vorname: string; nachname: string; role: Role }) {
-  const [schritt, setSchritt] = useState<'hallo' | 'passwort'>('hallo')
+  vorname, nachname, role, bekannt = false,
+}: { vorname: string; nachname: string; role: Role; bekannt?: boolean }) {
+  const [schritt, setSchritt] = useState<'hallo' | 'passwort'>(bekannt ? 'passwort' : 'hallo')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
@@ -163,7 +167,9 @@ export default function WillkommenForm({
               </div>
 
               <h1 className="text-2xl font-extrabold text-kh-dark mb-2 leading-tight">
-                {kind ? 'Willst du dein eigenes Passwort?' : 'Bitte vergeben Sie ein eigenes Passwort'}
+                {kind ? 'Willst du dein eigenes Passwort?'
+                  : lehrkraft ? 'Zeit für ein eigenes Passwort'
+                  : 'Bitte vergeben Sie ein eigenes Passwort'}
               </h1>
 
               <p className="text-[15px] text-kh-muted font-medium leading-relaxed mb-6">
@@ -174,8 +180,11 @@ export default function WillkommenForm({
                   </>
                 ) : lehrkraft ? (
                   <>
-                    Sie haben Zugriff auf die Daten Ihrer ganzen Klasse. Vergeben Sie deshalb bitte
-                    jetzt ein eigenes Passwort, das nur Sie kennen.
+                    {bekannt
+                      ? `Hallo ${vorname}! Sie verwenden noch das Startpasswort, und das lässt sich leicht erraten.`
+                      : 'Sie verwenden gerade das Startpasswort.'}{' '}
+                    Weil Sie in ClassHaven die Daten ganzer Klassen sehen, empfehlen wir ein eigenes.
+                    Das dauert nur eine Minute.
                   </>
                 ) : (
                   <>
@@ -184,6 +193,21 @@ export default function WillkommenForm({
                   </>
                 )}
               </p>
+
+              {lehrkraft && (
+                <ol className="mb-6 flex flex-col gap-3 text-[15px] text-kh-dark font-medium leading-snug">
+                  {[
+                    'Passwort ausdenken: mindestens 6 Zeichen, am besten zwei Wörter und eine Zahl. Nicht den eigenen Namen verwenden.',
+                    'Unten zweimal gleich eintippen und auf „Passwort speichern und starten“ tippen.',
+                    'Ab dann melden Sie sich mit dem neuen Passwort an. Ihr Benutzername bleibt gleich.',
+                  ].map((text, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="w-6 h-6 rounded-full bg-kh-teal-light text-kh-teal text-[13px] font-extrabold flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                      <span className="min-w-0">{text}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
 
               <form onSubmit={speichern} className="flex flex-col gap-3">
                 <div>
@@ -237,15 +261,20 @@ export default function WillkommenForm({
                   {saving ? 'Speichern…' : 'Passwort speichern und starten'}
                 </button>
 
-                {kind && (
+                {(kind || lehrkraft) && (
                   <button
                     type="button"
                     onClick={spaeter}
                     disabled={saving}
                     className="w-full py-2.5 text-[13px] font-bold text-kh-muted hover:text-kh-dark transition disabled:opacity-40"
                   >
-                    Passwort behalten und loslegen
+                    {lehrkraft ? 'Bisheriges Passwort behalten' : 'Passwort behalten und loslegen'}
                   </button>
+                )}
+                {lehrkraft && (
+                  <p className="text-[13px] text-kh-muted font-medium text-center leading-snug">
+                    Ändern geht später jederzeit unter Einstellungen.
+                  </p>
                 )}
               </form>
             </>
