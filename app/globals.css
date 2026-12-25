@@ -527,3 +527,9 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
    Karte lag sonst unter der nächsten Karte. Die Karte mit offenem Menü
    kommt nach vorne. */
 :is(.kh-card, .kh-card-flat, .kh-menu-karte):has([data-menu-offen]) { position: relative; z-index: 40; }
+
+/* Ladeansicht (app/(app)/loading.tsx): kurz warten, dann sanft einblenden. */
+.lade-geruest { opacity: 0; animation: lade-ein .2s ease-out .12s forwards, lade-puls 1.6s ease-in-out .4s infinite; }
+@keyframes lade-ein { to { opacity: 1; } }
+@keyframes lade-puls { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .lade-geruest { animation: lade-ein .01s .12s forwards; } }

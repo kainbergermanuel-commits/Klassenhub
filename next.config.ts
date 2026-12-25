@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { ABENTEUER_AN } from './lib/abenteuer'
 
 const nextConfig: NextConfig = {
   // Nur `next dev`: erlaubt das Testen am Handy über die WLAN-Adresse.
@@ -10,6 +11,8 @@ const nextConfig: NextConfig = {
   // eine eigene Subdomain. Läuft vor proxy.ts, braucht also keine Anmeldung.
   async redirects() {
     return [
+      // Alte Links ins Abenteuer (Lesezeichen, Push) führen zur Startseite.
+      ...(ABENTEUER_AN ? [] : [{ source: '/streaks/:pfad*', destination: '/', permanent: false }]),
       { source: '/training', destination: 'https://vokabeltrainer.kainberger-manuel.workers.dev', permanent: false },
       { source: '/training/:pfad*', destination: 'https://vokabeltrainer.kainberger-manuel.workers.dev/:pfad*', permanent: false },
     ]
