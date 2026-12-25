@@ -60,7 +60,7 @@ const INHALT: Record<DesignVariante, { titel: string; punkte: Punkt[] }> = {
     titel: 'Deine neue Startseite',
     punkte: [
       { icon: 'today', farbe: '#0F8A82', titel: 'Deine Woche', text: 'Oben steht, was heute dran ist. Darunter, was du heute üben kannst und was danach kommt.' },
-      { icon: 'local_fire_department', farbe: '#E06B2B', titel: 'Halte deine Flamme am Leben', text: 'Machst du alle Hausübungen einer Woche, wächst deine Flamme. Tipp auf die Flamme oben, dann siehst du, wie es geht.' },
+      { icon: 'local_fire_department', farbe: '#E06B2B', titel: 'Lass deine Flamme wachsen', text: 'Machst du alle Hausübungen einer Woche, wächst deine Flamme. Tipp auf das kleine Lagerfeuer, dann siehst du, wie es geht.' },
       GLAS,
     ],
   },

@@ -1,6 +1,6 @@
 /**
- * Die neue Flamme (Konzept vom 25.12.2026, zuerst nur 1t, siehe
- * lib/vorschau.ts neueFlamme). Löst lib/flamme.ts ab, sobald sie für alle gilt.
+ * Die neue Flamme (Konzept vom 25.12.2026, für alle Klassen, siehe
+ * lib/vorschau.ts neueFlamme). Löst lib/flamme.ts ab.
  *
  * Bild: Jede erledigte HÜ ist ein Stück Holz. Am Montag entscheidet das Holz
  * der vergangenen Schulwoche:

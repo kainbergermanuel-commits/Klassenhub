@@ -88,14 +88,9 @@ export function neuesMenue(classId: string | null | undefined): boolean {
   return !!classId
 }
 
-/**
- * Neue Flamme (lib/flammeNeu.ts): Lagerfeuer auf „Meine Woche“, reagiert auf
- * jeden Haken, geht nie mehr ganz aus. Andere Klassen behalten lib/flamme.ts.
- */
-const NEUE_FLAMME_KLASSEN = new Set<string>([
-  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t, seit 25.12.2026
-])
-
+/** Neue Flamme (lib/flammeNeu.ts): Lagerfeuer auf „Meine Woche“, reagiert auf
+ *  jeden Haken, geht nie mehr ganz aus. Seit 25.12.2026 in allen Klassen (zuerst
+ *  nur 1t). Zurück zur alten Flamme (lib/flamme.ts): hier false liefern. */
 export function neueFlamme(classId: string | null | undefined): boolean {
-  return !!classId && NEUE_FLAMME_KLASSEN.has(classId)
+  return !!classId
 }

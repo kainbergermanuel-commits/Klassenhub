@@ -186,14 +186,14 @@ const STATUS_WORT = { drin: 'im Feuer', offen: 'noch offen', verpasst: 'offen ge
 function Scheit({ h, frisch }: { h: Holz; frisch: boolean }) {
   return (
     <span
-      className={`h-6 w-full max-w-[64px] rounded-full flex items-center justify-center text-[11.5px] font-extrabold leading-none truncate ${frisch ? 'holz-rein' : ''}`}
+      className={`h-6 w-full max-w-[64px] rounded-full flex items-center justify-center text-[11.5px] font-extrabold leading-none overflow-hidden ${frisch ? 'holz-rein' : ''}`}
       style={h.status === 'drin'
         ? { background: 'linear-gradient(180deg, #F3A24C 0%, #C75B22 100%)', color: '#fff', textShadow: '0 1px 1px rgba(90,35,5,.55)', boxShadow: '0 2px 7px rgba(214,96,30,.38)' }
         : h.status === 'offen'
           ? { border: '1.75px dashed #A98A6B', color: '#735438', background: 'rgba(255,255,255,.55)' }
           : { background: 'rgba(124,138,137,.2)', color: '#5C6A69' }}
     >
-      {h.kurz}
+      <span className="truncate px-1 leading-[1.3]">{h.kurz}</span>
     </span>
   )
 }
