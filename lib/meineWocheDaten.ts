@@ -55,6 +55,7 @@ export async function ladeMeineWoche(opts: {
     { data: dutyCompletions },
     { data: partnerProfiles },
     { data: fehlRows },
+    { data: views },
   ] = await Promise.all([
     supabase.from('homework_completions').select('homework_id').eq('student_id', userId),
     supabase.from('homework_extensions').select('homework_id,extra_days').eq('student_id', userId),
@@ -73,6 +74,9 @@ export async function ladeMeineWoche(opts: {
     supabase.from('attendance' as never)
       .select('date').eq('student_id', userId).eq('status', 'entschuldigt')
       .gte('date', jahrStart) as unknown as Promise<{ data: { date: string }[] | null }>,
+    // Nur zu kommenden Erinnerungen dieser Klasse, in einem Zug mit dem Rest.
+    supabase.from('reminder_views').select('reminder_id,reminders!inner(event_date)')
+      .eq('student_id', userId).gte('reminders.event_date', heute) as unknown as Promise<{ data: { reminder_id: string }[] | null }>,
   ])
 
   const doneIds = new Set((completions ?? []).map(c => c.homework_id))
@@ -98,9 +102,6 @@ export async function ladeMeineWoche(opts: {
   })
 
   const meineReminder = (reminders ?? []).filter(r => fuerMich(r.target_student_ids))
-  const { data: views } = meineReminder.length > 0
-    ? await supabase.from('reminder_views').select('reminder_id').eq('student_id', userId).in('reminder_id', meineReminder.map(r => r.id))
-    : { data: [] as { reminder_id: string }[] }
   const gesehen = new Set((views ?? []).map(v => v.reminder_id))
 
   const { doneByDutyStudent } = buildDutyDone(myDutyRows, dutyCompletions ?? [], dutyWeekStart)

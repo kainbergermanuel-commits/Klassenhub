@@ -32,11 +32,11 @@ export default async function StundenplanPage(
   // Fächer-Katalog (Admin-verwaltet, siehe supabase/add-subjects-catalog.sql) —
   // für alle Rollen dieselbe Quelle, damit Lehrer-Vorlage und Kind-Ansicht nie
   // auseinanderlaufen können.
-  const { data: subjectRows } = await (supabaseCommon
+  const subjectsP = supabaseCommon
     .from('subjects' as never)
     .select('label,short,color')
-    .order('sort_order') as unknown as Promise<{ data: { label: string; short: string; color: string }[] | null }>)
-  const subjects = subjectRows ?? []
+    .order('sort_order')
+    .then(r => (r.data ?? []) as unknown as { label: string; short: string; color: string }[])
 
   // ─── LEHRER: eigener Plan + Standard-Stundenplan der Klasse ────────────────
   // Zwei verschiedene Achsen unter einem Umschalter (kein eigener Route):
@@ -48,7 +48,7 @@ export default async function StundenplanPage(
     if (!activeClassId) redirect('/')
     const view = (await searchParams).ansicht === 'klasse' ? 'klasse' : 'mein'
 
-    const [{ data: teacherEntries }, { data: templateEntries }, { data: pushRow }, { data: supervisionRows }, klass] = await Promise.all([
+    const [{ data: teacherEntries }, { data: templateEntries }, { data: pushRow }, { data: supervisionRows }, klass, subjects] = await Promise.all([
       (supabaseCommon
         .from('teacher_timetable_entries' as never)
         .select('day,slot,subject,class_label')
@@ -73,6 +73,7 @@ export default async function StundenplanPage(
         .eq('teacher_id', user.id)
         .order('day').order('break_slot') as unknown as Promise<{ data: { day: number; break_slot: number; location: string }[] | null }>),
       getClass(activeClassId),
+      subjectsP,
     ])
 
     const tabs = [
@@ -166,12 +167,6 @@ export default async function StundenplanPage(
   }
 
   const supabase = supabaseCommon
-  const { data: entries } = await (supabase
-    .from('timetable_entries' as never)
-    .select('day,slot,subject')
-    .eq('student_id', studentId)
-    .order('day').order('slot') as unknown as Promise<{ data: { day: number; slot: number; subject: string }[] | null }>)
-
   const isReadonly = profile.role === 'parent'
 
   // HÜ-Marker: offene Hausübungen dieser Woche pro Wochentag+Fach, für die
@@ -180,35 +175,46 @@ export default async function StundenplanPage(
   const friday = addDaysISO(4, new Date(`${monday}T00:00:00`))
   const today = todayISO()
 
-  const { data: studentProfile } = await supabase
-    .from('profiles').select('class_id').eq('id', studentId).single()
-  const classId = studentProfile?.class_id ?? null
+  const ab = monday <= today ? today : monday
 
-  let dueMarkers: { day: number; subject: string; title: string; done: boolean }[] = []
-  if (classId) {
-    const { data: weekHomework } = await supabase
+  // Alles in einer Runde. Die Klasse folgt schon dem gewählten Kind
+  // (getEffectiveAuth), die Erledigungen kommen gleich mit der HÜ mit.
+  const [subjects, { data: entries }, { data: weekHomework }, { data: weekReminders }] = await Promise.all([
+    subjectsP,
+    supabase
+      .from('timetable_entries' as never)
+      .select('day,slot,subject')
+      .eq('student_id', studentId)
+      .order('day').order('slot') as unknown as Promise<{ data: { day: number; slot: number; subject: string }[] | null }>,
+    activeClassId ? supabase
       .from('homework')
-      .select('id,subject,title,due_date,excluded_student_ids')
-      .eq('class_id', classId)
+      .select('id,subject,title,due_date,excluded_student_ids,homework_completions(student_id)')
+      .eq('class_id', activeClassId)
       // Nur freigegebene HÜ — eine noch nicht bestätigte Einreichung darf
       // keine Stunde markieren (siehe Kommentar in app/(app)/page.tsx).
       .eq('status', 'published')
-      .gte('due_date', monday <= today ? today : monday)
+      .gte('due_date', ab)
       .lte('due_date', friday)
+      .eq('homework_completions.student_id', studentId) as unknown as Promise<{ data: { id: string; subject: string; title: string; due_date: string; excluded_student_ids: string[]; homework_completions: { student_id: string }[] }[] | null }>
+      : Promise.resolve({ data: null }),
+    activeClassId ? supabase
+      .from('reminders')
+      .select('event_date,title')
+      .eq('class_id', activeClassId)
+      .gte('event_date', ab)
+      .lte('event_date', friday)
+      : Promise.resolve({ data: null }),
+  ])
 
+  let dueMarkers: { day: number; subject: string; title: string; done: boolean }[] = []
+  if (weekHomework) {
     // Die Marker gelten immer für EIN Kind, also auch nur dessen HÜ. In der
     // Lehrer-Vorschau filtert die RLS nicht (siehe lib/previewAuth.ts).
     const homework = hwForStudent(weekHomework ?? [], studentId)
-    const hwIds = homework.map(h => h.id)
-    const { data: completions } = hwIds.length > 0
-      ? await supabase.from('homework_completions').select('homework_id').eq('student_id', studentId).in('homework_id', hwIds)
-      : { data: [] }
-    const doneIds = new Set((completions ?? []).map(c => c.homework_id))
-
     dueMarkers = homework
       .map(h => {
         const dayOffset = Math.round((new Date(`${h.due_date}T00:00:00`).getTime() - new Date(`${monday}T00:00:00`).getTime()) / 86400000)
-        return { day: dayOffset + 1, subject: h.subject, title: h.title, done: doneIds.has(h.id) }
+        return { day: dayOffset + 1, subject: h.subject, title: h.title, done: h.homework_completions.length > 0 }
       })
       .filter(m => m.day >= 1 && m.day <= 5)
   }
@@ -217,15 +223,8 @@ export default async function StundenplanPage(
   // statt an einer einzelnen Fach-Zelle. RLS filtert Targeting/Sichtbarkeit
   // (target_student_ids, status=published) bereits serverseitig pro Nutzer.
   let reminderMarkers: { day: number; title: string }[] = []
-  if (classId) {
-    const { data: weekReminders } = await supabase
-      .from('reminders')
-      .select('event_date,title')
-      .eq('class_id', classId)
-      .gte('event_date', monday <= today ? today : monday)
-      .lte('event_date', friday)
-
-    reminderMarkers = (weekReminders ?? [])
+  if (weekReminders) {
+    reminderMarkers = weekReminders
       .map(r => {
         const dayOffset = Math.round((new Date(`${r.event_date}T00:00:00`).getTime() - new Date(`${monday}T00:00:00`).getTime()) / 86400000)
         return { day: dayOffset + 1, title: r.title }

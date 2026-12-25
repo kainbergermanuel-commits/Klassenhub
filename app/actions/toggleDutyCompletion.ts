@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+// Kein revalidatePath: Die Antwort enthielte sonst schon die ganze neue Seite, und
+// alle Aufrufer laden danach mit router.refresh() selbst neu, also zweimal.
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { confirmableWeekday } from '@/lib/duty'
@@ -51,7 +52,4 @@ export async function toggleDutyCompletion(dutyId: string, weekday: number, done
     if (error) throw new Error(error.message)
   }
 
-  revalidatePath('/')
-  revalidatePath('/streaks')
-  revalidatePath('/dienste')
 }

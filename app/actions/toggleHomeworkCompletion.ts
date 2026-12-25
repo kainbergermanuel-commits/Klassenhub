@@ -1,6 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+// Kein revalidatePath: Die Antwort enthielte sonst schon die ganze neue Seite, und
+// alle Aufrufer laden danach mit router.refresh() selbst neu, also zweimal.
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAuth } from '@/lib/auth'
@@ -38,8 +39,6 @@ export async function toggleHomeworkCompletion(homeworkId: string, done: boolean
       .delete()
       .match({ homework_id: homeworkId, student_id: profile.id })
     if (error) throw new Error(error.message)
-    revalidatePath('/')
-    revalidatePath('/hausaufgaben')
     return { autoConfirmed: false }
   }
 
@@ -68,7 +67,5 @@ export async function toggleHomeworkCompletion(homeworkId: string, done: boolean
     if (confirmError) throw new Error(confirmError.message)
   }
 
-  revalidatePath('/')
-  revalidatePath('/hausaufgaben')
   return { autoConfirmed: veteran }
 }

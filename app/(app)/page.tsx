@@ -71,12 +71,21 @@ export default async function HomePage() {
   }
 
   const supabase = await createClient()
-  const klass = await getClass(activeClassId)
-
   const today = todayISO()
   const dutyWeekStart = getRelevantMondayOfWeek()
   const schoolYearStart = schoolYearStartISO()
   const currentSeason = today.slice(0, 7)
+
+  // Eltern: hängt von nichts aus der ersten Runde ab, also gleich mitstarten.
+  const elternP = profile.role === 'parent' ? Promise.all([
+    supabase.from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').eq('class_id', activeClassId).eq('role', 'student'),
+    // Offene Bestätigungen im Mitteilungsheft, über alle Kinder der Familie.
+    supabase.from('messages').select('id,body,created_at,class_id')
+      .eq('parent_id', user.id).eq('requires_ack', true)
+      .is('acknowledged_at', null).is('deleted_at', null),
+    getParentChildren(user.id),
+  ]) : null
+  elternP?.catch(() => {})
 
   const [
     { data: homeworkRaw },
@@ -85,6 +94,7 @@ export default async function HomePage() {
     { data: eventsRaw },
     { count: upcomingEventCount },
     { data: classGoalRow },
+    klass,
   ] = await Promise.all([
     // Ganzes Schuljahr statt nur "bevorstehend" — deckt alle drei Rollen-Zweige
     // ab, die sonst je eine eigene, überlappende Schuljahres-Abfrage gestellt
@@ -120,6 +130,7 @@ export default async function HomePage() {
     ABENTEUER_AN
       ? supabase.from('class_goals').select('target,reward').eq('class_id', activeClassId).eq('season', currentSeason).maybeSingle()
       : Promise.resolve({ data: null }),
+    getClass(activeClassId),
   ])
 
   const classGoal = classGoalRow ? { target: classGoalRow.target, reward: classGoalRow.reward } : null
@@ -831,18 +842,10 @@ export default async function HomePage() {
 
   // ─── PARENT ─────────────────────────────────────────────────────────────────
   if (profile.role === 'parent') {
-    const { data: allStudents } = await supabase
-      .from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').eq('class_id', activeClassId).eq('role', 'student')
+    const [{ data: allStudents }, { data: offeneZeilen }, kinder] = await elternP!
     const child = await resolveActiveChild(profile, allStudents ?? [])
       ?? allStudents?.[0] // preview fallback: use first student
 
-    // Offene Bestätigungen im Mitteilungsheft, über alle Kinder der Familie.
-    const [{ data: offeneZeilen }, kinder] = await Promise.all([
-      supabase.from('messages').select('id,body,created_at,class_id')
-        .eq('parent_id', user.id).eq('requires_ack', true)
-        .is('acknowledged_at', null).is('deleted_at', null),
-      getParentChildren(user.id),
-    ])
     const heftOffen = offeneBestaetigungen(offeneZeilen ?? [], kinder, activeClassId)
 
     // ─── TESTGELÄNDE Eltern-Woche (nur Klassen aus lib/vorschau.ts) ───────
