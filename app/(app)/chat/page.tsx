@@ -13,7 +13,8 @@ const PROFIL_SPALTEN = 'id,full_name,avatar_color,avatar_seed,avatar_hair_color,
 
 export default async function ChatPage() {
   const { user, profile, activeClassId } = await getEffectiveAuth()
-  if (!user) redirect('/login')
+  // Ohne Anmeldung liefert getEffectiveAuth einen leeren Nutzer und kein Profil.
+  if (!user.id || !profile) redirect('/login')
   // Eltern haben im Chat nichts verloren: Es ist der Raum der Kinder.
   if (profile.role === 'parent' || !activeClassId) redirect('/')
   const status = chatStatus(activeClassId)
