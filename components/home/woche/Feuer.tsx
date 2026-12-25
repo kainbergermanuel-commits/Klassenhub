@@ -85,12 +85,14 @@ const SCHEITE: [number, number, number][] = [
   [70, 106, -14], [70, 105, 15], [62, 101, -34], [78, 101, 33], [70, 99, 4], [70, 108, 0],
 ]
 
-function FeuerSzene({ wochen, drin, gesamt, waechst = true, lodern = 0, className = '' }: {
+function FeuerSzene({ wochen, drin, gesamt, waechst = true, nah = false, lodern = 0, className = '' }: {
   wochen: number
   drin: number
   gesamt: number
   /** Kann diese Woche noch voll werden (nichts verpasst)? */
   waechst?: boolean
+  /** Enger Ausschnitt für die kleine Kachel. */
+  nah?: boolean
   /** Zähler: jede Änderung lässt die Flamme einmal auflodern. */
   lodern?: number
   className?: string
@@ -111,7 +113,7 @@ function FeuerSzene({ wochen, drin, gesamt, waechst = true, lodern = 0, classNam
   const spitze = 104 - 95 * k
 
   return (
-    <svg viewBox="0 0 140 130" preserveAspectRatio="xMidYMax meet" aria-hidden="true" className={`overflow-visible ${className}`}>
+    <svg viewBox={nah ? '15 11 110 110' : '0 0 140 130'} preserveAspectRatio="xMidYMax meet" aria-hidden="true" className={`overflow-visible ${className}`}>
       <defs>
         <linearGradient id={`${id}h`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#2B4468" /><stop offset=".5" stopColor="#5F6E98" /><stop offset=".8" stopColor="#E3A98B" />
@@ -265,45 +267,35 @@ export function FeuerKarte({ heute, userId }: { heute: string; userId: string })
 
   const satz = (rueck && rueckblickSatz(feuer.verlauf, feuer.woche.montag)) || feuerSatz(z, feuer.wochen)
   const lodern = (impuls?.n ?? 0) + extra
+  // In der Zeile nur das Ergebnis, der Rest steht im Popup.
+  const zeile = rueck ? satz.text.match(/^.*?HÜ\./)?.[0] ?? satz.text : null
 
   return (
-    <section aria-label="Deine Flamme" className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-3 sm:p-4 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FFF6E8 0%, #FEFEFC 100%)' }}>
-      <div className="grid grid-cols-[112px_minmax(0,1fr)] sm:grid-cols-[190px_minmax(0,1fr)] gap-x-3.5 sm:gap-x-5 gap-y-3 items-center">
-        <button type="button" onClick={() => setOffen(true)} aria-label="Deine Flamme genauer ansehen" className="tap relative h-[116px] sm:h-[172px] sm:row-span-2 rounded-xl overflow-hidden">
-          <FeuerSzene wochen={wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} lodern={lodern} className="absolute inset-0 w-full h-full" />
-        </button>
-
-        <div aria-live="polite" className={`min-w-0 transition-opacity duration-200 ${bereit ? '' : 'opacity-0'}`}>
-          <h2 className="font-extrabold text-[17px] sm:text-[18px] text-kh-dark leading-snug text-balance">{satz.titel}</h2>
-          <p className="text-[13.5px] text-kh-dark/80 font-medium mt-0.5 leading-snug">{satz.text}</p>
-          {rueck ? (
-            <button type="button" onClick={weiter} className="tap mt-2 rounded-full gradient-teal px-4 h-9 text-[13px] font-bold text-white">Weiter</button>
-          ) : (
-            <button type="button" onClick={() => setOffen(true)} className="tap -ml-1 mt-0.5 h-9 px-1 inline-flex items-center gap-0.5 text-[13px] font-bold text-[#0A5F5A]">
-              {feuer.wochen > 0 ? `Stufe: ${STUFEN[feuer.stufe].name}` : 'So geht es'}
-              <span className="msym text-[18px]">chevron_right</span>
-            </button>
+    <section aria-label="Deine Flamme">
+      {/* Bewusst nur eine schmale Zeile: Die Hausübungen sind die Hauptsache,
+          Tage, Stufen und Regel kommen erst beim Antippen (Manuel 25.12.). */}
+      <button type="button" onClick={() => { setOffen(true); if (rueck) weiter() }} className="home-glass glass-dicht tap w-full flex items-center gap-3 rounded-2xl p-2 pr-3 text-left bg-white/80 shadow-[0_4px_12px_rgba(20,40,45,.07)]">
+        <span className="relative w-[52px] h-[52px] flex-shrink-0 rounded-xl overflow-hidden">
+          <FeuerSzene nah wochen={wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} lodern={lodern} className="absolute inset-0 w-full h-full" />
+        </span>
+        <span aria-live="polite" className={`flex-1 min-w-0 transition-opacity duration-200 ${bereit ? '' : 'opacity-0'}`}>
+          <span className="block font-bold text-[14.5px] text-kh-dark leading-snug">{satz.titel}</span>
+          {zeile ? (
+            <span className="block text-[12.5px] font-medium text-kh-dark/75 mt-0.5">{zeile}</span>
+          ) : z.gesamt > 0 && (
+            <span className="flex items-center gap-2 mt-1">
+              <span aria-hidden className="flex gap-[3px]">
+                {[...feuer.woche.holz].sort((a, b) => Number(b.status === 'drin') - Number(a.status === 'drin')).map((h, n) => (
+                  <span key={n} className="w-[7px] h-3.5 rounded-full transition-colors duration-500" style={h.status === 'drin' ? { background: 'linear-gradient(180deg, #F3A24C, #C75B22)' } : h.status === 'offen' ? { boxShadow: 'inset 0 0 0 1.5px #A98A6B' } : { background: 'rgba(124,138,137,.4)' }} />
+                ))}
+              </span>
+              <span className="text-[12.5px] font-semibold text-kh-dark/75">{z.drin} von {z.gesamt} HÜ</span>
+            </span>
           )}
-        </div>
-
-        <div className="col-span-2 sm:col-span-1 min-w-0">
-          {z.gesamt > 0 && (
-            <>
-              <div className="flex items-baseline justify-between mb-1.5 text-[12.5px] font-bold text-kh-dark/75">
-                <span>Holz diese Woche</span>
-                <span><b className="text-[15px] font-extrabold text-[#8F3A10]">{z.drin}</b> von {z.gesamt}</span>
-              </div>
-              <HolzDerWoche heute={heute} holz={feuer.woche.holz} frischId={impuls?.id ?? null} />
-            </>
-          )}
-          {vorrat > 0 && (
-            <p className={`text-[12.5px] font-semibold text-kh-dark/75 ${z.gesamt > 0 ? 'mt-2.5' : ''}`}>
-              Vorgearbeitet: {vorrat === 1 ? '1 Stück Holz liegt' : `${vorrat} Stück Holz liegen`} schon für später bereit.
-            </p>
-          )}
-        </div>
-      </div>
-      {offen && <FeuerPopup feuer={feuer} onClose={() => setOffen(false)} />}
+        </span>
+        <span className="msym text-[20px] text-kh-dark/60 flex-shrink-0">chevron_right</span>
+      </button>
+      {offen && <FeuerPopup feuer={feuer} heute={heute} onClose={() => setOffen(false)} />}
     </section>
   )
 }
@@ -316,11 +308,13 @@ const REGELN = [
   { anteil: .25, titel: 'Weniger', text: 'Sie wird etwas kleiner. Ganz aus geht sie nie.' },
 ]
 
-function FeuerPopup({ feuer, onClose }: { feuer: Feuer; onClose: () => void }) {
+function FeuerPopup({ feuer, heute, onClose }: { feuer: Feuer; heute: string; onClose: () => void }) {
   const z = zaehle(feuer.woche.holz)
   const brennt = feuer.wochen > 0
+  const satz = feuerSatz(z, feuer.wochen)
   const ziel = bisNaechsteStufe(feuer.wochen)
   const wochen = feuer.verlauf.slice(-6)
+  const vorrat = feuer.vorrat.filter(h => h.status === 'drin').length
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -331,7 +325,7 @@ function FeuerPopup({ feuer, onClose }: { feuer: Feuer; onClose: () => void }) {
   return createPortal(
     <div className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Deine Flamme" className="modal-panel w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="overflow-hidden"><FeuerSzene wochen={feuer.wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} className="block w-full h-[190px]" /></div>
+        <div className="overflow-hidden"><FeuerSzene wochen={feuer.wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} className="block w-full h-[150px]" /></div>
         <div className="p-5">
           <h3 className="font-extrabold text-[21px] text-kh-dark tracking-tight leading-tight">{brennt ? STUFEN[feuer.stufe].name : 'Dein erstes Feuer'}</h3>
           <p className="mt-1 text-[14px] font-medium text-kh-dark/80 leading-snug">
@@ -340,6 +334,12 @@ function FeuerPopup({ feuer, onClose }: { feuer: Feuer; onClose: () => void }) {
               : 'Das ist die höchste Stufe. Stark!'}
             {feuer.rekord > feuer.wochen && stufeFuer(feuer.rekord) > feuer.stufe ? ` Deine größte bisher: ${STUFEN[stufeFuer(feuer.rekord)].name}.` : ''}
           </p>
+
+          <div className="mt-4 rounded-2xl bg-[#FBF5EC] p-3">
+            <p className="text-[14px] font-medium text-kh-dark/85 leading-snug"><b className="font-extrabold text-kh-dark">{satz.titel}{/[!?]$/.test(satz.titel) ? '' : '.'}</b> {satz.text}</p>
+            {z.gesamt > 0 && <div className="mt-3"><HolzDerWoche heute={heute} holz={feuer.woche.holz} frischId={null} /></div>}
+            {vorrat > 0 && <p className="mt-2 text-[13px] font-medium text-kh-dark/75">Vorgearbeitet: {vorrat === 1 ? '1 Stück Holz liegt' : `${vorrat} Stück Holz liegen`} schon für später bereit.</p>}
+          </div>
 
           <ol className="mt-4 grid grid-cols-5 items-end">
             {STUFEN.slice(1).map((s, i) => {
