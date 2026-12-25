@@ -13,7 +13,7 @@
  * Bewusst nicht: Rangliste, Preise, tägliche Serien, Vorwürfe.
  */
 
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STUFEN, stufeFuer } from '@/lib/flamme'
 import {
@@ -30,11 +30,12 @@ interface FeuerStand {
   impuls: { id: string; n: number } | null
   melde: (id: string, done: boolean, still?: boolean) => void
   holzText: (id: string) => string | null
+  ansicht: ReturnType<typeof useAnsicht>
 }
 const Kontext = createContext<FeuerStand | null>(null)
 export const useFeuer = () => useContext(Kontext)
 
-export function FeuerProvider({ feuer: vomServer, children }: { feuer: Feuer; children: React.ReactNode }) {
+export function FeuerProvider({ feuer: vomServer, heute, userId, children }: { feuer: Feuer; heute: string; userId: string; children: React.ReactNode }) {
   // Haken, die der Server noch nicht zurückgemeldet hat.
   const [lokal, setLokal] = useState<Record<string, boolean>>({})
   const [impuls, setImpuls] = useState<FeuerStand['impuls']>(null)
@@ -53,19 +54,27 @@ export function FeuerProvider({ feuer: vomServer, children }: { feuer: Feuer; ch
   }, [vomServer, lokal])
 
   const melde = useCallback((id: string, done: boolean, still = false) => {
+    // `still` = Speichern gescheitert: Vormerkung ganz weg, dann gilt wieder der
+    // Server. Bliebe sie stehen, überdeckte sie spätere echte Haken.
+    if (still) {
+      setLokal(alt => { const neu = { ...alt }; delete neu[id]; return neu })
+      return
+    }
     setLokal(alt => ({ ...alt, [id]: done }))
-    if (done && !still) setImpuls(alt => ({ id, n: (alt?.n ?? 0) + 1 }))
+    if (done) setImpuls(alt => ({ id, n: (alt?.n ?? 0) + 1 }))
   }, [])
 
-  const wert = useMemo<FeuerStand>(() => ({
-    feuer, impuls, melde,
+  const ansicht = useAnsicht(feuer, impuls, heute, userId)
+
+  const wert: FeuerStand = {
+    feuer, impuls, melde, ansicht,
     holzText: id => {
       if (feuer.vorrat.some(h => h.id === id)) return 'Holz für nächste Woche liegt bereit'
       if (!feuer.woche.holz.some(h => h.id === id)) return null
       const z = zaehle(feuer.woche.holz)
       return z.drin === z.gesamt ? 'Alles Holz ist im Feuer!' : `Holz im Feuer: ${z.drin} von ${z.gesamt}`
     },
-  }), [feuer, impuls, melde])
+  }
 
   return <Kontext.Provider value={wert}>{children}</Kontext.Provider>
 }
@@ -209,16 +218,14 @@ function HolzDerWoche({ heute, holz, frischId }: { heute: string; holz: Holz[]; 
   )
 }
 
-// ─── Karte ──────────────────────────────────────────────────────────────────
+// ─── Anzeige ────────────────────────────────────────────────────────────────
 
-export function FeuerKarte({ heute, userId }: { heute: string; userId: string }) {
-  const stand = useFeuer()!
-  const { feuer, impuls } = stand
+/** Was gerade zu sehen ist. Sitzt im Provider, weil es zwei Ansichten gibt
+ *  (Handy: Zeile, Computer: Karte rechts) und beide dasselbe zeigen müssen. */
+function useAnsicht(feuer: Feuer, impuls: FeuerStand['impuls'], heute: string, userId: string) {
   const z = zaehle(feuer.woche.holz)
   const vorrat = feuer.vorrat.filter(h => h.status === 'drin').length
   const letzte = feuer.verlauf[feuer.verlauf.length - 1] ?? null
-
-  const [offen, setOffen] = useState(false)
   const [bereit, setBereit] = useState(false)
   // Montagsmoment: `rueck` zeigt die Karte so lange, bis das Kind weitertippt
   // oder der Tag vorbei ist. Die Flamme startet dabei in der alten Größe.
@@ -263,17 +270,36 @@ export function FeuerKarte({ heute, userId }: { heute: string; userId: string })
   }, [letzterMontag, rueckKey])
   // Ein neuer Haken ist wichtiger als der Rückblick.
   useEffect(() => { if (impuls) { weiter(); setWochen(feuer.wochen) } }, [impuls, feuer.wochen, weiter])
+  // Bleibt die Seite über den Montag offen, zieht die Größe mit.
+  const stand = useRef(feuer.wochen)
+  useEffect(() => {
+    if (stand.current === feuer.wochen) return
+    stand.current = feuer.wochen
+    setWochen(feuer.wochen)
+  }, [feuer.wochen])
 
+  return {
+    z, vorrat, bereit, wochen, weiter, heute,
+    rueck: !!rueck,
+    satz: (rueck && rueckblickSatz(feuer.verlauf, feuer.woche.montag)) || feuerSatz(z, feuer.wochen),
+    lodern: (impuls?.n ?? 0) + extra,
+  }
+}
 
-  const satz = (rueck && rueckblickSatz(feuer.verlauf, feuer.woche.montag)) || feuerSatz(z, feuer.wochen)
-  const lodern = (impuls?.n ?? 0) + extra
+function vorratSatz(n: number): string {
+  return `Vorgearbeitet: ${n === 1 ? '1 Stück Holz liegt' : `${n} Stück Holz liegen`} schon für später bereit.`
+}
+
+/** Handy und Tablet: bewusst nur eine schmale Zeile. Die Hausübungen sind die
+ *  Hauptsache, Tage, Stufen und Regel kommen erst beim Antippen (Manuel 25.12.). */
+export function FeuerZeile() {
+  const { feuer, ansicht: { z, bereit, wochen, weiter, heute, rueck, satz, lodern } } = useFeuer()!
+  const [offen, setOffen] = useState(false)
   // In der Zeile nur das Ergebnis, der Rest steht im Popup.
   const zeile = rueck ? satz.text.match(/^.*?HÜ\./)?.[0] ?? satz.text : null
 
   return (
     <section aria-label="Deine Flamme">
-      {/* Bewusst nur eine schmale Zeile: Die Hausübungen sind die Hauptsache,
-          Tage, Stufen und Regel kommen erst beim Antippen (Manuel 25.12.). */}
       <button type="button" onClick={() => { setOffen(true); if (rueck) weiter() }} className="home-glass glass-dicht tap w-full flex items-center gap-3 rounded-2xl p-2 pr-3 text-left bg-white/80 shadow-[0_4px_12px_rgba(20,40,45,.07)]">
         <span className="relative w-[52px] h-[52px] flex-shrink-0 rounded-xl overflow-hidden">
           <FeuerSzene nah wochen={wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} lodern={lodern} className="absolute inset-0 w-full h-full" />
@@ -295,6 +321,36 @@ export function FeuerKarte({ heute, userId }: { heute: string; userId: string })
         </span>
         <span className="msym text-[20px] text-kh-dark/60 flex-shrink-0">chevron_right</span>
       </button>
+      {offen && <FeuerPopup feuer={feuer} heute={heute} onClose={() => setOffen(false)} />}
+    </section>
+  )
+}
+
+/** Computer: Karte in der rechten Spalte. Dort ist Platz für Bild und Tage,
+ *  ohne dass die Hausübungen nach unten rutschen. */
+export function FeuerSpalte() {
+  const { feuer, impuls, ansicht: { z, vorrat, bereit, wochen, weiter, heute, rueck, satz, lodern } } = useFeuer()!
+  const [offen, setOffen] = useState(false)
+  const ziel = bisNaechsteStufe(feuer.wochen)
+
+  return (
+    <section aria-label="Deine Flamme" className="home-glass relative overflow-hidden rounded-2xl shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
+      <button type="button" onClick={() => setOffen(true)} aria-label="Deine Flamme genauer ansehen" className="block w-full h-[124px] overflow-hidden">
+        <FeuerSzene wochen={wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} lodern={lodern} className="block w-full h-full" />
+      </button>
+      <div className="p-4">
+        <div aria-live="polite" className={`transition-opacity duration-200 ${bereit ? '' : 'opacity-0'}`}>
+          <h2 className="font-extrabold text-base text-kh-dark leading-snug">{satz.titel}</h2>
+          <p className="text-[13px] font-medium text-kh-dark/75 leading-snug mt-0.5">{satz.text}</p>
+          {rueck && <button type="button" onClick={weiter} className="tap mt-2 rounded-full bg-[#0B6E68] px-3.5 h-8 text-[12.5px] font-bold text-white">Weiter</button>}
+        </div>
+        {z.gesamt > 0 && <div className="mt-3.5"><HolzDerWoche heute={heute} holz={feuer.woche.holz} frischId={impuls?.id ?? null} /></div>}
+        {vorrat > 0 && <p className="mt-2.5 text-[12.5px] font-medium text-kh-dark/75 leading-snug">{vorratSatz(vorrat)}</p>}
+        <button type="button" onClick={() => setOffen(true)} className="tap mt-3 w-full flex items-center justify-between gap-2 text-left text-[13px] font-bold text-[#0A5F5A]">
+          <span>{feuer.wochen > 0 ? `Stufe: ${STUFEN[feuer.stufe].name}` : 'So geht es'}{feuer.wochen > 0 && ziel ? <span className="font-medium text-kh-dark/75"> · noch {ziel.fehlen} {ziel.fehlen === 1 ? 'volle Woche' : 'volle Wochen'} bis „{ziel.name}“</span> : null}</span>
+          <span className="msym text-[18px] flex-shrink-0">chevron_right</span>
+        </button>
+      </div>
       {offen && <FeuerPopup feuer={feuer} heute={heute} onClose={() => setOffen(false)} />}
     </section>
   )
@@ -325,7 +381,7 @@ function FeuerPopup({ feuer, heute, onClose }: { feuer: Feuer; heute: string; on
   return createPortal(
     <div className="modal-backdrop fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Deine Flamme" className="modal-panel w-full sm:max-w-md max-h-[92dvh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="overflow-hidden"><FeuerSzene wochen={feuer.wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} className="block w-full h-[150px]" /></div>
+        <div className="overflow-hidden"><FeuerSzene wochen={feuer.wochen} drin={z.drin} gesamt={z.gesamt} waechst={z.verpasst === 0} className="block w-full h-[172px]" /></div>
         <div className="p-5">
           <h3 className="font-extrabold text-[21px] text-kh-dark tracking-tight leading-tight">{brennt ? STUFEN[feuer.stufe].name : 'Dein erstes Feuer'}</h3>
           <p className="mt-1 text-[14px] font-medium text-kh-dark/80 leading-snug">
@@ -338,7 +394,7 @@ function FeuerPopup({ feuer, heute, onClose }: { feuer: Feuer; heute: string; on
           <div className="mt-4 rounded-2xl bg-[#FBF5EC] p-3">
             <p className="text-[14px] font-medium text-kh-dark/85 leading-snug"><b className="font-extrabold text-kh-dark">{satz.titel}{/[!?]$/.test(satz.titel) ? '' : '.'}</b> {satz.text}</p>
             {z.gesamt > 0 && <div className="mt-3"><HolzDerWoche heute={heute} holz={feuer.woche.holz} frischId={null} /></div>}
-            {vorrat > 0 && <p className="mt-2 text-[13px] font-medium text-kh-dark/75">Vorgearbeitet: {vorrat === 1 ? '1 Stück Holz liegt' : `${vorrat} Stück Holz liegen`} schon für später bereit.</p>}
+            {vorrat > 0 && <p className="mt-2 text-[13px] font-medium text-kh-dark/75">{vorratSatz(vorrat)}</p>}
           </div>
 
           <ol className="mt-4 grid grid-cols-5 items-end">

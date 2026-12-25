@@ -9,7 +9,8 @@
  *   2. Meine Woche: die nächsten fünf Schultage, Tag für Tag
  *      (mit dem Dienst als schmaler Leiste, nur wenn das Kind einen hat)
  *   3. Danach: Termine und Erinnerungen, getrennt
- * Am Desktop stehen 1+2 links, 3 rechts.
+ * Am Desktop stehen 1+2 links, 3 rechts. Die neue Flamme ist am Handy eine
+ * schmale Zeile über 1, am Desktop eine Karte rechts über 3 (Feuer.tsx).
  *
  * Kein Abenteuer hier: das lebt auf /streaks.
  */
@@ -29,7 +30,7 @@ import type { MyDuty } from '@/components/home/DutyModule'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import FlammenChip from './Flamme'
-import { FeuerProvider, FeuerKarte, useFeuer } from './Feuer'
+import { FeuerProvider, FeuerSpalte, FeuerZeile, useFeuer } from './Feuer'
 import type { Flamme } from '@/lib/flamme'
 import type { Feuer } from '@/lib/flammeNeu'
 import {
@@ -301,9 +302,10 @@ function JetztDranKarte({ heute, plan, isPreview, onSeen, onUeben }: {
 
   return (
     <section className="home-glass glass-dicht relative overflow-hidden rounded-2xl p-5 shadow-[0_8px_16px_rgba(20,40,45,.10)]" style={{ background: 'linear-gradient(135deg, #FBF9F3 0%, #FEFEFC 100%)' }}>
-      {/* Filter oben rechts, auch am Handy (kompakt, kein Umbruch). */}
-      <div className="flex items-center justify-between gap-2 -mt-1 mb-3">
-        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark min-w-0">
+      {/* Filter oben rechts, auch am Handy. Umbruch nur, wenn der Platz nicht
+          reicht: sonst verschwände die Überschrift hinter dem Filter. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 -mt-1 mb-3">
+        <h2 className="flex items-center gap-2 font-extrabold text-base text-kh-dark flex-shrink-0">
           <span className="msym text-[20px] text-kh-teal flex-shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>task_alt</span>
           <span className="truncate">Zu erledigen</span>
         </h2>
@@ -478,8 +480,8 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
           {feuer && (
-            <AnimateIn delay={0}>
-              <FeuerKarte heute={heute} userId={userId} />
+            <AnimateIn delay={0} className="lg:hidden">
+              <FeuerZeile />
             </AnimateIn>
           )}
           <AnimateIn delay={20}>
@@ -497,6 +499,11 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
 
         <div className="relative min-w-0">
           <div className="home-glass-panel flex flex-col gap-5 lg:bg-[#EDE9DF] lg:rounded-2xl lg:p-5 lg:sticky lg:top-7">
+            {feuer && (
+              <AnimateIn delay={80} className="max-lg:hidden">
+                <FeuerSpalte />
+              </AnimateIn>
+            )}
             <AnimateIn delay={130} className="max-lg:hidden">
               <SpaeterKarte termine={plan.spaeter.termine} erinnerungen={plan.spaeter.erinnerungen} />
             </AnimateIn>
@@ -505,5 +512,5 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
       </div>
     </>
   )
-  return feuer ? <FeuerProvider feuer={feuer}>{seite}</FeuerProvider> : seite
+  return feuer ? <FeuerProvider feuer={feuer} heute={heute} userId={userId}>{seite}</FeuerProvider> : seite
 }
