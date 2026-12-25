@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
@@ -376,7 +377,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <MobileHeader profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} parentChildren={parentChildren} activeChildId={activeChildId} />}
           <div className="max-w-[1180px] mx-auto px-7 py-7 pb-20 max-md:px-4 max-md:py-5 max-md:pb-[calc(1.5rem+var(--leiste,0px))] max-md:pt-[calc(env(safe-area-inset-top)+1.25rem)]">
             {menue && <BereichReiter rolle={profile.role} />}
-            {children}
+            {/* Andere Klasse oder anderes Kind: Seite ganz neu aufbauen. Sonst
+                behalten offene Ansichten ihren alten Stand, etwa der Chat die
+                Nachrichten oder der Stundenplan-Editor den Plan der vorigen
+                Klasse, während Eingaben schon in die neue gehen. */}
+            <Fragment key={`${profile.id}:${activeClassId}:${activeChildId}`}>{children}</Fragment>
           </div>
         </main>
       </div>
