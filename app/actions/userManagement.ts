@@ -2,7 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { getAuth, getTeacherActiveClassId } from '@/lib/auth'
+import { getAuth, getTeacherActiveClassId, getTeacherClasses } from '@/lib/auth'
+import { neuesPasswort } from '@/lib/passwort'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -22,17 +23,6 @@ function toUsername(fullName: string, role: 'student' | 'parent'): string {
     const lastName = parts[parts.length - 1]
     return `eltern.${lastName}`
   }
-}
-
-function toPassword(fullName: string, role: 'student' | 'parent'): string {
-  const normalized = fullName
-    .toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9\s]/g, '')
-    .trim()
-  const parts = normalized.split(/\s+/)
-  if (role === 'student') return `${parts[0]}123`
-  return 'eltern123'
 }
 
 async function adminFetch(path: string, method: string, body?: object) {
@@ -98,7 +88,7 @@ async function createStudentUnsafe(formData: FormData) {
   const fullName = (formData.get('full_name') as string).trim()
   const gender = null
   const baseUsername = toUsername(fullName, 'student')
-  const password = toPassword(fullName, 'student')
+  const password = neuesPasswort()
 
   const { authUser, username } = await createAuthUserUnique(baseUsername, password)
 
@@ -129,7 +119,7 @@ async function createParentUnsafe(formData: FormData) {
 
   const fullName = (formData.get('full_name') as string).trim()
   const childId = (formData.get('child_id') as string | null) || null
-  const password = toPassword(fullName, 'parent')
+  const password = neuesPasswort()
 
   const service = createServiceClient()
 
@@ -202,14 +192,48 @@ export async function createParent(formData: FormData): Promise<AnlageErgebnis> 
   return alsErgebnis(() => createParentUnsafe(formData))
 }
 
-export async function resetPassword(profileId: string) {
-  await assertTeacher()
-  const supabase = await createClient()
-  const { data: profile } = await supabase.from('profiles').select('full_name,role').eq('id', profileId).single()
-  if (!profile) throw new Error('Profil nicht gefunden')
+/**
+ * Darf diese Lehrperson das Konto verwalten? Nur Kinder der eigenen Klassen
+ * und deren Eltern, nie Lehrpersonen oder Admins.
+ *
+ * Zurücksetzen und Löschen laufen über den Service-Key an RLS vorbei. Die ID
+ * kommt aus dem Browser, diese Prüfung ist deshalb die einzige Grenze.
+ */
+async function pruefeKontoDerKlasse(profileId: string) {
+  const lehrkraft = await assertTeacher()
+  const service = createServiceClient()
 
-  const role = profile.role as 'student' | 'parent'
-  const password = toPassword(profile.full_name, role)
+  const { data: ziel, error } = await service
+    .from('profiles').select('id,role,class_id,is_admin').eq('id', profileId).maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!ziel) throw new Error('Profil nicht gefunden')
+  const konto = ziel as { id: string; role: string; class_id: string | null; is_admin: boolean }
+  if (konto.is_admin || (konto.role !== 'student' && konto.role !== 'parent')) {
+    throw new Error('Dieses Konto lässt sich hier nicht verwalten')
+  }
+
+  const meine = new Set((await getTeacherClasses(lehrkraft.id)).map(k => k.id))
+  if (lehrkraft.class_id) meine.add(lehrkraft.class_id)
+
+  let klassen: (string | null)[] = [konto.class_id]
+  if (konto.role === 'parent') {
+    // Über die Kinder, nicht über profiles.class_id: die trägt nur EINE Klasse.
+    const { data: links, error: linkError } = await service
+      .from('parent_children').select('student:profiles!student_id(class_id)').eq('parent_id', profileId)
+    if (linkError) throw new Error(linkError.message)
+    const ueberKinder = ((links ?? []) as unknown as { student: { class_id: string | null } | null }[])
+      .map(l => l.student?.class_id ?? null)
+    if (ueberKinder.length > 0) klassen = ueberKinder
+  }
+  if (!lehrkraft.is_admin && !klassen.some(k => k && meine.has(k))) {
+    throw new Error('Das Konto gehört nicht zu deinen Klassen')
+  }
+  return service
+}
+
+export async function resetPassword(profileId: string) {
+  const service = await pruefeKontoDerKlasse(profileId)
+  const password = neuesPasswort()
 
   // Nur das Passwort zurücksetzen, den Benutzernamen nicht aus dem Namen neu
   // bilden: bei eltern.isakovic2 käme sonst eltern.isakovic heraus, also das
@@ -219,11 +243,14 @@ export async function resetPassword(profileId: string) {
     throw new Error(`Passwort-Reset fehlgeschlagen: ${(await adminError(res)).msg}`)
   }
 
+  // Beim nächsten Login wieder ein eigenes Passwort anbieten (wie im Admin-Bereich).
+  await service.from('profiles').update({ onboarded_at: null }).eq('id', profileId)
+
   return { password }
 }
 
 export async function deleteUser(profileId: string) {
-  await assertTeacher()
+  const service = await pruefeKontoDerKlasse(profileId)
 
   // Auth-Account löschen (Supabase löscht das Profil via CASCADE nicht automatisch)
   const res = await adminFetch(`users/${profileId}`, 'DELETE')
@@ -231,7 +258,8 @@ export async function deleteUser(profileId: string) {
     throw new Error(`Löschen fehlgeschlagen: ${(await adminError(res)).msg}`)
   }
 
-  // Profil explizit löschen
-  const supabase = await createClient()
-  await supabase.from('profiles').delete().eq('id', profileId)
+  // Service-Client: Lehrpersonen haben seit sanierung-1-rechte.sql kein
+  // Löschrecht auf Profile mehr, die Prüfung steht oben.
+  const { error } = await service.from('profiles').delete().eq('id', profileId)
+  if (error) throw new Error(error.message)
 }

@@ -9,11 +9,11 @@ import Wordmark from '@/components/ui/Wordmark'
 /**
  * Zwei Schritte: begrüßen, dann Passwort anbieten.
  *
- * Der Passwortwechsel ist eine Empfehlung, keine Pflicht. Ein erzwungener
- * Wechsel würde bei Zehnjährigen am ersten Tag verlässlich dazu führen, dass
- * ein Teil der Klasse am nächsten Morgen nicht mehr hineinkommt. Deshalb ist
- * "Später" bei den Kindern ein gleichwertiger Weg und nur bei den Eltern
- * der leisere von beiden.
+ * Für Kinder ist der Passwortwechsel eine Empfehlung, keine Pflicht. Ein
+ * erzwungener Wechsel würde bei Zehnjährigen verlässlich dazu führen, dass
+ * ein Teil der Klasse am nächsten Morgen nicht mehr hineinkommt. Eltern und
+ * Lehrpersonen vergeben dagegen immer ein eigenes: Ihre Konten sehen mehr,
+ * und die ersten Startpasswörter ließen sich aus dem Namen erraten.
  */
 export default function WillkommenForm({
   vorname, nachname, role,
@@ -24,6 +24,9 @@ export default function WillkommenForm({
   const [show, setShow] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Schon gespeichert, nur der Abschluss schlug fehl: beim zweiten Versuch
+  // nicht erneut ändern, Supabase lehnt dasselbe Passwort sonst ab.
+  const [gespeichert, setGespeichert] = useState<string | null>(null)
 
   // Drei Rollen, nicht zwei. Eine bloße Kind-oder-nicht-Prüfung begrüßte
   // Lehrkräfte als "Familie" und erklärte ihnen Nachrichten "zwischen Ihnen
@@ -60,12 +63,19 @@ export default function WillkommenForm({
     setSaving(true)
     setError(null)
 
-    const supabase = createClient()
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) {
-      setSaving(false)
-      setError(error.message)
-      return
+    if (gespeichert !== password) {
+      const supabase = createClient()
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) {
+        setSaving(false)
+        setError(
+          error.code === 'same_password' ? 'Das ist das bisherige Passwort. Bitte ein anderes wählen.'
+          : error.code === 'weak_password' ? 'Dieses Passwort ist zu einfach. Bitte ein anderes wählen.'
+          : 'Das hat gerade nicht geklappt. Bitte noch einmal versuchen.',
+        )
+        return
+      }
+      setGespeichert(password)
     }
     await fertig(true)
   }
@@ -165,14 +175,13 @@ export default function WillkommenForm({
                   </>
                 ) : lehrkraft ? (
                   <>
-                    Ihr Startpasswort folgt einem festen Muster aus Ihrem Vornamen und ist damit leicht
-                    zu erraten. Da Sie Zugriff auf die Daten Ihrer ganzen Klasse haben, vergeben Sie
-                    bitte jetzt ein eigenes.
+                    Sie haben Zugriff auf die Daten Ihrer ganzen Klasse. Vergeben Sie deshalb bitte
+                    jetzt ein eigenes Passwort, das nur Sie kennen.
                   </>
                 ) : (
                   <>
-                    Ihr Erstpasswort steht auf dem Brief, den Sie erhalten haben. Da dieser Zettel zu
-                    Hause herumliegt, empfehle ich ein eigenes Passwort, das nur Sie kennen.
+                    Ihr Startpasswort war nur für den Einstieg gedacht. Damit die Daten Ihres Kindes gut
+                    geschützt sind, vergeben Sie bitte jetzt ein eigenes, das nur Sie kennen.
                   </>
                 )}
               </p>
@@ -229,14 +238,16 @@ export default function WillkommenForm({
                   {saving ? 'Speichern…' : 'Passwort speichern und starten'}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={spaeter}
-                  disabled={saving}
-                  className="w-full py-2.5 text-[13px] font-bold text-kh-muted hover:text-kh-dark transition disabled:opacity-40"
-                >
-                  {kind ? 'Passwort behalten und loslegen' : 'Später ändern'}
-                </button>
+                {kind && (
+                  <button
+                    type="button"
+                    onClick={spaeter}
+                    disabled={saving}
+                    className="w-full py-2.5 text-[13px] font-bold text-kh-muted hover:text-kh-dark transition disabled:opacity-40"
+                  >
+                    Passwort behalten und loslegen
+                  </button>
+                )}
               </form>
             </>
           )}

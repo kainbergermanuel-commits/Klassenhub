@@ -5,8 +5,8 @@ import { getAuth } from '@/lib/auth'
 
 /**
  * Markiert den Willkommens-Screen als erledigt, egal ob das Passwort
- * geändert oder der Schritt übersprungen wurde. Der Screen ist eine
- * Empfehlung, keine Sperre: wer ihn wegklickt, kommt trotzdem in die App.
+ * geändert oder der Schritt übersprungen wurde. Überspringen können ihn nur
+ * Kinder, Eltern und Lehrpersonen vergeben immer ein eigenes Passwort.
  *
  * Bewusst NICHT an die Passwortänderung gekoppelt. Sonst bekäme ein Kind,
  * das sein neues Passwort am nächsten Tag vergisst, den Screen erneut und

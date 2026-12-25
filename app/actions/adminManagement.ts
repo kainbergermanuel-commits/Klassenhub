@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getAuth } from '@/lib/auth'
+import { neuesPasswort } from '@/lib/passwort'
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -34,15 +35,6 @@ function toTeacherUsername(fullName: string): string {
     .trim()
   const parts = normalized.split(/\s+/)
   return parts.length >= 2 ? `${parts[0]}.${parts.slice(1).join('')}` : parts[0]
-}
-
-function toTeacherPassword(fullName: string): string {
-  const normalized = fullName
-    .toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9\s]/g, '')
-    .trim()
-  return `${normalized.split(/\s+/)[0]}123`
 }
 
 function toBaseUsername(fullName: string): string {
@@ -97,7 +89,7 @@ export async function createClass(formData: FormData) {
 
 /**
  * Ein Kind für die Sammelanlage. Ein reiner String verhält sich wie bisher:
- * Benutzername und Erstpasswort werden aus dem Namen abgeleitet.
+ * Der Benutzername wird aus dem Namen abgeleitet, das Erstpasswort ist zufällig.
  *
  * Als Objekt lassen sich beide vorgeben. Das ist nötig, weil die Ableitung die
  * Grenze zwischen Vor- und Nachname raten muss (erstes Wort = Vorname) und bei
@@ -124,11 +116,8 @@ export async function adminCreateStudentsForClass(classId: string, names: (strin
     const trimmed = kind.fullName.trim()
     if (!trimmed) continue
 
-    const normalized = trimmed.toLowerCase()
-      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9\s]/g, '').trim()
     const baseUsername = kind.username?.trim() || toBaseUsername(trimmed)
-    const password = kind.password?.trim() || `${normalized.split(/\s+/)[0]}123`
+    const password = kind.password?.trim() || neuesPasswort()
 
     let authUser: { id: string }
     let username: string
@@ -204,7 +193,7 @@ export async function adminCreateParentsForClass(classId: string, eltern: Parent
         .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
         .replace(/[^a-z0-9]/g, '')
     }`
-    const password = 'eltern123'
+    const password = neuesPasswort()
 
     let authUser: { id: string }
     let username: string
@@ -299,7 +288,7 @@ export async function createTeacher(formData: FormData) {
   const classIds = formData.getAll('class_ids').map(v => (v as string)).filter(Boolean)
   const primaryClassId = classIds[0] ?? null
   const baseUsername = toTeacherUsername(fullName)
-  const password = toTeacherPassword(fullName)
+  const password = neuesPasswort()
 
   const { authUser, username } = await createAuthUserUnique(baseUsername, password)
 
@@ -401,9 +390,7 @@ export async function adminResetPassword(profileId: string) {
   const { data: profile } = await supabase.from('profiles').select('full_name,role').eq('id', profileId).single()
   if (!profile) throw new Error('Profil nicht gefunden')
 
-  const password = profile.role === 'teacher'
-    ? toTeacherPassword(profile.full_name)
-    : `${profile.full_name.split(' ')[0].toLowerCase()}123`
+  const password = neuesPasswort()
 
   // Nur das Passwort setzen, NICHT die E-Mail (= den Benutzernamen).
   //
@@ -420,7 +407,7 @@ export async function adminResetPassword(profileId: string) {
     throw new Error(err.message ?? 'Passwort-Reset fehlgeschlagen')
   }
 
-  // Das Konto steht wieder auf einem Standardpasswort nach bekanntem Muster.
+  // Das Konto steht wieder auf einem vergebenen Erstpasswort.
   // Deshalb den Willkommens-Screen erneut scharfstellen: beim nächsten Login
   // wird wieder ein eigenes Passwort angeboten. Ohne das bliebe genau der
   // häufigste Fall, "Passwort vergessen", dauerhaft auf dem Standardwert.
