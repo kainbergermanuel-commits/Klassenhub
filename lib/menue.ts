@@ -1,5 +1,5 @@
 /**
- * Gliederung des neuen Menüs (seit 25.12.2026, zuerst nur 1t, siehe
+ * Gliederung des neuen Menüs (seit 25.12.2026 in allen Klassen, siehe
  * neuesMenue() in lib/vorschau.ts).
  *
  * Weniger Einträge, sortiert nach Häufigkeit statt nach Verwaltungslogik.

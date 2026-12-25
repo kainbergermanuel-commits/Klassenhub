@@ -360,7 +360,7 @@ function TeacherThread({
   const router = useRouter()
   const [vorschlag, setVorschlag] = useState<Message | null>(null)
   const gemerkt = useMemo(() => new Set((gutZuWissen?.angaben ?? []).map(a => a.message_id).filter((id): id is string => !!id)), [gutZuWissen])
-  // Angefangenes überlebt den Klassenwechsel (vorerst nur mit dem neuen Menü).
+  // Angefangenes überlebt den Klassenwechsel.
   const [body, setBody] = useEntwurf(neuesMenue(classId) ? `heft:${userId}:${classId}:${parent.id}` : null)
   const [sending, setSending] = useState(false)
   const [fehler, setFehler] = useState(false)
