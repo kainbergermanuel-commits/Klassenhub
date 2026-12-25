@@ -1,17 +1,16 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
-import { alleZeilen } from '@/lib/alleZeilen'
 import { getTeacherClasses, getParentsOfStudents, getParentChildren, getClass } from '@/lib/auth'
 import ParentBooklet from '@/components/mitteilungsheft/ParentBooklet'
-import TeacherBooklets from '@/components/mitteilungsheft/TeacherBooklets'
+import TeacherBooklets, { type LetzteNachricht } from '@/components/mitteilungsheft/TeacherBooklets'
 import AnimateIn from '@/components/ui/AnimateIn'
 import type { SenderAvatar } from '@/components/mitteilungsheft/MessageThread'
 import type { Message } from '@/lib/types'
 import { todayLocal } from '@/lib/date'
 import { gutZuWissenFrei } from '@/lib/vorschau'
 import { ladeGutZuWissen } from '@/lib/gutZuWissenDaten'
-import type { AddressableTeacher } from '@/lib/messages'
+import { isUnreadForTeacher, type AddressableTeacher } from '@/lib/messages'
 
 export default async function MitteilungsheftPage({ searchParams }: { searchParams: Promise<{ heft?: string; nachricht?: string }> }) {
   const { heft, nachricht } = await searchParams
@@ -120,14 +119,15 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
   const teacherClasses = await getTeacherClasses(profile.id)
   const classIds = teacherClasses.map(c => c.id)
 
-  const [{ data: allStudents }, messages, broadcastMessages, { data: anMichAnderswo }] = await Promise.all([
+  const [{ data: allStudents }, { data: ungelesenRows }, { count: rundCount }, { data: anMichAnderswo }] = await Promise.all([
     supabase.from('profiles').select('id,full_name,class_id,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').in('class_id', classIds).eq('role', 'student').order('full_name'),
-    // Seitenweise: eine Klasse kommt im Lauf des Jahres über 1000 Nachrichten.
-    alleZeilen((von, bis) => supabase.from('messages').select('*').eq('class_id', activeClassId)
-      .order('created_at', { ascending: true }).order('id').range(von, bis)),
-    // Sammelnachrichten über ALLE eigenen Klassen (für die klassenübergreifende Übersicht).
-    alleZeilen((von, bis) => supabase.from('messages').select('*').in('class_id', classIds).not('broadcast_id', 'is', null)
-      .order('created_at', { ascending: true }).order('id').range(von, bis)),
+    // Nur Ungelesenes und (unten) die letzte Nachricht je Heft. Den Verlauf
+    // und die Sammelnachrichten lädt TeacherBooklets erst beim Öffnen: beides
+    // zusammen war Ende 2026 über 1 MB bei jedem Aufruf.
+    supabase.from('messages').select('parent_id,sender_id,seen_at,deleted_at,addressed_teacher_id')
+      .eq('class_id', activeClassId).is('seen_at', null).is('deleted_at', null),
+    supabase.from('messages').select('id', { count: 'exact', head: true })
+      .in('class_id', classIds).not('broadcast_id', 'is', null).is('deleted_at', null),
     // Gezielt an mich gerichtete, ungelesene Nachrichten aus meinen ANDEREN
     // Klassen. Die Heft-Liste zeigt nur die aktive Klasse; ohne diesen Hinweis
     // führte das „neu“ in der Navigation ins Leere (Gegenstück zu andereHefte
@@ -142,31 +142,12 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
   // Heft-Liste der anderen — die Lehrkraft könnte die Familie nicht erreichen.
   const elternP = getParentsOfStudents((allStudents ?? []).map(s => s.id))
 
-  // Absender-Profile der Lehrerseite (eigene Kolleginnen und Kollegen).
-  // Ohne sie stand ueber jeder fremden Lehrer-Nachricht "Du" — die Lehrkraft
-  // haette fuer Aussagen eingestanden, die jemand anderer getroffen hat.
-  const teacherSenderIds = [...new Set(
-    [...messages, ...broadcastMessages]
-      // Adressaten mit dazu: „an Eva Ruth“ braucht einen Namen, auch wenn
-      // sie in diesem Heft selbst noch nie geschrieben hat.
-      .flatMap(m => [m.sender_id, (m as Message).addressed_teacher_id ?? null])
-      .filter((id): id is string => !!id && id !== user.id),
-  )]
-  const senderProfiles: Record<string, SenderAvatar> = {}
   const students = (allStudents ?? []).filter(s => s.class_id === activeClassId)
-  const [{ parents: allParents, childrenByParent }, { data: senders }, gzw] = await Promise.all([
+  const [{ parents: allParents, childrenByParent }, gzw] = await Promise.all([
     elternP,
-    teacherSenderIds.length > 0
-      ? supabase.from('profiles')
-          .select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color')
-          .in('id', teacherSenderIds)
-      : Promise.resolve({ data: [] }),
     // Gut zu wissen (nur freigegebene Klassen, lib/vorschau.ts)
     gutZuWissenFrei(activeClassId) ? ladeGutZuWissen(supabase, students.map(s => s.id), false) : null,
   ])
-  for (const t of senders ?? []) {
-    senderProfiles[t.id] = { name: t.full_name, color: t.avatar_color, seed: t.avatar_seed, hairColor: t.avatar_hair_color, skinColor: t.avatar_skin_color }
-  }
   const andereKlassen = teacherClasses
     .map(c => ({ classId: c.id, className: c.name, count: (anMichAnderswo ?? []).filter(m => m.class_id === c.id).length }))
     .filter(k => k.count > 0)
@@ -178,6 +159,23 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
     (childrenByParent[p.id] ?? []).some(id => idsAktiveKlasse.has(id)),
   )
 
+  // Letzte Nachricht je Heft, eine Zeile pro Elternteil.
+  const { data: letzteRows, error: letzteFehler } = await supabase
+    .from('profiles')
+    .select('id, messages!parent_id(sender_id,body,created_at,deleted_at, sender:profiles!sender_id(full_name))')
+    .in('id', parents.map(p => p.id))
+    .eq('messages.class_id', activeClassId)
+    .order('created_at', { referencedTable: 'messages', ascending: false })
+    .limit(1, { referencedTable: 'messages' })
+  if (letzteFehler) throw letzteFehler
+  const letzte: Record<string, LetzteNachricht> = {}
+  for (const p of (letzteRows ?? []) as unknown as { id: string; messages: (Omit<LetzteNachricht, 'sender_name'> & { sender: { full_name: string } | null })[] }[]) {
+    const m = p.messages[0]
+    if (m) letzte[p.id] = { sender_id: m.sender_id, sender_name: m.sender?.full_name ?? null, body: m.body.slice(0, 160), created_at: m.created_at, deleted_at: m.deleted_at }
+  }
+  const ungelesen: Record<string, number> = {}
+  for (const m of ungelesenRows ?? []) if (isUnreadForTeacher(m, user.id)) ungelesen[m.parent_id] = (ungelesen[m.parent_id] ?? 0) + 1
+
   return (
     <AnimateIn delay={0}>
       <TeacherBooklets
@@ -186,11 +184,12 @@ export default async function MitteilungsheftPage({ searchParams }: { searchPara
         allParents={allParents}
         allStudents={allStudents ?? []}
         classes={teacherClasses.map(c => ({ id: c.id, name: c.name }))}
-        messages={messages as Message[]}
-        broadcastMessages={broadcastMessages as Message[]}
+        letzte={letzte}
+        ungelesen={ungelesen}
+        hatSammelnachrichten={(rundCount ?? 0) > 0}
+        stand={Date.now()}
         userId={user.id}
         ownName={profile.full_name}
-        senderProfiles={senderProfiles}
         childrenByParent={childrenByParent}
         classId={activeClassId}
         andereKlassen={andereKlassen}

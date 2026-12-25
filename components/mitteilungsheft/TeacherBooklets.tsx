@@ -1,10 +1,12 @@
 'use client'
 
+import { melde } from '@/components/ui/Meldungen'
+import Fenster from '@/components/ui/Fenster'
 import FadingScroll from './FadingScroll'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { alleZeilen } from '@/lib/alleZeilen'
 import { useEntwurf } from '@/lib/entwurf'
 import { neuesMenue } from '@/lib/vorschau'
 import Avatar from '@/components/ui/Avatar'
@@ -42,18 +44,25 @@ type StudentLite = {
 }
 type ClassLite = { id: string; name: string }
 
+export type LetzteNachricht = { sender_id: string | null; sender_name: string | null; body: string; created_at: string; deleted_at: string | null }
+
 interface Props {
   parents: ParentLite[]
   students: StudentLite[]
   allParents: ParentLite[]
   allStudents: StudentLite[]
   classes: ClassLite[]
-  messages: Message[]
-  broadcastMessages: Message[]
+  /** Letzte Nachricht je Elternteil, für die Liste. Der Verlauf lädt beim Öffnen. */
+  letzte: Record<string, LetzteNachricht>
+  /** Für mich ungelesene Nachrichten je Elternteil. */
+  ungelesen: Record<string, number>
+  hatSammelnachrichten: boolean
+  /** Zeitpunkt des Ladens. Ändert sich mit jedem Neuladen der Seite, dann lädt
+   *  auch ein offener Verlauf nach. */
+  stand: number
   userId: string
   ownName: string
   classId: string
-  senderProfiles: Record<string, SenderAvatar>
   // Führende Quelle für "welche Kinder": profiles.child_id kennt nur EIN
   // Hauptkind, und bei Geschwistern sitzt das oft in einer anderen Klasse.
   childrenByParent: Record<string, string[]>
@@ -72,7 +81,7 @@ function familyInitial(full: string) {
   return (full.replace(/^Fam\.\s*/i, '').trim()[0] ?? '?').toUpperCase()
 }
 
-export default function TeacherBooklets({ parents, students, allParents, allStudents, classes, messages, broadcastMessages, userId, ownName, classId, senderProfiles, childrenByParent, andereKlassen = [], gutZuWissen = null, initialParentId = null }: Props) {
+export default function TeacherBooklets({ parents, students, allParents, allStudents, classes, letzte, ungelesen, hatSammelnachrichten, stand, userId, ownName, classId, childrenByParent, andereKlassen = [], gutZuWissen = null, initialParentId = null }: Props) {
   const router = useRouter()
   const [openParentId, setOpenParentId] = useState<string | null>(initialParentId)
   const [wechselt, setWechselt] = useState<string | null>(null)
@@ -85,11 +94,12 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
   async function zurKlasse(id: string) {
     if (wechselt) return
     setWechselt(id)
-    await fetch('/api/active-class', {
+    const r = await fetch('/api/active-class', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ classId: id }),
-    })
+    }).catch(() => null)
+    if (!r?.ok) { setWechselt(null); melde('Die Klasse konnte nicht gewechselt werden. Bitte noch einmal versuchen.'); return }
     router.refresh()
   }
   const [composing, setComposing] = useState(false)
@@ -118,9 +128,8 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
     () => ({
       [userId]: ownName,
       ...Object.fromEntries(parents.map(p => [p.id, p.full_name])),
-      ...Object.fromEntries(Object.entries(senderProfiles).map(([id, s]) => [id, s.name])),
     }),
-    [userId, ownName, parents, senderProfiles],
+    [userId, ownName, parents],
   )
   // Avatare eingehender Absender (Eltern) = Avatar des Elternteils selbst.
   const senderAvatars = useMemo(() => {
@@ -128,24 +137,14 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
     for (const p of parents) {
       map[p.id] = { name: p.full_name, color: p.avatar_color, seed: p.avatar_seed, hairColor: p.avatar_hair_color, skinColor: p.avatar_skin_color }
     }
-    return { ...map, ...senderProfiles }
-  }, [parents, senderProfiles])
-
-  const byParent = useMemo(() => {
-    const map: Record<string, Message[]> = {}
-    for (const m of messages) (map[m.parent_id] ??= []).push(m)
     return map
-  }, [messages])
+  }, [parents])
 
   // Liste der Hefte, sortiert nach letztem Eintrag.
   const booklets = useMemo(() => {
     return parents
       .map(p => {
-        const msgs = byParent[p.id] ?? []
-        const last = msgs[msgs.length - 1] ?? null
-        // Gezielt an Kolleg*innen gerichtete Nachrichten zählen hier nicht.
-        const unread = msgs.filter(m => isUnreadForTeacher(m, userId)).length
-        return { parent: p, last, unread }
+        return { parent: p, last: letzte[p.id] ?? null, unread: ungelesen[p.id] ?? 0 }
       })
       .sort((a, b) => {
         // Ungelesene immer oben, danach nach letztem Eintrag.
@@ -154,10 +153,15 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
         const tb = b.last ? new Date(b.last.created_at).getTime() : 0
         return tb - ta
       })
-  }, [parents, byParent, userId])
+  }, [parents, letzte, ungelesen])
+
+  // Erst laden, wenn „Gesendet“ geöffnet wird: je Nachricht und Familie eine Zeile.
+  const rund = useVerlauf(showBroadcasts ? 'rund' : null, stand, db => (von, bis) => db.from('messages').select('*')
+    .in('class_id', classes.map(c => c.id)).not('broadcast_id', 'is', null)
+    .order('created_at', { ascending: true }).order('id').range(von, bis))
 
   // Sammelnachrichten (Fan-out-Kopien je broadcast_id) mit aggregiertem Gesehen-Status.
-  // Klassenübergreifend: Quelle ist broadcastMessages (alle eigenen Klassen).
+  // Klassenübergreifend: Quelle sind alle eigenen Klassen.
   const broadcastNames = useMemo(
     () => Object.fromEntries(allParents.map(p => [p.id, p.full_name])),
     [allParents],
@@ -169,13 +173,13 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
   const broadcasts = useMemo(() => {
     const groups: Record<string, Message[]> = {}
     // Gelöschte Sammelnachrichten haben keinen Inhalt mehr — nicht in der Übersicht.
-    for (const m of broadcastMessages) if (m.broadcast_id && !m.deleted_at) (groups[m.broadcast_id] ??= []).push(m)
+    for (const m of rund.messages ?? []) if (m.broadcast_id && !m.deleted_at) (groups[m.broadcast_id] ??= []).push(m)
     return Object.entries(groups)
       .map(([id, msgs]) => ({
         id,
         body: msgs[0].body,
         created_at: msgs[0].created_at,
-        authorName: msgs[0].sender_id === userId ? null : (senderNames[msgs[0].sender_id ?? ''] ?? 'Andere Lehrkraft'),
+        authorName: msgs[0].sender_id === userId ? null : (rund.absender[msgs[0].sender_id ?? '']?.name ?? 'Andere Lehrkraft'),
         classIds: [...new Set(msgs.map(m => m.class_id))],
         total: msgs.length,
         seen: msgs.filter(m => m.seen_at).length,
@@ -187,7 +191,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
           .sort((a, b) => a.name.localeCompare(b.name)),
       }))
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-  }, [broadcastMessages, broadcastNames, classNameById, senderNames, userId])
+  }, [rund.messages, rund.absender, broadcastNames, classNameById, userId])
 
   const openParent = openParentId ? parents.find(p => p.id === openParentId) ?? null : null
 
@@ -195,6 +199,8 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
     return (
       <BroadcastsView
         broadcasts={broadcasts}
+        zustand={rund.messages ? 'da' : rund.fehler ? 'fehler' : 'laedt'}
+        nochmal={rund.nochmal}
         classes={classes}
         activeClassId={classId}
         onBack={() => setShowBroadcasts(false)}
@@ -207,7 +213,8 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
       <TeacherThread
         parent={openParent}
         kinder={childrenHere[openParent.id] ?? []}
-        messages={byParent[openParent.id] ?? []}
+        key={openParent.id}
+        stand={stand}
         userId={userId}
         senderNames={senderNames}
         senderAvatars={senderAvatars}
@@ -223,7 +230,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
       <div className="flex items-center justify-between mb-5 flex-wrap gap-2.5">
         <PageHeader icon="menu_book" title="Mitteilungshefte" subtitle={`${parents.length} Eltern`} gradient="from-kh-violet to-[#7C86D6]" className="" />
         <div className="flex items-center gap-2">
-          {broadcasts.length > 0 && (
+          {hatSammelnachrichten && (
             <button
               onClick={() => setShowBroadcasts(true)}
               // Helle, gefüllte Kapsel: der bloße Rand verschwand auf dem Hintergrundbild.
@@ -315,7 +322,7 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
                         ? ''
                         : last.sender_id === userId
                           ? 'Sie: '
-                          : `${firstName(senderNames[last.sender_id ?? ''] ?? 'Kollegium')}: `}${last.deleted_at ? 'Nachricht gelöscht' : last.body}`
+                          : `${firstName(last.sender_name ?? 'Kollegium')}: `}${last.deleted_at ? 'Nachricht gelöscht' : last.body}`
                     : 'Noch keine Nachrichten'}
                 </p>
               </div>
@@ -344,12 +351,62 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
   )
 }
 
+/** Nachrichten nachladen, samt Namen und Bildern fremder Absender. Lädt neu,
+ *  sobald sich `stand` ändert; der alte Verlauf bleibt bis dahin stehen. */
+function useVerlauf(
+  schluessel: string | null,
+  stand: number,
+  abfrage: (db: ReturnType<typeof createClient>) => Parameters<typeof alleZeilen<Message>>[0],
+) {
+  const [messages, setMessages] = useState<Message[] | null>(null)
+  const [absender, setAbsender] = useState<Record<string, SenderAvatar>>({})
+  const [fehler, setFehler] = useState(false)
+  const [versuch, setVersuch] = useState(0)
+  const abfrageRef = useRef(abfrage)
+  abfrageRef.current = abfrage
+
+  useEffect(() => {
+    if (!schluessel) return
+    let weg = false
+    setFehler(false)
+    ;(async () => {
+      try {
+        const db = createClient()
+        const zeilen = await alleZeilen<Message>(abfrageRef.current(db))
+        const ids = [...new Set(zeilen.flatMap(m => [m.sender_id === m.parent_id ? null : m.sender_id, m.addressed_teacher_id ?? null]).filter((id): id is string => !!id))]
+        const { data: profile } = ids.length > 0
+          ? await db.from('profiles').select('id,full_name,avatar_color,avatar_seed,avatar_hair_color,avatar_skin_color').in('id', ids)
+          : { data: [] }
+        if (weg) return
+        setAbsender(Object.fromEntries((profile ?? []).map(p => [p.id, { name: p.full_name, color: p.avatar_color, seed: p.avatar_seed, hairColor: p.avatar_hair_color, skinColor: p.avatar_skin_color }])))
+        setMessages(zeilen)
+      } catch (e) {
+        console.error('Verlauf nicht geladen:', e)
+        if (!weg) setFehler(true)
+      }
+    })()
+    return () => { weg = true }
+  }, [schluessel, stand, versuch])
+
+  return { messages, absender, fehler, nochmal: () => setVersuch(v => v + 1) }
+}
+
+function LadeStand({ fehler, nochmal }: { fehler: boolean; nochmal: () => void }) {
+  if (!fehler) return <p role="status" className="py-16 text-center text-[14px] font-medium text-kh-muted">Wird geladen …</p>
+  return (
+    <div role="alert" className="py-16 text-center text-[14px] font-semibold text-kh-dark">
+      Die Nachrichten konnten nicht geladen werden.
+      <button type="button" onClick={nochmal} className="block mx-auto mt-3 min-h-[44px] px-4 font-bold text-kh-teal">Noch einmal versuchen</button>
+    </div>
+  )
+}
+
 function TeacherThread({
-  parent, kinder, messages, userId, senderNames, senderAvatars, classId, gutZuWissen, onBack,
+  parent, kinder, stand, userId, senderNames: grundNamen, senderAvatars: grundAvatare, classId, gutZuWissen, onBack,
 }: {
   parent: ParentLite
   kinder: StudentLite[]
-  messages: Message[]
+  stand: number
   userId: string
   senderNames: Record<string, string>
   senderAvatars: Record<string, SenderAvatar>
@@ -358,6 +415,16 @@ function TeacherThread({
   onBack: () => void
 }) {
   const router = useRouter()
+  const verlauf = useVerlauf(`heft:${parent.id}`, stand, db => (von, bis) => db.from('messages').select('*')
+    .eq('class_id', classId).eq('parent_id', parent.id)
+    .order('created_at', { ascending: true }).order('id').range(von, bis))
+  const messages = verlauf.messages
+  // Kolleginnen und Kollegen, die hier geschrieben haben oder gezielt
+  // angeschrieben wurden. Ohne ihren Namen stünde dort „Du“.
+  const senderNames = useMemo(() => ({
+    ...Object.fromEntries(Object.entries(verlauf.absender).map(([id, a]) => [id, a.name])), ...grundNamen,
+  }), [verlauf.absender, grundNamen])
+  const senderAvatars = useMemo(() => ({ ...verlauf.absender, ...grundAvatare }), [verlauf.absender, grundAvatare])
   const [vorschlag, setVorschlag] = useState<Message | null>(null)
   const gemerkt = useMemo(() => new Set((gutZuWissen?.angaben ?? []).map(a => a.message_id).filter((id): id is string => !!id)), [gutZuWissen])
   // Angefangenes überlebt den Klassenwechsel.
@@ -371,7 +438,7 @@ function TeacherThread({
   // eine Kollegin gehen, bleiben unberührt: sonst verschwände ihr „neu“,
   // weil jemand anderer zuerst ins Heft geschaut hat.
   useEffect(() => {
-    if (markedRef.current) return
+    if (markedRef.current || !messages) return
     const unseen = messages.filter(m => isUnreadForTeacher(m, userId)).map(m => m.id)
     if (unseen.length === 0) return
     markedRef.current = true
@@ -426,8 +493,9 @@ function TeacherThread({
       </div>
 
       <FadingScroll>
+        {!messages ? <LadeStand fehler={verlauf.fehler} nochmal={verlauf.nochmal} /> :
         <MessageThread messages={messages} side="teacher" currentUserId={userId} senderNames={senderNames} senderAvatars={senderAvatars}
-          onMerken={gutZuWissen && kinder.length > 0 ? setVorschlag : undefined} gemerkt={gemerkt} />
+          onMerken={gutZuWissen && kinder.length > 0 ? setVorschlag : undefined} gemerkt={gemerkt} />}
       </FadingScroll>
 
       {vorschlag && gutZuWissen && (
@@ -481,8 +549,10 @@ type BroadcastSummary = {
   recipients: { name: string; seen: boolean; acked: boolean }[]
 }
 
-function BroadcastsView({ broadcasts, classes, activeClassId, onBack }: {
+function BroadcastsView({ broadcasts, zustand, nochmal, classes, activeClassId, onBack }: {
   broadcasts: BroadcastSummary[]
+  zustand: 'laedt' | 'fehler' | 'da'
+  nochmal: () => void
   classes: ClassLite[]
   activeClassId: string
   onBack: () => void
@@ -586,7 +656,8 @@ function BroadcastsView({ broadcasts, classes, activeClassId, onBack }: {
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {shown.length === 0 && (
+        {zustand !== 'da' && <LadeStand fehler={zustand === 'fehler'} nochmal={nochmal} />}
+        {zustand === 'da' && shown.length === 0 && (
           <p className="text-[13.5px] text-kh-muted py-8 text-center">
             {authorFilter === 'mine' && broadcasts.some(b => b.authorName !== null)
               ? 'Von dir wurde hier noch nichts gesendet. Über „Kollegium“ siehst du die Nachrichten der anderen Lehrkräfte.'
@@ -614,7 +685,7 @@ function BroadcastsView({ broadcasts, classes, activeClassId, onBack }: {
                   <p className="text-[14px] text-kh-dark font-medium line-clamp-2">{b.body}</p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
                     <p className="text-[12px] text-kh-muted">
-                      {new Date(b.created_at).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {new Date(b.created_at).toLocaleDateString('de-AT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' })}
                     </p>
                     {b.authorName && (
                       <span className="flex items-center gap-1 text-[11px] font-semibold text-kh-muted">
@@ -862,14 +933,13 @@ function ComposeModal({
   }
 
   const modal = (
-    <div className="fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40" onClick={onClose}>
-      <div
-        className="bg-white w-full max-w-md rounded-3xl p-5 max-h-[calc(100dvh-90px)] overflow-y-auto scrollbar-kh shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
+    <Fenster label="Sammelnachricht" onClose={onClose} geaendert={!!body.trim()}
+      huelle="modal-backdrop fixed inset-0 z-[200] flex items-start justify-center pt-[74px] px-4 pb-4 bg-black/40"
+      panel="modal-panel bg-white w-full max-w-md rounded-3xl p-5 max-h-[calc(100dvh-90px)] overflow-y-auto scrollbar-kh shadow-2xl">
+      {schliessen => <>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[18px] font-extrabold text-kh-dark">Sammelnachricht</h2>
-          <IconButton onClick={onClose} aria-label="Schließen" icon="close" size="sm" />
+          <IconButton onClick={schliessen} aria-label="Schließen" icon="close" size="sm" />
         </div>
 
         {/* Klassen-Picker (nur bei mehreren Klassen) */}
@@ -985,9 +1055,9 @@ function ComposeModal({
           <span className="msym text-[19px]">send</span>
           An {targets.length} {targets.length === 1 ? 'Heft' : 'Hefte'} senden
         </button>
-      </div>
-    </div>
+      </>}
+    </Fenster>
   )
 
-  return createPortal(modal, document.body)
+  return modal
 }
