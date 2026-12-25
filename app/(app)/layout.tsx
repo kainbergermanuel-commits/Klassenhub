@@ -6,7 +6,7 @@ import { getAuth, getClass, getTeacherClasses, getActiveChildId, getParentChildr
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { todayISO, todayLocal } from '@/lib/date'
 import { isUnreadForTeacher } from '@/lib/messages'
-import { chatStatus, gutZuWissenFrei, neuesMenue } from '@/lib/vorschau'
+import { chatStatus, gutZuWissenFrei, neuesMenue, zeigtWortreise } from '@/lib/vorschau'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
 import { ABENTEUER_AN } from '@/lib/abenteuer'
@@ -184,6 +184,21 @@ async function computeMessageBadge(profile: Profile, userId: string, classId: st
   return (data ?? []).filter(m => isUnreadForTeacher(m, userId)).length + (anMichAnderswo ?? []).length
 }
 
+/** Neues Menü, Lehrperson: In welchen meiner Klassen wartet eine Nachricht von
+ *  Eltern an alle oder an mich? Eine Abfrage für alle Klassen zusammen. */
+async function klassenMitNachricht(profile: Profile, classId: string | null): Promise<Set<string>> {
+  if (profile.role !== 'teacher' || !neuesMenue(classId)) return new Set()
+  const klassen = await getTeacherClasses(profile.id)
+  if (klassen.length < 2) return new Set()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('messages').select('class_id,parent_id,sender_id,seen_at,deleted_at,addressed_teacher_id')
+    .in('class_id', klassen.map(k => k.id).filter(id => id !== classId))
+    .is('seen_at', null).is('deleted_at', null).is('broadcast_id', null)
+    .order('created_at', { ascending: false })
+  return new Set((data ?? []).filter(m => isUnreadForTeacher(m, profile.id)).map(m => m.class_id))
+}
+
 /** Ungelesene Chatnachrichten anderer seit dem letzten Öffnen. Fehlt die
  *  Tabelle noch (Migration nicht eingespielt), bleibt es still bei 0. */
 async function computeChatBadge(profile: Profile, userId: string, classId: string | null): Promise<number> {
@@ -272,7 +287,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // gleichzeitig laden statt nacheinander. Das spart beim Kaltstart mehrere
   // Datenbank-Rundreisen, bevor das erste Byte zum Handy geht.
   // Kinder-Umschalter: nur für echte Elternkonten, und nur wenn mehr als eines.
-  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending, chatUnread, gzwNeu] = await Promise.all([
+  const [klass, teacherClasses, parentChildren, activeChildId, hwOpen, reminderUnread, messageUnread, attendancePending, chatUnread, gzwNeu, nachrichtIn] = await Promise.all([
     getClass(activeClassId),
     realProfile.role === 'teacher' ? getTeacherClasses(realProfile.id) : Promise.resolve([]),
     profile.role === 'parent' ? getParentChildren(profile.id) : Promise.resolve([]),
@@ -283,6 +298,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     computeAttendanceBadge(profile, activeClassId),
     computeChatBadge(profile, user.id, activeClassId),
     computeGzwBadge(profile, user.id, activeClassId),
+    klassenMitNachricht(profile, activeClassId),
   ])
   const chatShown = profile.role !== 'parent' && chatStatus(activeClassId) !== null
   const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending, chatShown, chatUnread, gutZuWissenFrei(activeClassId), gzwNeu)
@@ -293,13 +309,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const menue = neu ? baueMenue(profile.role, {
     hue: hwOpen, erinnerungen: reminderUnread, nachrichten: messageUnread, anwesenheit: attendancePending,
     chat: chatUnread, gutZuWissen: gzwNeu, chatSichtbar: chatShown, gutZuWissenSichtbar: gutZuWissenFrei(activeClassId),
+    wortreiseSichtbar: zeigtWortreise(activeClassId),
   }) : null
   const rollenName = profile.role === 'teacher' ? 'Lehrperson' : profile.role === 'parent' ? 'Elternteil' : gendered('Schüler', profile.gender)
   const menueKopf = {
     profile,
     unterzeile: klass ? `${rollenName} · ${klass.name}` : rollenName,
     wahlArt: profile.role === 'parent' ? 'kind' as const : 'klasse' as const,
-    wahl: profile.role === 'teacher' ? teacherClasses.map(c => ({ id: c.id, name: c.name }))
+    wahl: profile.role === 'teacher' ? teacherClasses.map(c => ({ id: c.id, name: c.name, neu: nachrichtIn.has(c.id) }))
       : parentChildren.map(k => ({ id: k.id, name: k.full_name.split(' ')[0] })),
     aktiveWahl: profile.role === 'parent' ? activeChildId : activeClassId,
   }
@@ -338,10 +355,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-[100dvh] bg-kh-page p-3 md:p-4 md:px-[26px] md:py-[21px] max-md:p-0">
+    <div className={`min-h-[100dvh] bg-kh-page p-3 md:p-4 md:px-[26px] md:py-[21px] max-md:p-0 ${neu ? 'mit-leiste' : ''}`}>
       {/* iOS: Notch-/Statusbar-Zone auf Mobile weiß färben (Login bleibt beige) */}
       <BodyTheme color="#ffffff" />
-      <div className={`relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white app-surface shadow-[0_10px_40px_rgba(20,40,45,.08)] ${neu ? 'mit-leiste [overflow:clip]' : 'overflow-hidden'}`}>
+      <div className={`relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white app-surface shadow-[0_10px_40px_rgba(20,40,45,.08)] ${neu ? '[overflow:clip]' : 'overflow-hidden'}`}>
         <ClassGoalWatermark />
         <WinterTheme />
         <PullToRefresh />

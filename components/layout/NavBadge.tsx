@@ -19,13 +19,13 @@
  * Beide in Teal: die Nav-Farbe. Amber bleibt für den einen Fall reserviert,
  * in dem Gelb wieder etwas bedeutet (versäumte Hausübungen) — noch ungenutzt.
  */
-export default function NavBadge({ count, kind = 'count' }: { count: number; kind?: 'count' | 'new' }) {
+export default function NavBadge({ count, kind = 'count', gross = false }: { count: number; kind?: 'count' | 'new'; gross?: boolean }) {
   if (!count) return null
 
   if (kind === 'new') {
     return (
       <span
-        className="h-[17px] px-2 rounded-full text-[9.5px] font-bold tracking-[0.06em] uppercase flex items-center flex-shrink-0 gradient-teal text-white animate-badge-in"
+        className={`${gross ? 'h-[19px] text-[11.5px]' : 'h-[17px] text-[9.5px] tracking-[0.06em] uppercase'} px-2 rounded-full font-bold flex items-center flex-shrink-0 gradient-teal text-white animate-badge-in`}
         aria-label={`${count} neu`}
       >
         neu

@@ -6,7 +6,12 @@ import { createClient } from '@/lib/supabase/client'
 import { forgetDeviceOnLogout } from '@/lib/push/client'
 
 /** Eine Wahlmöglichkeit im Umschalter: Klasse (Lehrperson) oder Kind (Eltern). */
-export interface Wahl { id: string; name: string }
+export interface Wahl {
+  id: string
+  name: string
+  /** Dort wartet eine ungelesene Nachricht im Mitteilungsheft. */
+  neu?: boolean
+}
 
 /**
  * Klasse oder Kind wechseln. Die neue Wahl leuchtet sofort auf und nicht erst,

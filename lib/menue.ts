@@ -17,6 +17,8 @@ export interface MenuePunkt {
   badgeKind?: 'count' | 'new'
   /** Alle Seiten, auf denen dieser Punkt als aktiv gilt. */
   familie: string[]
+  /** Eigene App, öffnet in neuem Fenster (Wortreise). */
+  extern?: boolean
   /** Beginnt eine Gruppe mit dieser Überschrift. */
   gruppe?: string
 }
@@ -39,6 +41,7 @@ export interface MenueStand {
   gutZuWissen?: number
   chatSichtbar?: boolean
   gutZuWissenSichtbar?: boolean
+  wortreiseSichtbar?: boolean
 }
 
 const p = (href: string, icon: string, label: string, badge?: number, badgeKind: 'count' | 'new' = 'count'): MenuePunkt =>
@@ -77,18 +80,21 @@ export function baueMenue(rolle: MenueRolle, s: MenueStand): Menue {
         ...g('Austausch', [heft, ...chat, termineUndMehr]),
         ...g('Organisation', [{ ...klasse, label: 'Klasse & Dienste', familie: ['/klasse', '/dienste', '/gruppen'] }]),
       ],
-      leiste: [start, { ...hue, label: 'Hausübung' }, anwesenheit, { ...heft, label: 'Heft' }],
-      mehr: [...chat, termine, erinnerungen, plan, planung, klasse, dienste, gruppen],
+      // Der Chat hat Vorrang vor der Anwesenheit: Die steht schon auf der
+      // Startseite, neue Chatnachrichten sähe man sonst nur unter „Mehr“.
+      leiste: [start, { ...hue, label: 'Hausübung' }, ...(chat.length ? [{ ...chat[0], label: 'Chat' }] : [anwesenheit]), { ...heft, label: 'Heft' }],
+      mehr: [...(chat.length ? [anwesenheit] : []), termine, erinnerungen, plan, planung, klasse, dienste, gruppen],
     }
   }
 
   if (rolle === 'student') {
     const klasse = p('/meine-klasse', 'groups', 'Meine Klasse')
+    const wortreise = s.wortreiseSichtbar ? [{ ...p('/training', 'hiking', 'Wortreise'), extern: true }] : []
     return {
-      seite: [start, ...chat, ...g('Schule', [hue, plan, dienste]), ...g('Was ansteht', [termineUndMehr, klasse])],
+      seite: [start, ...chat, ...g('Schule', [hue, ...wortreise, plan, termineUndMehr]), ...g('Klasse', [dienste, klasse])],
       // Ohne Chat rücken die Termine nach: die Leiste hat immer vier Ziele.
       leiste: [start, { ...hue, label: 'Hausübung' }, ...(chat.length ? [{ ...chat[0], label: 'Chat' }] : [termine]), { ...plan, label: 'Plan' }],
-      mehr: [...(chat.length ? [termine] : []), erinnerungen, dienste, klasse],
+      mehr: [...wortreise, ...(chat.length ? [termine] : []), erinnerungen, dienste, klasse],
     }
   }
 

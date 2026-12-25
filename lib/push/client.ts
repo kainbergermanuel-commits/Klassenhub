@@ -1,5 +1,6 @@
 'use client'
 
+import { entwuerfeLoeschen } from '@/lib/entwurf'
 import { savePushSubscription, removePushSubscription } from '@/app/actions/push'
 import type { PushSubscriptionJSON } from './send'
 
@@ -53,6 +54,7 @@ export async function enablePush(): Promise<{ status: DeviceStatus; error?: stri
  *  vorigen Person. Muss VOR signOut laufen, solange die Session noch gilt.
  *  Fehler werden geschluckt: Abmelden darf daran nie scheitern. */
 export async function forgetDeviceOnLogout(): Promise<void> {
+  entwuerfeLoeschen()
   try {
     if (!('serviceWorker' in navigator)) return
     const reg = await navigator.serviceWorker.getRegistration()

@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { useEntwurf } from '@/lib/entwurf'
+import { neuesMenue } from '@/lib/vorschau'
 import Avatar from '@/components/ui/Avatar'
 import IconButton from '@/components/ui/IconButton'
 import { useAutoGrow } from './useAutoGrow'
@@ -224,7 +226,10 @@ export default function TeacherBooklets({ parents, students, allParents, allStud
           {broadcasts.length > 0 && (
             <button
               onClick={() => setShowBroadcasts(true)}
-              className="flex items-center gap-1.5 border border-kh-border text-kh-muted px-3.5 py-[10px] rounded-full font-bold text-sm hover:border-kh-teal hover:text-kh-teal transition-colors"
+              // Helle, gefüllte Kapsel: der bloße Rand verschwand auf dem Hintergrundbild.
+              className={neuesMenue(classId)
+                ? 'flex items-center gap-1.5 bg-white/90 text-[#0B6E67] px-4 py-[11px] rounded-full font-bold text-sm shadow-[0_2px_10px_rgba(20,60,65,.14)] ring-1 ring-inset ring-kh-teal/20 hover:bg-white transition-colors tap'
+                : 'flex items-center gap-1.5 border border-kh-border text-kh-muted px-3.5 py-[10px] rounded-full font-bold text-sm hover:border-kh-teal hover:text-kh-teal transition-colors'}
             >
               <span className="msym text-[18px]">outgoing_mail</span>
               Gesendet
@@ -355,7 +360,8 @@ function TeacherThread({
   const router = useRouter()
   const [vorschlag, setVorschlag] = useState<Message | null>(null)
   const gemerkt = useMemo(() => new Set((gutZuWissen?.angaben ?? []).map(a => a.message_id).filter((id): id is string => !!id)), [gutZuWissen])
-  const [body, setBody] = useState('')
+  // Angefangenes überlebt den Klassenwechsel (vorerst nur mit dem neuen Menü).
+  const [body, setBody] = useEntwurf(neuesMenue(classId) ? `heft:${userId}:${classId}:${parent.id}` : null)
   const [sending, setSending] = useState(false)
   const [fehler, setFehler] = useState(false)
   const markedRef = useRef(false)

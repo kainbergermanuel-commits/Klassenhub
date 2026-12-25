@@ -31,7 +31,6 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
   const pathname = usePathname()
   const [offen, setOffen] = useState<null | 'mehr' | 'wahl'>(null)
   const [picker, setPicker] = useState(false)
-  const [tippt, setTippt] = useState(false)
   const blatt = useRef<HTMLDivElement>(null)
   const { gewaehlt, wechseln, laedt } = useWechsel(wahlArt, aktiveWahl)
   const abmelden = useAbmelden()
@@ -45,50 +44,49 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
     return () => document.removeEventListener('keydown', taste)
   }, [offen])
 
-  // Beim Schreiben Platz machen: sonst schwebt die Leiste über der Tastatur.
-  useEffect(() => {
-    const feld = (t: EventTarget | null) => t instanceof HTMLElement
-      && t.matches('textarea, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([type=color]):not([type=file])')
-    const rein = (e: FocusEvent) => { if (feld(e.target)) setTippt(true) }
-    const raus = (e: FocusEvent) => { if (!feld(e.relatedTarget)) setTippt(false) }
-    document.addEventListener('focusin', rein)
-    document.addEventListener('focusout', raus)
-    return () => { document.removeEventListener('focusin', rein); document.removeEventListener('focusout', raus) }
-  }, [])
-
   const inMehr = !leiste.some(p => p.href === pathname)
+  const woandersNeu = wahl.some(w => w.neu && w.id !== gewaehlt)
   const neuInMehr = mehr.some(p => p.badge)
   const name = wahl.find(w => w.id === gewaehlt)?.name ?? ''
   const zelle = 'relative flex-1 max-[359px]:flex-auto min-w-0 min-h-[54px] rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tap'
 
   return (
     <div className="md:hidden">
-      {wahl.length > 1 && (
+      {/* Zu: gleich groß wie die Knöpfe darunter („Neue Hausübung“), damit beide
+          als eine Reihe wirken. Offen: dieselbe Kapsel wie am Computer, sie
+          entfaltet sich an Ort und Stelle nach links. */}
+      {wahl.length > 1 && offen !== 'wahl' && (
         <button
-          onClick={() => setOffen(o => (o === 'wahl' ? null : 'wahl'))}
-          aria-expanded={offen === 'wahl'}
-          aria-label={`${wahlArt === 'klasse' ? 'Klasse' : 'Kind'} ${name}, wechseln`}
-          className={`fixed top-[calc(env(safe-area-inset-top)+1.5rem)] right-4 min-w-11 max-w-[92px] h-11 px-2.5 flex items-center justify-center gap-0.5 rounded-2xl fab-glass-light text-kh-dark text-[14px] font-extrabold active:scale-95 transition-transform ${offen === 'wahl' ? 'z-[62]' : 'z-30'}`}
+          onClick={() => setOffen('wahl')}
+          aria-haspopup="dialog"
+          aria-label={`${wahlArt === 'klasse' ? 'Klasse' : 'Kind'} ${name}, wechseln${woandersNeu ? '. Neue Nachricht in einer anderen Klasse' : ''}`}
+          className="fixed top-[calc(env(safe-area-inset-top)+1.5rem)] right-4 z-30 min-w-11 max-w-[92px] h-11 px-2 flex flex-col items-center justify-center rounded-2xl fab-glass-light text-kh-dark active:scale-95 transition-transform"
         >
-          <span className={`truncate ${laedt ? 'animate-pulse' : ''}`}>{name}</span>
-          <span className={`msym text-[16px] text-kh-teal flex-shrink-0 transition-transform ${offen === 'wahl' ? 'rotate-180' : ''}`}>expand_more</span>
+          <span className={`max-w-full truncate text-[15px] leading-[17px] font-extrabold ${laedt ? 'animate-pulse' : ''}`}>{name}</span>
+          <span className="msym text-[15px] !leading-[11px] h-[11px] text-kh-teal">expand_more</span>
+          {woandersNeu && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full gradient-teal ring-2 ring-white" />}
         </button>
       )}
 
-      {offen && <div className="fixed inset-0 z-[60] bg-[#14282D]/25" onClick={() => setOffen(null)} />}
+      {offen && <div className={`fixed inset-0 z-[60] ${offen === 'mehr' ? 'bg-[#14282D]/25' : 'bg-[#14282D]/10'}`} onClick={() => setOffen(null)} />}
 
       {offen === 'wahl' && (
-        <div ref={blatt} tabIndex={-1} role="dialog" aria-label={wahlArt === 'klasse' ? 'Klasse wählen' : 'Kind wählen'} className="menue-blatt outline-none fixed top-[calc(env(safe-area-inset-top)+4.75rem)] right-4 z-[62] w-[248px] rounded-[24px] p-2.5 menue-auf origin-top-right">
-          <div className={`menue-wahl rounded-[20px] p-1.5 grid gap-1 ${wahlArt === 'klasse' ? 'grid-cols-3' : 'grid-cols-1'}`}>
-            {wahl.map(w => (
-              <button
-                key={w.id}
-                onClick={() => { setOffen(null); wechseln(w.id) }}
-                aria-pressed={w.id === gewaehlt}
-                className={`min-h-[52px] px-3 rounded-[16px] text-[16px] font-bold truncate tap ${w.id === gewaehlt ? 'seg-an' : ''}`}
-              >{w.name}</button>
-            ))}
-          </div>
+        <div
+          ref={blatt} tabIndex={-1} role="dialog" aria-label={wahlArt === 'klasse' ? 'Klasse wählen' : 'Kind wählen'}
+          className="menue-kapsel menue-entfalten outline-none fixed top-[calc(env(safe-area-inset-top)+1.375rem)] right-4 z-[62] max-w-[calc(100vw-2rem)] h-12 p-[3px] rounded-full flex overflow-x-auto ohne-scrollbalken"
+        >
+          {wahl.map(w => (
+            <button
+              key={w.id}
+              onClick={() => { setOffen(null); wechseln(w.id) }}
+              aria-pressed={w.id === gewaehlt}
+              aria-label={w.neu ? `${w.name}, neue Nachricht` : undefined}
+              className={`relative flex-shrink-0 min-w-[46px] h-[42px] rounded-full text-[15px] font-bold tap ${wahlArt === 'kind' ? 'px-4' : 'px-1.5'} ${w.id === gewaehlt ? 'seg-an' : ''}`}
+            >
+              {w.name}
+              {w.neu && w.id !== gewaehlt && <span className="absolute top-[7px] right-[7px] w-2 h-2 rounded-full gradient-teal" />}
+            </button>
+          ))}
         </div>
       )}
 
@@ -106,11 +104,11 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
             {mehr.map(p => {
               const aktiv = pathname === p.href
               return (
-                <Link key={p.href} href={p.href} onClick={() => setOffen(null)} aria-current={aktiv ? 'page' : undefined}
+                <Link key={p.href} href={p.href} {...(p.extern ? { target: '_blank', rel: 'noopener', prefetch: false } : {})} onClick={() => setOffen(null)} aria-current={aktiv ? 'page' : undefined}
                   className={`relative min-h-[78px] px-1 rounded-[18px] flex flex-col items-center justify-center gap-1.5 text-center text-[13px] leading-tight font-semibold tap ${aktiv ? 'bg-kh-teal/[.14] text-kh-dark' : 'bg-kh-teal/[.05] text-[#46585A]'}`}>
                   <span className="msym text-[25px] text-kh-teal" style={{ fontVariationSettings: `'FILL' ${aktiv ? 1 : 0}` }}>{p.icon}</span>
                   {p.label}
-                  {p.badge ? <span className="absolute top-1.5 right-1.5"><NavBadge count={p.badge} kind={p.badgeKind} /></span> : null}
+                  {p.badge ? <span className="absolute top-1.5 right-1.5"><NavBadge count={p.badge} kind={p.badgeKind} gross /></span> : null}
                 </Link>
               )
             })}
@@ -134,7 +132,7 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
 
       <nav
         aria-label="Hauptmenü"
-        className={`menue-leiste fixed inset-x-3 bottom-[var(--leiste-abstand)] rounded-[26px] p-1.5 flex gap-0.5 transition-[translate,opacity] duration-200 ${offen === 'mehr' ? 'z-[61]' : 'z-30'} ${tippt ? 'translate-y-[140%] opacity-0 pointer-events-none' : ''}`}
+        className={`menue-leiste fixed inset-x-3 bottom-[var(--leiste-abstand)] rounded-[26px] p-1.5 flex gap-0.5 ${offen === 'mehr' ? 'z-[61]' : 'z-30'}`}
       >
         {leiste.map(p => {
           const aktiv = pathname === p.href && offen !== 'mehr'

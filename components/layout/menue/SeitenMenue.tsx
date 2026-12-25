@@ -36,7 +36,24 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
   const abmelden = useAbmelden()
 
   // Tablet: schmal beginnen, sonst bleibt den Seiten zu wenig Breite.
-  useEffect(() => { if (window.matchMedia('(max-width: 1023px)').matches) setSchmal(true) }, [])
+  // Am Computer gilt, was zuletzt eingestellt wurde; Drehen des Tablets zählt mit.
+  useEffect(() => {
+    const tablet = window.matchMedia('(max-width: 1023px)')
+    const setzen = () => {
+      let gemerkt = false
+      try { gemerkt = localStorage.getItem('menue-schmal') === '1' } catch { /* privat-Modus */ }
+      setSchmal(tablet.matches || gemerkt)
+    }
+    setzen()
+    tablet.addEventListener('change', setzen)
+    return () => tablet.removeEventListener('change', setzen)
+  }, [])
+  function umklappen() {
+    const neu = !schmal
+    setSchmal(neu)
+    if (window.matchMedia('(max-width: 1023px)').matches) return
+    try { localStorage.setItem('menue-schmal', neu ? '1' : '0') } catch { /* privat-Modus */ }
+  }
   useEffect(() => { setKonto(false) }, [pathname])
   useEffect(() => {
     if (!konto) return
@@ -61,7 +78,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
               {!schmal && <Wordmark className="text-[15px]" />}
             </Link>
             <button
-              onClick={() => setSchmal(s => !s)}
+              onClick={umklappen}
               aria-label={schmal ? 'Menü ausklappen' : 'Menü einklappen'}
               title={schmal ? 'Ausklappen' : 'Einklappen'}
               className="w-8 h-8 rounded-full flex items-center justify-center text-kh-muted hover:bg-white/80 transition-colors"
@@ -83,10 +100,12 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                     key={w.id}
                     onClick={() => wechseln(w.id)}
                     aria-pressed={w.id === gewaehlt}
-                    title={w.name}
-                    className={`min-h-[34px] flex-1 px-1 text-[13px] font-bold transition-colors ${wahlArt === 'klasse' && !schmal ? 'min-w-[34px]' : 'min-w-[64px] truncate'} ${schmal ? '!min-w-0' : ''} ${w.id === gewaehlt ? 'seg-an' : ''} ${laedt && w.id === gewaehlt ? 'animate-pulse' : ''}`}
+                    title={w.neu ? `${w.name}: neue Nachricht` : w.name}
+                    aria-label={w.neu ? `${w.name}, neue Nachricht` : undefined}
+                    className={`relative min-h-[34px] flex-1 px-1 text-[13px] font-bold transition-colors ${wahlArt === 'klasse' && !schmal ? 'min-w-[34px]' : 'min-w-[64px] truncate'} ${schmal ? '!min-w-0' : ''} ${w.id === gewaehlt ? 'seg-an' : ''} ${laedt && w.id === gewaehlt ? 'animate-pulse' : ''}`}
                   >
                     {schmal ? w.name.slice(0, 3) : w.name}
+                    {w.neu && w.id !== gewaehlt && <span className="absolute top-1 right-1 w-2 h-2 rounded-full gradient-teal" />}
                   </button>
                 ))}
               </div>
@@ -103,6 +122,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                     : <div className="menue-gruppe text-[12px] font-semibold text-[#566668] px-3 pt-3.5 pb-1">{p.gruppe}</div>)}
                   <Link
                     href={p.href}
+                    {...(p.extern ? { target: '_blank', rel: 'noopener', prefetch: false } : {})}
                     aria-current={aktiv ? 'page' : undefined}
                     title={schmal ? p.label : undefined}
                     className={`menue-punkt group relative flex items-center gap-3 min-h-[42px] rounded-[14px] transition-colors tap ${schmal ? 'justify-center' : 'px-3'} ${aktiv ? 'menue-aktiv text-kh-dark' : 'text-[#56686A] hover:bg-white/60 hover:text-kh-dark'}`}
@@ -112,7 +132,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                       style={{ fontVariationSettings: `'FILL' ${aktiv ? 1 : 0}` }}
                     >{p.icon}</span>
                     {!schmal && <span className={`flex-1 min-w-0 text-[14px] leading-tight ${aktiv ? 'font-bold' : 'font-semibold'}`}>{p.label}</span>}
-                    {!schmal && p.badge ? <NavBadge count={p.badge} kind={p.badgeKind} /> : null}
+                    {!schmal && p.badge ? <NavBadge count={p.badge} kind={p.badgeKind} gross /> : null}
                     {schmal && p.badge ? <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full gradient-teal" /> : null}
                   </Link>
                 </div>
@@ -124,9 +144,9 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
             {konto && (
               <div className="absolute bottom-full left-2 mb-1 w-[232px] rounded-[20px] bg-white p-1.5 shadow-[0_12px_40px_rgba(20,40,45,.18)] ring-1 ring-kh-dark/5">
                 <button onClick={() => { setKonto(false); setPicker(true) }} className={kontoZeile}><span className="msym text-[20px] text-[#7F9192]">face</span>Avatar ändern</button>
-                <Link href="/einstellungen" className={kontoZeile}><span className="msym text-[20px] text-[#7F9192]">settings</span>Einstellungen</Link>
-                <Link href="/anleitung" className={kontoZeile}><span className="msym text-[20px] text-[#7F9192]">auto_stories</span>Erste Schritte</Link>
-                {profile.is_admin && <Link href="/admin" className={kontoZeile}><span className="msym text-[20px] text-[#7F9192]">admin_panel_settings</span>Admin</Link>}
+                <Link href="/einstellungen" aria-current={pathname === '/einstellungen' ? 'page' : undefined} className={`${kontoZeile} ${pathname === '/einstellungen' ? 'bg-kh-teal-light/60' : ''}`}><span className="msym text-[20px] text-[#7F9192]">settings</span>Einstellungen</Link>
+                <Link href="/anleitung" aria-current={pathname === '/anleitung' ? 'page' : undefined} className={`${kontoZeile} ${pathname === '/anleitung' ? 'bg-kh-teal-light/60' : ''}`}><span className="msym text-[20px] text-[#7F9192]">auto_stories</span>Erste Schritte</Link>
+                {profile.is_admin && <Link href="/admin" aria-current={pathname === '/admin' ? 'page' : undefined} className={`${kontoZeile} ${pathname === '/admin' ? 'bg-kh-teal-light/60' : ''}`}><span className="msym text-[20px] text-[#7F9192]">admin_panel_settings</span>Admin</Link>}
                 <button onClick={abmelden} className={`${kontoZeile} hover:!bg-red-50 hover:text-kh-red`}><span className="msym text-[20px]">power_settings_new</span>Abmelden</button>
               </div>
             )}
@@ -134,7 +154,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
               onClick={() => setKonto(k => !k)}
               aria-expanded={konto}
               aria-label="Konto und Einstellungen"
-              className={`w-full flex items-center gap-3 p-2 rounded-[18px] hover:bg-white/60 transition-colors ${schmal ? 'justify-center' : 'text-left'}`}
+              className={`w-full flex items-center gap-3 p-2 rounded-[18px] transition-colors ${['/einstellungen', '/anleitung', '/admin'].includes(pathname) ? 'menue-aktiv' : 'hover:bg-white/60'} ${schmal ? 'justify-center' : 'text-left'}`}
             >
               <Avatar name={profile.full_name} color={profile.avatar_color} seed={profile.avatar_seed} hairColor={profile.avatar_hair_color} skinColor={profile.avatar_skin_color} size={schmal ? 36 : 44} />
               {!schmal && (
