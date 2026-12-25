@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Avatar from '@/components/ui/Avatar'
@@ -32,12 +32,14 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
   const [offen, setOffen] = useState<null | 'mehr' | 'wahl'>(null)
   const [picker, setPicker] = useState(false)
   const [tippt, setTippt] = useState(false)
+  const blatt = useRef<HTMLDivElement>(null)
   const { gewaehlt, wechseln, laedt } = useWechsel(wahlArt, aktiveWahl)
   const abmelden = useAbmelden()
 
   useEffect(() => { setOffen(null) }, [pathname])
   useEffect(() => {
     if (!offen) return
+    blatt.current?.focus({ preventScroll: true })
     const taste = (e: KeyboardEvent) => { if (e.key === 'Escape') setOffen(null) }
     document.addEventListener('keydown', taste)
     return () => document.removeEventListener('keydown', taste)
@@ -57,7 +59,7 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
   const inMehr = !leiste.some(p => p.href === pathname)
   const neuInMehr = mehr.some(p => p.badge)
   const name = wahl.find(w => w.id === gewaehlt)?.name ?? ''
-  const zelle = 'relative flex-1 min-w-0 min-h-[54px] rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tap'
+  const zelle = 'relative flex-1 max-[359px]:flex-auto min-w-0 min-h-[54px] rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-[11px] leading-none tap'
 
   return (
     <div className="md:hidden">
@@ -76,14 +78,14 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
       {offen && <div className="fixed inset-0 z-[60] bg-[#14282D]/25" onClick={() => setOffen(null)} />}
 
       {offen === 'wahl' && (
-        <div role="dialog" aria-label={wahlArt === 'klasse' ? 'Klasse wählen' : 'Kind wählen'} className="menue-blatt fixed top-[calc(env(safe-area-inset-top)+4.75rem)] right-4 z-[62] w-[248px] rounded-[24px] p-2.5 menue-auf origin-top-right">
-          <div className={`grid gap-2 ${wahlArt === 'klasse' ? 'grid-cols-3' : 'grid-cols-1'}`}>
+        <div ref={blatt} tabIndex={-1} role="dialog" aria-label={wahlArt === 'klasse' ? 'Klasse wählen' : 'Kind wählen'} className="menue-blatt outline-none fixed top-[calc(env(safe-area-inset-top)+4.75rem)] right-4 z-[62] w-[248px] rounded-[24px] p-2.5 menue-auf origin-top-right">
+          <div className={`menue-wahl rounded-[20px] p-1.5 grid gap-1 ${wahlArt === 'klasse' ? 'grid-cols-3' : 'grid-cols-1'}`}>
             {wahl.map(w => (
               <button
                 key={w.id}
                 onClick={() => { setOffen(null); wechseln(w.id) }}
                 aria-pressed={w.id === gewaehlt}
-                className={`min-h-[52px] px-3 rounded-[16px] text-[16px] font-bold truncate tap ${w.id === gewaehlt ? 'gradient-teal text-white' : 'bg-kh-teal/[.07] text-kh-dark'}`}
+                className={`min-h-[52px] px-3 rounded-[16px] text-[16px] font-bold truncate tap ${w.id === gewaehlt ? 'seg-an' : ''}`}
               >{w.name}</button>
             ))}
           </div>
@@ -91,12 +93,12 @@ export default function HandyMenue({ profile, unterzeile, leiste, mehr, wahlArt,
       )}
 
       {offen === 'mehr' && (
-        <div role="dialog" aria-label="Mehr" className="menue-blatt fixed inset-x-3 z-[62] bottom-[calc(var(--leiste-abstand)+76px)] max-h-[70dvh] overflow-y-auto ohne-scrollbalken rounded-[28px] p-3 menue-auf origin-bottom">
+        <div ref={blatt} tabIndex={-1} role="dialog" aria-label="Mehr" className="menue-blatt outline-none fixed inset-x-3 z-[62] bottom-[calc(var(--leiste-abstand)+76px)] max-h-[70dvh] overflow-y-auto ohne-scrollbalken rounded-[28px] p-3 menue-auf origin-bottom">
           <button onClick={() => { setOffen(null); setPicker(true) }} className="w-full flex items-center gap-3 p-2 mb-2 rounded-[18px] text-left tap">
             <Avatar name={profile.full_name} color={profile.avatar_color} seed={profile.avatar_seed} hairColor={profile.avatar_hair_color} skinColor={profile.avatar_skin_color} size={44} />
             <span className="flex-1 min-w-0">
               <span className="block text-[16px] font-bold text-kh-dark leading-tight truncate">{profile.full_name}</span>
-              <span className="block text-[13px] text-[#6B7B7C] font-medium truncate">{unterzeile}</span>
+              <span className="block text-[13px] text-[#566668] font-medium truncate">{unterzeile}</span>
             </span>
             <span className="msym text-[20px] text-[#7F9192]">edit</span>
           </button>

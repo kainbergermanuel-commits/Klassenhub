@@ -35,6 +35,8 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
   const { gewaehlt, wechseln, laedt } = useWechsel(wahlArt, aktiveWahl)
   const abmelden = useAbmelden()
 
+  // Tablet: schmal beginnen, sonst bleibt den Seiten zu wenig Breite.
+  useEffect(() => { if (window.matchMedia('(max-width: 1023px)').matches) setSchmal(true) }, [])
   useEffect(() => { setKonto(false) }, [pathname])
   useEffect(() => {
     if (!konto) return
@@ -51,7 +53,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
     <>
       <aside className={`hidden md:block flex-shrink-0 relative z-20 p-3 pr-0 transition-[width] duration-300 ${schmal ? 'w-[88px]' : 'w-[260px]'}`}>
         <div className="menue-glas sticky top-3 h-[calc(100dvh-66px)] min-h-[420px] rounded-[26px] flex flex-col">
-          <div className={`flex items-center pt-5 pb-4 ${schmal ? 'flex-col gap-2' : 'px-5 justify-between'}`}>
+          <div className={`menue-kopf flex items-center pt-5 pb-4 ${schmal ? 'flex-col gap-2' : 'px-5 justify-between'}`}>
             <Link href="/" aria-label="Zur Startseite" className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-[9px] gradient-teal flex items-center justify-center text-white flex-shrink-0">
                 <span className="msym text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
@@ -74,7 +76,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                 role="group"
                 aria-label={wahlArt === 'klasse' ? 'Klasse wählen' : 'Kind wählen'}
                 aria-busy={laedt}
-                className={`seg seg-gruen !rounded-[18px] flex ${schmal ? 'flex-col' : 'flex-wrap'}`}
+                className={`seg menue-wahl !rounded-[20px] flex ${schmal ? 'flex-col' : 'flex-wrap'}`}
               >
                 {wahl.map(w => (
                   <button
@@ -98,12 +100,12 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                 <div key={p.familie[0]}>
                   {p.gruppe && (schmal
                     ? <div className="h-px bg-kh-dark/[.07] mx-2 my-2" />
-                    : <div className="text-[12px] font-semibold text-[#6B7B7C] px-3 pt-3.5 pb-1">{p.gruppe}</div>)}
+                    : <div className="menue-gruppe text-[12px] font-semibold text-[#566668] px-3 pt-3.5 pb-1">{p.gruppe}</div>)}
                   <Link
                     href={p.href}
                     aria-current={aktiv ? 'page' : undefined}
                     title={schmal ? p.label : undefined}
-                    className={`group relative flex items-center gap-3 min-h-[42px] rounded-[14px] transition-colors tap ${schmal ? 'justify-center' : 'px-3'} ${aktiv ? 'menue-aktiv text-kh-dark' : 'text-[#56686A] hover:bg-white/60 hover:text-kh-dark'}`}
+                    className={`menue-punkt group relative flex items-center gap-3 min-h-[42px] rounded-[14px] transition-colors tap ${schmal ? 'justify-center' : 'px-3'} ${aktiv ? 'menue-aktiv text-kh-dark' : 'text-[#56686A] hover:bg-white/60 hover:text-kh-dark'}`}
                   >
                     <span
                       className={`msym text-[21px] flex-shrink-0 ${aktiv ? 'text-kh-teal' : 'text-[#7F9192] group-hover:text-kh-teal'}`}
@@ -139,7 +141,7 @@ export default function SeitenMenue({ profile, unterzeile, punkte, wahlArt, wahl
                 <>
                   <span className="flex-1 min-w-0">
                     <span className="block text-[14px] font-bold text-kh-dark leading-tight truncate">{profile.full_name}</span>
-                    <span className="block text-[12px] text-[#6B7B7C] font-medium truncate">{unterzeile}</span>
+                    <span className="block text-[12px] text-[#566668] font-medium truncate">{unterzeile}</span>
                   </span>
                   <span className={`msym text-[20px] text-[#7F9192] transition-transform ${konto ? 'rotate-180' : ''}`}>expand_less</span>
                 </>
