@@ -394,7 +394,7 @@ function TeacherThread({
   }
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-70px)] -mb-20 max-md:h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-20px)] max-md:-mb-6">
+    <div className="flex flex-col h-[calc(100dvh-70px)] -mb-20 max-md:h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-20px-var(--leiste,0px))] max-md:-mb-6">
       <div className="flex items-center gap-3 mb-4">
         <IconButton onClick={onBack} aria-label="Zurück" icon="arrow_back" />
         {kinder.length > 0

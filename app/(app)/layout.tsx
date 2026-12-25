@@ -6,7 +6,7 @@ import { getAuth, getClass, getTeacherClasses, getActiveChildId, getParentChildr
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { todayISO, todayLocal } from '@/lib/date'
 import { isUnreadForTeacher } from '@/lib/messages'
-import { chatStatus, gutZuWissenFrei } from '@/lib/vorschau'
+import { chatStatus, gutZuWissenFrei, neuesMenue } from '@/lib/vorschau'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
 import { ABENTEUER_AN } from '@/lib/abenteuer'
@@ -17,6 +17,11 @@ import RolePreviewBar from '@/components/layout/RolePreviewBar'
 import ClassGoalWatermark from '@/components/home/ClassGoalWatermark'
 import WinterTheme from '@/components/layout/WinterTheme'
 import PullToRefresh from '@/components/layout/PullToRefresh'
+import SeitenMenue from '@/components/layout/menue/SeitenMenue'
+import HandyMenue from '@/components/layout/menue/HandyMenue'
+import BereichReiter from '@/components/layout/menue/BereichReiter'
+import { baueMenue } from '@/lib/menue'
+import { gendered } from '@/lib/gender'
 import type { Profile, Class } from '@/lib/types'
 
 /** Rollen-Vorschau-Pille für Admins. Vorerst aus (06.11.2026, auf Wunsch:
@@ -282,6 +287,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const chatShown = profile.role !== 'parent' && chatStatus(activeClassId) !== null
   const { all } = buildNav(profile, hwOpen, reminderUnread, messageUnread, attendancePending, chatShown, chatUnread, gutZuWissenFrei(activeClassId), gzwNeu)
 
+  // Neues Menü, zuerst nur für einzelne Klassen (lib/vorschau.ts). Die Zahlen
+  // sind dieselben wie im bisherigen Menü.
+  const neu = neuesMenue(activeClassId)
+  const menue = neu ? baueMenue(profile.role, {
+    hue: hwOpen, erinnerungen: reminderUnread, nachrichten: messageUnread, anwesenheit: attendancePending,
+    chat: chatUnread, gutZuWissen: gzwNeu, chatSichtbar: chatShown, gutZuWissenSichtbar: gutZuWissenFrei(activeClassId),
+  }) : null
+  const rollenName = profile.role === 'teacher' ? 'Lehrperson' : profile.role === 'parent' ? 'Elternteil' : gendered('Schüler', profile.gender)
+  const menueKopf = {
+    profile,
+    unterzeile: klass ? `${rollenName} · ${klass.name}` : rollenName,
+    wahlArt: profile.role === 'parent' ? 'kind' as const : 'klasse' as const,
+    wahl: profile.role === 'teacher' ? teacherClasses.map(c => ({ id: c.id, name: c.name }))
+      : parentChildren.map(k => ({ id: k.id, name: k.full_name.split(' ')[0] })),
+    aktiveWahl: profile.role === 'parent' ? activeChildId : activeClassId,
+  }
+
   // Preview bar: nur für echten Lehrer
   let previewRole: string | null = null
   let previewName: string | null = null
@@ -319,11 +341,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-[100dvh] bg-kh-page p-3 md:p-4 md:px-[26px] md:py-[21px] max-md:p-0">
       {/* iOS: Notch-/Statusbar-Zone auf Mobile weiß färben (Login bleibt beige) */}
       <BodyTheme color="#ffffff" />
-      <div className="relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white app-surface overflow-hidden shadow-[0_10px_40px_rgba(20,40,45,.08)]">
+      <div className={`relative flex min-h-[calc(100dvh-1.5rem)] md:min-h-[calc(100dvh-42px)] max-md:min-h-[100dvh] rounded-[28px] max-md:rounded-none bg-white app-surface shadow-[0_10px_40px_rgba(20,40,45,.08)] ${neu ? 'mit-leiste [overflow:clip]' : 'overflow-hidden'}`}>
         <ClassGoalWatermark />
         <WinterTheme />
         <PullToRefresh />
-        <Sidebar profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} isPreview={!!previewRole} parentChildren={parentChildren} activeChildId={activeChildId} />
+        {menue ? <SeitenMenue {...menueKopf} punkte={menue.seite} isPreview={!!previewRole} /> :
+        <Sidebar profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} isPreview={!!previewRole} parentChildren={parentChildren} activeChildId={activeChildId} />}
         {/* Kein eigener Scroll-Container: der äußere Wrapper hat nur
             min-height (kein Cap), wächst also mit dem Inhalt mit — die
             Seite scrollt nativ als Ganzes. overflow-y-auto hier erzeugte
@@ -332,8 +355,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             auf einem gestreckten Flex-Item), ohne dass die Sidebar dadurch
             fixiert blieb — sie wuchs ohnehin mit. */}
         <main className="relative z-10 flex-1 min-w-0">
-          <MobileHeader profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} parentChildren={parentChildren} activeChildId={activeChildId} />
-          <div className="max-w-[1180px] mx-auto px-7 py-7 pb-20 max-md:px-4 max-md:py-5 max-md:pb-6 max-md:pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+          {menue ? <HandyMenue {...menueKopf} leiste={menue.leiste} mehr={menue.mehr} /> :
+          <MobileHeader profile={profile} klass={klass as Class | null} navItems={all} teacherClasses={teacherClasses} activeClassId={activeClassId} parentChildren={parentChildren} activeChildId={activeChildId} />}
+          <div className="max-w-[1180px] mx-auto px-7 py-7 pb-20 max-md:px-4 max-md:py-5 max-md:pb-[calc(1.5rem+var(--leiste,0px))] max-md:pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+            {menue && <BereichReiter rolle={profile.role} />}
             {children}
           </div>
         </main>

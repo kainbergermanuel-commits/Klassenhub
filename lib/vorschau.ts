@@ -80,3 +80,13 @@ const GUT_ZU_WISSEN_KLASSEN = new Set<string>([
 export function gutZuWissenFrei(classId: string | null | undefined): boolean {
   return !!classId && GUT_ZU_WISSEN_KLASSEN.has(classId)
 }
+
+/** Neues Menü (lib/menue.ts): Computer schwebendes Panel, Handy Leiste unten.
+ *  Lehrpersonen sehen es, solange eine dieser Klassen eingestellt ist. */
+const MENUE_KLASSEN = new Set<string>([
+  'b0f8dcdf-7660-4423-b1c4-cb6a34c792a4', // 1t, seit 25.12.2026
+])
+
+export function neuesMenue(classId: string | null | undefined): boolean {
+  return !!classId && MENUE_KLASSEN.has(classId)
+}
