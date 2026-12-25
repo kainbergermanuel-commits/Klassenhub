@@ -1,5 +1,6 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -14,6 +15,7 @@ import { hwForStudent } from '@/lib/homeworkScope'
  *  offen und für die Lehrkraft sichtbar verlängert (Prinzip 5) — ein aktives
  *  Werkzeug, kein stiller Puffer. */
 export async function useTimeCrystal(): Promise<{ newStreak: number }> {
+  abenteuerPruefen()
   const { user, profile } = await getEffectiveAuth()
   if (!user?.id || !profile || profile.role !== 'student') throw new Error('Unauthorized')
   if (!profile.class_id) throw new Error('Keine Klasse')

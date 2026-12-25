@@ -8,6 +8,7 @@ import PageHeader from '@/components/layout/PageHeader'
 import type { TeacherSubject } from '@/app/actions/saveTeacherSubjects'
 import { VETERAN_MILESTONE } from '@/lib/streak'
 import { todayISO } from '@/lib/date'
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 
 export default async function MeineKlassePage() {
   const { user, profile } = await getEffectiveAuth()
@@ -47,7 +48,7 @@ export default async function MeineKlassePage() {
   const teachers = teachersRaw ?? []
   const studentIds = (studentsRaw ?? []).map(s => s.id)
 
-  const { data: veteranRows } = studentIds.length > 0
+  const { data: veteranRows } = ABENTEUER_AN && studentIds.length > 0
     ? await supabase.from('streak_confirmations').select('student_id').in('student_id', studentIds).gte('milestone', VETERAN_MILESTONE)
     : { data: [] }
   const veteranIds = new Set((veteranRows ?? []).map(v => v.student_id))
@@ -91,7 +92,7 @@ export default async function MeineKlassePage() {
             index={i}
           />
         ))}
-        <GuideCard season={currentSeason} index={teachers.length} />
+        {ABENTEUER_AN && <GuideCard season={currentSeason} index={teachers.length} />}
         {students.map((s, i) => (
           <StudentCard
             key={s.id}

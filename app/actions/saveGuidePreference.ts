@@ -1,5 +1,6 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -11,6 +12,7 @@ import { getSeasonTheme, isArcUnlocked } from '@/lib/seasonTheme'
  *  Client wird hier nicht vertraut); `null` setzt zurück auf den Guide der
  *  aktuellen Klassenwelt. */
 export async function saveGuidePreference(icon: string | null): Promise<void> {
+  abenteuerPruefen()
   const { user, profile } = await getEffectiveAuth()
   if (!user?.id || !profile || profile.role !== 'student') throw new Error('Unauthorized')
 

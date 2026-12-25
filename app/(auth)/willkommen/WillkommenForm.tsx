@@ -122,7 +122,6 @@ export default function WillkommenForm({
                   </p>
                   <p>
                     Hier stehen deine Hausübungen, dein Stundenplan und was in der Klasse ansteht.
-                    Und dein Abenteuer wartet auch schon auf dich.
                   </p>
                 </div>
               ) : lehrkraft ? (

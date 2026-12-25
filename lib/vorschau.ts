@@ -1,3 +1,5 @@
+import { ABENTEUER_AN } from './abenteuer'
+
 /**
  * Testgelände: Klassen, in denen neue Ansichten zuerst laufen.
  *
@@ -16,9 +18,11 @@ const TESTKLASSEN = new Set<string>([
   '5429efcc-18fa-486b-a69c-5cd3fbf1aa26', // 1b, freigegeben 09.12.2026
 ])
 
-/** „Meine Woche“ statt der bisherigen Kinder-Startseite (ohne Abenteuer). */
+/** „Meine Woche“ statt der bisherigen Kinder-Startseite (ohne Abenteuer).
+ *  Seit das Abenteuer aus ist (lib/abenteuer.ts), gilt das für alle Klassen;
+ *  die Liste zählt nur noch, falls es wieder eingeschaltet wird. */
 export function zeigtMeineWoche(classId: string | null | undefined): boolean {
-  return !!classId && TESTKLASSEN.has(classId)
+  return !!classId && (!ABENTEUER_AN || TESTKLASSEN.has(classId))
 }
 
 /**

@@ -23,6 +23,7 @@ import { getSeasonTheme, isArcUnlocked, splitterFound, awakenedSignCount, curren
 import { activeRiddles } from '@/lib/riddles'
 import { adventureUnlocked } from '@/lib/adventureStart'
 import { loadSubjectsCatalog } from '@/lib/subjectsCatalog'
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import TeacherHome from '@/components/home/TeacherHome'
 import GutZuWissenPopup from '@/components/gutzuwissen/GutZuWissenPopup'
 import StudentHome from '@/components/home/StudentHome'
@@ -115,7 +116,9 @@ export default async function HomePage() {
       .select('id', { count: 'exact', head: true })
       .eq('class_id', activeClassId)
       .gte('end_date', today),
-    supabase.from('class_goals').select('target,reward').eq('class_id', activeClassId).eq('season', currentSeason).maybeSingle(),
+    ABENTEUER_AN
+      ? supabase.from('class_goals').select('target,reward').eq('class_id', activeClassId).eq('season', currentSeason).maybeSingle()
+      : Promise.resolve({ data: null }),
   ])
 
   const classGoal = classGoalRow ? { target: classGoalRow.target, reward: classGoalRow.reward } : null
@@ -896,6 +899,12 @@ export default async function HomePage() {
           />
         </>
       )
+    }
+
+    // Ohne Abenteuer gibt es die alte Startseite nicht mehr; hier landet dann
+    // nur noch ein Elternkonto, an dem (noch) kein Kind hängt.
+    if (!ABENTEUER_AN) {
+      return <div className="text-kh-muted text-center py-20">Ihrem Konto ist noch kein Kind zugeordnet. Bitte wenden Sie sich an die Lehrperson.</div>
     }
 
     // Ganzes Schuljahr kommt bereits aus dem rollenübergreifenden Batch oben

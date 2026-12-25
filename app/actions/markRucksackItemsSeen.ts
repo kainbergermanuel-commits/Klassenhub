@@ -1,5 +1,6 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -12,6 +13,7 @@ import { RUCKSACK_LORE, type RucksackItemKey } from '@/lib/rucksack'
  *  Dialog soll deswegen nicht in einen Fehlerzustand kippen, es geht um reine
  *  UI-Buchhaltung. */
 export async function markRucksackItemsSeen(keys: string[]): Promise<void> {
+  abenteuerPruefen()
   const { user, profile } = await getEffectiveAuth()
   if (!user?.id || !profile || profile.role !== 'student') return
 

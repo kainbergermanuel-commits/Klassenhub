@@ -1,11 +1,13 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 
 /** Setzt/aktualisiert das Klassenziel der laufenden Season (Lehrer only). */
 export async function setClassGoal(season: string, target: number, reward: string | null): Promise<void> {
+  abenteuerPruefen()
   const { profile, activeClassId } = await getEffectiveAuth()
   if (!profile || profile.role !== 'teacher') throw new Error('Unauthorized')
   if (!activeClassId) throw new Error('Keine aktive Klasse')

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import IconButton from '@/components/ui/IconButton'
 import type { Role } from '@/lib/types'
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import { getSeasonTheme, guideShortName, isCollectiveGuide, GUIDE_PORTRAIT } from '@/lib/seasonTheme'
 
 /** Volle Figur (keine runde Portrait-Kachel) — eigenes Bild für diese Seite,
@@ -20,6 +21,9 @@ interface Guide {
   title: string
   roles: Role[]
   body: React.ReactNode
+  /** Beschreibt das Abenteuer, entfällt mit ihm (lib/abenteuer.ts). */
+  nurAbenteuer?: boolean
+  nurOhneAbenteuer?: boolean
   /** Nur in Klassen, für die „Gut zu wissen“ freigegeben ist. */
   nurGutZuWissen?: boolean
 }
@@ -30,7 +34,7 @@ const GUIDES: Guide[] = [
     title: 'Hausübungen',
     roles: ['student', 'parent'],
     body: (
-      <>Unter <b>Hausübungen</b> siehst du alles, was gerade ansteht. Tippe eine Aufgabe an, sobald du sie erledigt hast, zum Beispiel „Übungsblatt Seite 12, Nummer 1 bis 6", und sie wird als erledigt markiert. Ist etwas bald fällig, wandert die Hausübungs-Karte auf der Startseite automatisch ganz nach oben, damit du nichts übersiehst. Wichtig ist nur der richtige Zeitpunkt: Wann genau eine Hausübung fertig sein muss, steht gleich im nächsten Abschnitt. Deine Eltern bestätigen die Erledigung anschließend noch kurz mit einem Tippen, das hält eure gemeinsame Flamme am Leben.</>
+      <>Unter <b>Hausübungen</b> siehst du alles, was gerade ansteht. Tippe eine Aufgabe an, sobald du sie erledigt hast, zum Beispiel „Übungsblatt Seite 12, Nummer 1 bis 6", und sie wird als erledigt markiert. Ist etwas bald fällig, wandert die Hausübungs-Karte auf der Startseite automatisch ganz nach oben, damit du nichts übersiehst. Wichtig ist nur der richtige Zeitpunkt: Wann genau eine Hausübung fertig sein muss, steht gleich im nächsten Abschnitt. Deine Eltern bestätigen die Erledigung anschließend noch kurz mit einem Tippen.</>
     ),
   },
   {
@@ -43,7 +47,17 @@ const GUIDES: Guide[] = [
   },
   {
     icon: 'local_fire_department',
+    title: 'Deine Flamme',
+    roles: ['student'],
+    nurOhneAbenteuer: true,
+    body: (
+      <>Machst du alle Hausübungen einer Schulwoche, wächst deine <b>Flamme</b>, vom Funken bis zum blauen Feuer. Fehlt einmal eine, wird sie nur kleiner. Erst nach zwei solchen Wochen hintereinander geht sie aus, und du kannst sie jederzeit neu entzünden. Ferien und entschuldigte Fehltage kosten dich nichts. Tippe auf der Startseite auf die Flamme, dann siehst du deine letzten Wochen. Es gibt keine Rangliste.</>
+    ),
+  },
+  {
+    icon: 'local_fire_department',
     title: 'Deine Flamme & der Rucksack',
+    nurAbenteuer: true,
     roles: ['student'],
     body: (
       <>Jede von deinen Eltern bestätigte Hausübung hält deine <b>Flamme</b> am Brennen, ganz privat und ohne Rangliste. Reißt sie doch einmal ab, zum Beispiel weil eine Hausübung vergessen wurde, hilft dir vielleicht der <b>Rucksack</b> weiter. Dort sammeln sich nützliche Werkzeuge: Der <b>Schutzschild</b> fängt einmal pro Monat eine vergessene Hausübung ab, ohne dass die Flamme erlischt, und der <b>Zeitkristall</b> verlängert die Frist einer Hausübung um ein paar Tage. Setzt du den Zeitkristall ein, taucht die Hausübung unter „Hausübungen" wieder bei den anstehenden auf und lässt sich ganz normal abhaken, mit einem kleinen Hinweis auf die verlängerte Frist. Deine Lehrperson sieht diesen Hinweis auch, das ist kein Geheimnis, sondern dein gutes Recht. Beide laden sich am Monatsanfang wieder auf. Tippe im Rucksack einfach auf ein Werkzeug, dann erkläre ich dir genau, was es kann und ob es gerade einsatzbereit ist.</>
@@ -52,6 +66,7 @@ const GUIDES: Guide[] = [
   {
     icon: 'explore',
     title: 'Wochen-Quests & Rätsel',
+    nurAbenteuer: true,
     roles: ['student'],
     body: (
       <>Jede Woche warten ein paar <b>Quests</b> auf dich, kleine Ziele wie zum Beispiel „an drei verschiedenen Tagen eine Hausübung erledigen" oder „deinen Dienst zuverlässig übernehmen". Manche Quests lassen dich zwischen zwei Wegen wählen, etwa zwischen dem Pfad des Chronisten und dem Pfad des Boten. Dazu gibt es <b>Rätsel</b>: Sie verlangen, dass du in der Geschichte unserer Welten noch einmal nachliest, denn die Antworten verstecken sich in den Erzähltexten von „Die Reise". Neugier lohnt sich also wortwörtlich.</>
@@ -60,6 +75,7 @@ const GUIDES: Guide[] = [
   {
     icon: 'groups',
     title: 'Das Klassenziel & die Reise',
+    nurAbenteuer: true,
     roles: ['student', 'parent'],
     body: (
       <>Jede von den Eltern bestätigte Hausübung zählt nicht nur für die eigene Flamme, sondern auch auf ein gemeinsames <b>Klassenziel</b>. Je mehr zusammenkommt, desto weiter kommt die ganze Klasse auf ihrer <b>Reise</b>. Jeden Monat führt euch eine andere Figur durch eine andere Welt, im September zum Beispiel Bergführerin Vala auf einen Gipfel, im Oktober der Bordcomputer ARI ins All. Unter „Die Reise" kannst du jedes Kapitel in Ruhe nachlesen, auch die aus den Monaten davor. Wichtig ist nur: Hier gewinnt niemand gegen jemanden, ihr kommt gemeinsam weiter oder gar nicht.</>
@@ -68,6 +84,7 @@ const GUIDES: Guide[] = [
   {
     icon: 'diversity_3',
     title: 'Deine Gilde',
+    nurAbenteuer: true,
     roles: ['student'],
     body: (
       <>Jeden Monat wirst du zusammen mit drei oder vier anderen Kindern einer <b>Gilde</b> zugelost, zum Beispiel den „Sternensuchern". Die Gilde bekommt eine eigene Aufgabe, die ihr nur gemeinsam schafft, etwa zusammen fünf Hausübungen zu sammeln. Die Einteilung wechselt jeden Monat, du bist also nie dauerhaft in derselben Gruppe. Und es gibt keine Rangliste zwischen den Gilden: Jede Gilde arbeitet auf ihr eigenes Ziel hin, nicht gegen die anderen.</>
@@ -76,6 +93,7 @@ const GUIDES: Guide[] = [
   {
     icon: 'diamond',
     title: 'Der Splitter',
+    nurAbenteuer: true,
     roles: ['student'],
     body: (
       <>Im November findet ihr in einer Schatzkammer einen kleinen, warm leuchtenden Stein voller Zeichen, die niemand lesen kann. Dieser <b>Splitter</b> begleitet euch danach durch das ganze Schuljahr, und in jeder Welt erwacht eines seiner sieben Zeichen. Du findest ihn ganz unten in deinem Rucksack. Was er wirklich ist, verrät sich erst am Ende der Reise, und es ist etwas anderes, als alle denken.</>
@@ -84,6 +102,7 @@ const GUIDES: Guide[] = [
   {
     icon: 'auto_stories',
     title: 'Heldenbuch & Logbuch',
+    nurAbenteuer: true,
     roles: ['student'],
     body: (
       <>Dein <b>Heldenbuch</b> ist deine ganz private Rückschau, niemand sonst sieht es. Oben stehen deine Flamme und eine kurze Notiz deiner Guide-Figur, unten das <b>Logbuch</b>: eine Liste mit allem, was du geschafft hast, mit Datum. Geschaffte Quests, gelöste Rätsel, eingesetzte Werkzeuge, erwachte Zeichen. Daneben wächst dein persönliches <b>Wappen</b>, das sich mit jedem Erfolg um ein Stück füllt.</>
@@ -152,7 +171,7 @@ const GUIDES: Guide[] = [
     title: 'Hausübungen bestätigen',
     roles: ['parent'],
     body: (
-      <>Sobald Ihr Kind eine Hausübung als erledigt markiert hat, taucht sie bei Ihnen zur <b>Bestätigung</b> auf: gesammelt auf der Startseite und zusätzlich direkt bei der jeweiligen Aufgabe unter <b>Hausübungen</b>. Ein kurzes Tippen genügt, zum Beispiel direkt nach dem gemeinsamen Kontrollieren der Aufgabe. Das hält die Flamme Ihres Kindes am Leben und gibt der Lehrperson gleichzeitig ein verlässliches Bild davon, wie zuverlässig zu Hause gearbeitet wird.<br /><br /><b>Sie stehen dabei nicht unter Zeitdruck.</b> Nur das Häkchen Ihres Kindes ist an den Abend vor dem Fälligkeitstag gebunden. Ihre Bestätigung darf jederzeit später nachkommen, auch Tage danach, und wird rückwirkend mitgezählt. Solange eine Bestätigung noch aussteht, zeigt die App bei der Hausübung „Wartet auf Bestätigung" an, damit nichts untergeht.</>
+      <>Sobald Ihr Kind eine Hausübung als erledigt markiert hat, taucht sie bei Ihnen zur <b>Bestätigung</b> auf: gesammelt auf der Startseite und zusätzlich direkt bei der jeweiligen Aufgabe unter <b>Hausübungen</b>. Ein kurzes Tippen genügt, zum Beispiel direkt nach dem gemeinsamen Kontrollieren der Aufgabe. Das gibt der Lehrperson ein verlässliches Bild davon, wie zuverlässig zu Hause gearbeitet wird.<br /><br /><b>Sie stehen dabei nicht unter Zeitdruck.</b> Nur das Häkchen Ihres Kindes ist an den Abend vor dem Fälligkeitstag gebunden. Ihre Bestätigung darf jederzeit später nachkommen, auch Tage danach, und wird rückwirkend mitgezählt. Solange eine Bestätigung noch aussteht, zeigt die App bei der Hausübung „Wartet auf Bestätigung" an, damit nichts untergeht.</>
     ),
   },
   {
@@ -160,7 +179,7 @@ const GUIDES: Guide[] = [
     title: 'Die Klasse begleiten',
     roles: ['teacher'],
     body: (
-      <>Diese Seite ist vor allem für Kinder und deren Eltern gedacht, als Nachschlagewerk, das mit dem System mitwächst. Als Lehrperson finden Sie hier trotzdem einen nützlichen Blick darauf, was Ihre Klasse tatsächlich sieht und erlebt. Die Abenteuer-Statistik auf der Abenteuer-Seite gibt Ihnen zusätzlich einen kompakten Wochenüberblick pro Kind, zum Beispiel wie viele Quests oder Rätsel bereits gelöst wurden.</>
+      <>Diese Seite ist vor allem für Kinder und deren Eltern gedacht, als Nachschlagewerk, das mit dem System mitwächst. Als Lehrperson finden Sie hier trotzdem einen nützlichen Blick darauf, was Ihre Klasse tatsächlich sieht und erlebt.</>
     ),
   },
 ]
@@ -168,13 +187,15 @@ const GUIDES: Guide[] = [
 /** "Erste Schritte" — der durchblätterbare Anleitungs-Hub. Akkordeon-Karten,
  *  die erste ist offen. Rollen-gefiltert (siehe GUIDES.roles). */
 export default function AnleitungOverview({ role, season, mitGutZuWissen = false }: { role: Role; season: string; mitGutZuWissen?: boolean }) {
-  const guides = GUIDES.filter(g => g.roles.includes(role) && (!g.nurGutZuWissen || mitGutZuWissen))
+  const guides = GUIDES.filter(g => g.roles.includes(role) && !(ABENTEUER_AN ? g.nurOhneAbenteuer : g.nurAbenteuer) && (!g.nurGutZuWissen || mitGutZuWissen))
   const [open, setOpen] = useState<number>(0)
 
   // Die Seite wird von der Figur der LAUFENDEN Welt gesprochen, nicht mehr
   // fest von Vala — sonst begrüßt im Mai noch immer eine Bergführerin, die
   // die Klasse seit acht Monaten nicht mehr begleitet.
-  const theme = getSeasonTheme(season)
+  // Ohne Abenteuer gibt es keine wechselnden Welten: dann spricht Vala, wie
+  // auf „Meine Woche“ (der September ist ihre Welt).
+  const theme = getSeasonTheme(ABENTEUER_AN ? season : '2026-09')
   const speaker = theme.guide
   const shortName = guideShortName(speaker)
   // Der Sonnenhafen wird von allen Guides gemeinsam gesprochen — ein Plural.
@@ -185,7 +206,11 @@ export default function AnleitungOverview({ role, season, mitGutZuWissen = false
   // 'landscape' (Vala) bewusst keines, dort steht die Vollfigur.
   const portrait = theme.icon === 'landscape' ? undefined : GUIDE_PORTRAIT[theme.icon]
 
-  const intro = role === 'parent'
+  const intro = !ABENTEUER_AN
+    ? role === 'student'
+      ? 'Hallo! Ich bin Vala. Hier zeige ich dir in Ruhe, wie alles funktioniert. Du kannst jederzeit zurückkommen und nachblättern, nichts musst du auswendig können.'
+      : 'Schön, dass Sie da sind. Ich bin Vala, die Kinder kennen mich von ihrer Startseite. Hier erkläre ich, wie alles funktioniert, jederzeit zum Nachlesen.'
+    : role === 'parent'
     ? `Schön, dass Sie da sind. ${selfIntro} und ${team ? 'begleiten' : 'begleite'} die Klasse diesen Monat durch ihr Abenteuer. Hier ${team ? 'erklären wir' : 'erkläre ich'} in Ruhe, wie alles funktioniert, jederzeit zum Nachlesen und ganz ohne Eile.`
     : role === 'teacher'
       ? `Willkommen. ${selfIntro} und ${team ? 'führen' : 'führe'} die Klasse gerade durch „${theme.name}". Diese Seite ist das Nachschlagewerk für Ihre Schüler:innen und deren Eltern, hier steht, wie sich die App anfühlt, wenn man Kind ist.`

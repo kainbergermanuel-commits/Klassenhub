@@ -1,3 +1,4 @@
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import type { Role } from '@/lib/types'
 import PageHeader from '@/components/layout/PageHeader'
 import AnimateIn from '@/components/ui/AnimateIn'
@@ -76,7 +77,7 @@ function storedGroups(role: Role, mitGutZuWissen: boolean): Group[] {
 
   const abenteuer: Group = {
     icon: 'local_fire_department',
-    title: 'Abenteuer',
+    title: ABENTEUER_AN ? 'Abenteuer' : 'Früheres Abenteuer (beendet, bereits Gespeichertes bleibt vorerst erhalten)',
     items: isStudent
       ? [
           'Deine Flamme und die Meilensteine, die du erreicht hast',

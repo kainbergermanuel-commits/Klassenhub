@@ -1,5 +1,6 @@
 'use server'
 
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import { createClient } from '@/lib/supabase/server'
 import { getAuth, getParentChildren } from '@/lib/auth'
 import { todayISO, schoolYearStartISO } from '@/lib/date'
@@ -65,7 +66,8 @@ async function recordReachedMilestones(
   confirmedBy: string,
   justConfirmedHwIds: string[],
 ): Promise<number | null> {
-  if (!classId) return null
+  // Meilensteine gehören zum Abenteuer: ohne es fünf Abfragen gespart.
+  if (!ABENTEUER_AN || !classId) return null
 
   const today = todayISO()
   const schoolYearStart = schoolYearStartISO()

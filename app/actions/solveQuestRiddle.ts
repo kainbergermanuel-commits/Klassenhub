@@ -1,5 +1,6 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -21,6 +22,7 @@ export async function solveQuestRiddle(
   submitted: string,
   scope = ''
 ): Promise<{ ok: boolean }> {
+  abenteuerPruefen()
   const { user, profile, activeClassId, isPreview } = await getEffectiveAuth()
   if (!user || !profile || profile.role !== 'student') throw new Error('Unauthorized')
   if (!activeClassId) throw new Error('Keine Klasse')

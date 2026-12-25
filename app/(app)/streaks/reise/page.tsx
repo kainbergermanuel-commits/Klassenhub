@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import { todayISO, lastDayOfMonthISO } from '@/lib/date'
@@ -13,6 +14,7 @@ import AdventureTeaser from '@/components/streaks/AdventureTeaser'
  *  auf /streaks. Cluster A aus dem Prinzipien-Refresh — Kompetenzerleben
  *  durch Rückschau, keine neue Mechanik, rein lesend. */
 export default async function ReisePage() {
+  if (!ABENTEUER_AN) redirect('/')
   const { user, profile, activeClassId } = await getEffectiveAuth()
   if (!user) redirect('/login')
   if (!activeClassId) redirect('/')

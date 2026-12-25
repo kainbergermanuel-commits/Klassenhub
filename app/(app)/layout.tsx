@@ -9,6 +9,7 @@ import { isUnreadForTeacher } from '@/lib/messages'
 import { chatStatus, gutZuWissenFrei } from '@/lib/vorschau'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
+import { ABENTEUER_AN } from '@/lib/abenteuer'
 import BodyTheme from '@/components/layout/BodyTheme'
 import Sidebar from '@/components/layout/Sidebar'
 import MobileHeader from '@/components/layout/MobileHeader'
@@ -95,7 +96,7 @@ function buildNav(profile: Profile, hwOpen: number, reminderUnread: number, mess
     { href: '/anleitung', icon: 'auto_stories', label: 'Erste Schritte', section: 'Hilfe' },
   ]
 
-  return { all }
+  return { all: all.filter(i => ABENTEUER_AN || i.href !== '/streaks') }
 }
 
 /** Lehrperson: Anzahl offener (unbestätigter) Abwesenheitsmeldungen der Eltern.

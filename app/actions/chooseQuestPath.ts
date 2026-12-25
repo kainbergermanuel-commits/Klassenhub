@@ -1,5 +1,6 @@
 'use server'
 
+import { abenteuerPruefen } from '@/lib/abenteuer'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getEffectiveAuth } from '@/lib/previewAuth'
@@ -15,6 +16,7 @@ import { findQuestTemplate } from '@/lib/questVault'
  *  das echte (Lehrer-)Profil und die Aktion würde in der Vorschau immer mit
  *  "Unauthorized" fehlschlagen. */
 export async function chooseQuestPath(weekStart: string, templateKey: string, choiceKey: string): Promise<void> {
+  abenteuerPruefen()
   const { user, profile, activeClassId, isPreview } = await getEffectiveAuth()
   if (!user || !profile || profile.role !== 'student') throw new Error('Unauthorized')
   if (!activeClassId) throw new Error('Keine Klasse')
