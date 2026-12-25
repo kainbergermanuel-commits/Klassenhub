@@ -199,7 +199,25 @@
     55% { scale: .94; }
     100% { scale: 1; filter: none; }
   }
+  /* Neue Flamme (components/home/woche/Feuer.tsx): Größe ändert sich weich,
+     ein Haken lässt sie einmal auflodern, das Scheit landet sanft. */
+  .feuer-groesse { transition: transform .95s cubic-bezier(.22,1,.36,1); }
+  .feuer-licht { transition: opacity .95s ease-out; }
+  .feuer-lodern { transform-box: view-box; transform-origin: 50px 100px; animation: feuer-lodern .95s cubic-bezier(.22,1,.36,1); }
+  @keyframes feuer-lodern {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.22, 1.38); }
+    65% { transform: scale(.97, .95); }
+    100% { transform: scale(1); }
+  }
+  .holz-rein { animation: holz-rein .55s cubic-bezier(.22,1,.36,1); }
+  @keyframes holz-rein {
+    0% { transform: translateY(-14px) rotate(-6deg); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .feuer-groesse, .feuer-licht { transition: none; }
+    .feuer-lodern, .holz-rein { animation: none; }
     .flamme-schicht, .flamme-funke, .flamme-auflodern { animation: none; }
     .flamme-funke { opacity: 0; }
   }

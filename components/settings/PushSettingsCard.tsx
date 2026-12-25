@@ -18,7 +18,7 @@ type Art = { kind: PushKind; titel: string; text: string; icon: string }
 const ARTEN: Record<'parent' | 'teacher' | 'student', Art[]> = {
   student: [
     { kind: 'homework', icon: 'menu_book', titel: 'Morgen fällig', text: 'Um 17 Uhr, wenn für morgen noch eine Hausübung offen ist.' },
-    { kind: 'flamme', icon: 'local_fire_department', titel: 'Deine Flamme', text: 'Am Donnerstag, wenn du deine Wochenflamme mit ein paar Hausübungen noch wachsen lassen kannst.' },
+    { kind: 'flamme', icon: 'local_fire_department', titel: 'Deine Flamme', text: 'Am Donnerstag, wenn deiner Flamme für diese Woche noch Hausübungen fehlen.' },
   ],
   parent: [
     { kind: 'messages', icon: 'menu_book', titel: 'Mitteilungsheft', text: 'Sofort, wenn eine Lehrperson schreibt.' },

@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STUFEN, flammeSatz, type Flamme } from '@/lib/flamme'
 
-const FARBEN: Record<number, [string, string, string, string]> = {
+export const FARBEN: Record<number, [string, string, string, string]> = {
   0: ['#B4B2A9', '#D3D1C7', '#E7E5DF', '#F4F3EF'],
   1: ['#D85A30', '#EF9F27', '#FAC775', '#FFF3D6'],
   2: ['#D85A30', '#EF9F27', '#FAC775', '#FFF3D6'],
@@ -26,14 +26,14 @@ const GEDAEMPFT: [string, string, string, string] = ['#9A8F80', '#BA7517', '#E3A
 const GROESSE = [0.5, 0.42, 0.6, 0.78, 0.92, 1]
 const FUNKEN = [0, 0, 0, 3, 6, 9]
 
-const PFADE = [
+export const PFADE = [
   'M50 5C62 30 80 45 80 68C80 88 66 100 50 100C34 100 20 88 20 68C20 45 38 30 50 5Z',
   'M50 30C58 47 70 56 70 73C70 89 61 99 50 99C39 99 30 89 30 73C30 56 42 47 50 30Z',
   'M50 52C55 63 61 69 61 80C61 92 56 99 50 99C44 99 39 92 39 80C39 69 45 63 50 52Z',
   'M50 70C53 77 55 81 55 87C55 95 53 99 50 99C47 99 45 95 45 87C45 81 47 77 50 70Z',
 ]
 
-export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, auflodern = false, symbol = false }: {
+export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, auflodern = false, symbol = false, farben: eigene }: {
   stufe: number
   glimmt?: boolean
   size: number
@@ -42,8 +42,10 @@ export function FlammenGrafik({ stufe, glimmt = false, size, funken = true, aufl
   /** Als Symbol: immer volle Größe, eng beschnitten (die Größe der Stufe
    *  zeigt das Popup; im Kopf muss die Flamme lesbar bleiben). */
   symbol?: boolean
+  /** Eigene vier Schichtfarben (neue Flamme, Feuer.tsx) */
+  farben?: [string, string, string, string]
 }) {
-  const farben = glimmt ? GEDAEMPFT : FARBEN[stufe]
+  const farben = glimmt ? GEDAEMPFT : eigene ?? FARBEN[stufe]
   const sc = symbol ? (glimmt ? 0.8 : 1) : glimmt ? Math.max(0.35, GROESSE[stufe] * 0.62) : GROESSE[stufe]
   const aus = stufe === 0
   // Feste Funkenpositionen (kein Math.random im Render: Hydration).

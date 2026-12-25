@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { dueInfo, todayISO, monthLabel, isOver, isActionable } from '@/lib/date'
 import { dueDateFor } from '@/lib/homework'
 import type { HomeworkWithStatus, Role, SpecialRole } from '@/lib/types'
+import { neueFlamme } from '@/lib/vorschau'
 import type { SubjectOption } from '@/lib/subjectsCatalog'
 
 type StatusFilter = 'all' | 'open' | 'done' | 'missed'
@@ -249,7 +250,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
               <AbschnittsBadge titel="Anstehend" zahl={open.length} />
               <div className="flex flex-col gap-3">
                 {open.map(hw => (
-                  <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} />
+                  <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} mitFeuer={role === 'student' && neueFlamme(classId)} />
                 ))}
               </div>
             </div>
@@ -261,7 +262,7 @@ export default function HomeworkList({ homework, role, specialRole, userId, clas
               <AbschnittsBadge titel={group.label} farbe={ABSCHNITT_FARBE.vergangen} />
               <div className="flex flex-col gap-3">
                 {group.items.map(hw => (
-                  <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} />
+                  <HomeworkCard key={hw.id} hw={hw} role={role} userId={userId} childId={childId} subjects={subjects} mitFeuer={role === 'student' && neueFlamme(classId)} />
                 ))}
               </div>
             </div>

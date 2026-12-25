@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:woche": "node --no-warnings --test lib/woche.test.mjs lib/elternWoche.test.mjs lib/flamme.test.mjs lib/push/zeitplan.test.mjs lib/chat.test.mjs lib/alleZeilen.test.mjs lib/heftBestaetigungen.test.mjs lib/weihnachtspost.test.mjs lib/gutZuWissen.test.mjs lib/passwort.test.mjs lib/menue.test.mjs"
+    "test:woche": "node --no-warnings --test lib/woche.test.mjs lib/elternWoche.test.mjs lib/flamme.test.mjs lib/flammeNeu.test.mjs lib/push/zeitplan.test.mjs lib/chat.test.mjs lib/alleZeilen.test.mjs lib/heftBestaetigungen.test.mjs lib/weihnachtspost.test.mjs lib/gutZuWissen.test.mjs lib/passwort.test.mjs lib/menue.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

@@ -15,6 +15,8 @@ import { effectiveDueDate } from '@/lib/streak'
 import { buildDutyDone, dutyDoneWeekdays } from '@/lib/duty'
 import { addDaysISO, schoolYearStartISO } from '@/lib/date'
 import { berechneFlamme, type Flamme } from '@/lib/flamme'
+import { berechneFeuer, type Feuer } from '@/lib/flammeNeu'
+import { neueFlamme } from '@/lib/vorschau'
 import type { Duty, Homework } from '@/lib/types'
 import type { MyDuty } from '@/components/home/DutyModule'
 import type { WocheEingabe, WocheHue } from '@/lib/woche'
@@ -35,7 +37,7 @@ export async function ladeMeineWoche(opts: {
   homeworkAll: Homework[]
   duties: Duty[]
   dutyWeekStart: string
-}): Promise<{ eingabe: Omit<WocheEingabe, 'heute'>; myDuties: MyDuty[]; flamme: Flamme }> {
+}): Promise<{ eingabe: Omit<WocheEingabe, 'heute'>; myDuties: MyDuty[]; flamme: Flamme; feuer: Feuer | null }> {
   const { supabase, userId, classId, heute, homeworkAll, duties, dutyWeekStart } = opts
   const fuerMich = (ids: string[] | null) => !ids || ids.length === 0 || ids.includes(userId)
 
@@ -94,12 +96,17 @@ export async function ladeMeineWoche(opts: {
     details: h.details ?? null,
   }))
 
-  const flamme = berechneFlamme({
+  const fuerFlamme = {
     heute,
     start: jahrStart,
-    hue: meineHue.filter(h => h.due_date >= jahrStart).map(h => ({ due: effectiveDueDate(h.due_date, h.id, extMap), done: doneIds.has(h.id) })),
+    hue: meineHue.filter(h => h.due_date >= jahrStart).map(h => ({
+      id: h.id, kurz: h.subject_short ?? h.subject, titel: h.title,
+      due: effectiveDueDate(h.due_date, h.id, extMap), done: doneIds.has(h.id),
+    })),
     fehltage: (fehlRows ?? []).map(r => r.date),
-  })
+  }
+  const flamme = berechneFlamme(fuerFlamme)
+  const feuer = neueFlamme(classId) ? berechneFeuer(fuerFlamme) : null
 
   const meineReminder = (reminders ?? []).filter(r => fuerMich(r.target_student_ids))
   const gesehen = new Set((views ?? []).map(v => v.reminder_id))
@@ -136,5 +143,6 @@ export async function ladeMeineWoche(opts: {
     },
     myDuties,
     flamme,
+    feuer,
   }
 }

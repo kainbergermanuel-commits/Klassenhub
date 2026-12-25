@@ -24,6 +24,8 @@ interface Guide {
   /** Beschreibt das Abenteuer, entfällt mit ihm (lib/abenteuer.ts). */
   nurAbenteuer?: boolean
   nurOhneAbenteuer?: boolean
+  /** Text zur alten bzw. neuen Flamme (lib/vorschau.ts neueFlamme) */
+  flamme?: 'alt' | 'neu'
   /** Nur in Klassen, für die „Gut zu wissen“ freigegeben ist. */
   nurGutZuWissen?: boolean
 }
@@ -50,6 +52,17 @@ const GUIDES: Guide[] = [
     title: 'Deine Flamme',
     roles: ['student'],
     nurOhneAbenteuer: true,
+    flamme: 'neu',
+    body: (
+      <>Auf deiner Startseite brennt ein Lagerfeuer. Jede erledigte Hausübung ist ein <b>Stück Holz</b> dafür: Sobald du sie abhakst, brennt es heller. Am Montag schaut die Flamme auf deine ganze Woche. Hast du <b>alle</b> Hausübungen gemacht, wächst sie. Mit <b>mindestens der Hälfte</b> hält sie. War es weniger, wird sie etwas kleiner, aber ganz aus geht sie nie. In den Ferien und wenn du entschuldigt krank bist, wartet sie auf dich. Tippe auf das Feuer, dann siehst du deine letzten Wochen.</>
+    ),
+  },
+  {
+    icon: 'local_fire_department',
+    title: 'Deine Flamme',
+    roles: ['student'],
+    nurOhneAbenteuer: true,
+    flamme: 'alt',
     body: (
       <>Machst du alle Hausübungen einer Schulwoche, wächst deine <b>Flamme</b>, vom Funken bis zum blauen Feuer. Fehlt einmal eine, wird sie nur kleiner. Erst nach zwei solchen Wochen hintereinander geht sie aus, und du kannst sie jederzeit neu entzünden. Ferien und entschuldigte Fehltage kosten dich nichts. Tippe auf der Startseite auf die Flamme, dann siehst du deine letzten Wochen. Es gibt keine Rangliste.</>
     ),
@@ -186,8 +199,8 @@ const GUIDES: Guide[] = [
 
 /** "Erste Schritte" — der durchblätterbare Anleitungs-Hub. Akkordeon-Karten,
  *  die erste ist offen. Rollen-gefiltert (siehe GUIDES.roles). */
-export default function AnleitungOverview({ role, season, mitGutZuWissen = false }: { role: Role; season: string; mitGutZuWissen?: boolean }) {
-  const guides = GUIDES.filter(g => g.roles.includes(role) && !(ABENTEUER_AN ? g.nurOhneAbenteuer : g.nurAbenteuer) && (!g.nurGutZuWissen || mitGutZuWissen))
+export default function AnleitungOverview({ role, season, mitGutZuWissen = false, mitNeuerFlamme = false }: { role: Role; season: string; mitGutZuWissen?: boolean; mitNeuerFlamme?: boolean }) {
+  const guides = GUIDES.filter(g => g.roles.includes(role) && !(ABENTEUER_AN ? g.nurOhneAbenteuer : g.nurAbenteuer) && (!g.nurGutZuWissen || mitGutZuWissen) && (!g.flamme || (g.flamme === 'neu') === mitNeuerFlamme))
   const [open, setOpen] = useState<number>(0)
 
   // Die Seite wird von der Figur der LAUFENDEN Welt gesprochen, nicht mehr

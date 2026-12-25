@@ -6,7 +6,9 @@ import { isHwForStudent } from '@/lib/homeworkScope'
 import { effectiveDueDate } from '@/lib/streak'
 import { naechsterSchultag, vorherigerSchultag } from '@/lib/woche'
 import { alleZeilen } from '@/lib/alleZeilen'
-import { gutZuWissenFrei, zeigtMeineWoche } from '@/lib/vorschau'
+import { gutZuWissenFrei, neueFlamme, zeigtMeineWoche } from '@/lib/vorschau'
+import { berechneFeuer, feuerPush, type Feuer } from '@/lib/flammeNeu'
+import { schoolYearStartISO } from '@/lib/date'
 import { ladeGutZuWissen, ladeZuletztGesehen } from '@/lib/gutZuWissenDaten'
 import { laeuftBaldAb, neueAngaben, offeneWiderrufe } from '@/lib/gutZuWissen'
 
@@ -218,6 +220,10 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
   const erledigt = new Set(done.map(d => `${d.student_id}:${d.homework_id}`))
   const flammeAus = new Set((aus ?? []).filter(a => !a.enabled).map(a => a.user_id))
 
+  // Neue Flamme: der nächste erreichbare Schritt hängt von der ganzen Woche und
+  // vom Stand davor ab, dafür reichen die offenen HÜ allein nicht.
+  const feuer = donnerstag ? await ladeFeuer(db, liste.filter(k => neueFlamme(k.class_id) && !flammeAus.has(k.id)), heute) : new Map<string, Feuer>()
+
   const plaene: GeplanterPush[] = []
   for (const k of liste) {
     const extMap = new Map((ext ?? []).filter((e: { student_id: string }) => e.student_id === k.id)
@@ -231,7 +237,8 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
     if (flamme) {
       // machbar = Machtag heute oder später, noch in dieser Flammen-Woche
       const faecher = offen.filter(o => { const m = vorherigerSchultag(o.due); return m >= heute && montagVon(m) === woche }).map(o => o.fach)
-      kind = 'flamme'; title = 'Deine Flamme'; body = flammeText(faecher)
+      const f = feuer.get(k.id)
+      kind = 'flamme'; title = 'Deine Flamme'; body = f ? feuerPush(f) : flammeText(faecher)
     } else {
       body = morgenText(offen.filter(o => o.due === morgen).map(o => o.fach))
     }
@@ -242,6 +249,37 @@ export async function planeKinder(db: SupabaseClient, heute: string, donnerstag:
     })
   }
   return plaene
+}
+
+/** Stand der neuen Flamme je Kind, wie auf der Startseite (lib/meineWocheDaten.ts). */
+async function ladeFeuer(db: SupabaseClient, kinder: { id: string; class_id: string | null }[], heute: string): Promise<Map<string, Feuer>> {
+  const ergebnis = new Map<string, Feuer>()
+  if (kinder.length === 0) return ergebnis
+  const ids = kinder.map(k => k.id)
+  const start = schoolYearStartISO(new Date(`${heute}T00:00:00`))
+  const [hw, done, { data: ext }, fehl] = await Promise.all([
+    alleZeilen<Hue>((von, bis) => db.from('homework').select('id,class_id,due_date,subject,subject_short,title,excluded_student_ids')
+      .in('class_id', [...new Set(kinder.map(k => k.class_id!))]).eq('status', 'published').gte('due_date', start).order('id').range(von, bis)),
+    alleZeilen<{ homework_id: string; student_id: string }>((von, bis) => db.from('homework_completions').select('homework_id,student_id')
+      .in('student_id', ids).order('homework_id').order('student_id').range(von, bis)),
+    db.from('homework_extensions').select('homework_id,student_id,extra_days').in('student_id', ids),
+    alleZeilen<{ student_id: string; date: string }>((von, bis) => db.from('attendance' as never).select('student_id,date')
+      .in('student_id', ids).eq('status', 'entschuldigt').gte('date', start).order('student_id').order('date').range(von, bis)),
+  ])
+  const erledigt = new Set(done.map(d => `${d.student_id}:${d.homework_id}`))
+  for (const k of kinder) {
+    const extMap = new Map((ext ?? []).filter((e: { student_id: string }) => e.student_id === k.id)
+      .map((e: { homework_id: string; extra_days: number }) => [e.homework_id, e.extra_days] as [string, number]))
+    ergebnis.set(k.id, berechneFeuer({
+      heute, start,
+      hue: hw.filter(h => h.class_id === k.class_id && isHwForStudent(h, k.id)).map(h => ({
+        id: h.id, kurz: h.subject_short ?? h.subject ?? h.title, titel: h.title,
+        due: effectiveDueDate(h.due_date, h.id, extMap), done: erledigt.has(`${k.id}:${h.id}`),
+      })),
+      fehltage: fehl.filter(f => f.student_id === k.id).map(f => f.date),
+    }))
+  }
+  return ergebnis
 }
 
 function plusTageISO(iso: string, n: number): string {

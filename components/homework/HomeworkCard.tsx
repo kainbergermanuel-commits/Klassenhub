@@ -72,7 +72,10 @@ function getStatus(hw: HomeworkWithStatus, done: boolean, role: Role) {
   }
 }
 
-export default function HomeworkCard({ hw, role, userId, childId, subjects = [] }: Props) {
+export default function HomeworkCard({ hw, role, userId, childId, subjects = [], mitFeuer = false }: Props & {
+  /** Neue Flamme (lib/vorschau.ts neueFlamme): der Haken sagt, dass er Holz fürs Feuer ist. */
+  mitFeuer?: boolean
+}) {
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [optimisticDone, setOptimisticDone] = useState(hw.done)
@@ -98,6 +101,12 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [] 
     const t = setTimeout(() => setCelebrate(false), 900)
     return () => clearTimeout(t)
   }, [celebrate])
+  const [holz, setHolz] = useState(false)
+  useEffect(() => {
+    if (!holz) return
+    const t = setTimeout(() => setHolz(false), 2600)
+    return () => clearTimeout(t)
+  }, [holz])
 
   const status = getStatus({ ...hw, confirmed: hw.confirmed === undefined ? undefined : optimisticConfirmed }, optimisticDone, role)
 
@@ -109,6 +118,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [] 
     const prevConfirmed = optimisticConfirmed
     setOptimisticDone(next)
     setCelebrate(next)
+    setHolz(next && mitFeuer)
     // Häkchen entfernt = Erledigung gelöscht, damit ist auch eine frühere
     // Bestätigung weg. Veteranen werden serverseitig sofort mitbestätigt.
     setOptimisticConfirmed(false)
@@ -124,6 +134,7 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [] 
       setOptimisticDone(!next)
       setOptimisticConfirmed(prevConfirmed)
       setCelebrate(false)
+      setHolz(false)
       setActionError('Konnte nicht gespeichert werden. Bitte erneut versuchen.')
     }
   }
@@ -294,6 +305,12 @@ export default function HomeworkCard({ hw, role, userId, childId, subjects = [] 
             </span>
           )}
 
+          {holz && (
+            <div role="status" className="holz-rein mt-1.5 flex items-center gap-1 text-[13px] font-bold text-[#A8481A]">
+              <span className="msym text-[17px]" style={{ fontVariationSettings: "'FILL' 1" }}>local_fire_department</span>
+              Neues Holz für dein Feuer!
+            </div>
+          )}
           {actionError && (
             <div className="mt-2 text-[12px] font-semibold text-kh-red bg-kh-red-light rounded-lg px-2.5 py-1.5">
               {actionError}

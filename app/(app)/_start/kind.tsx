@@ -12,7 +12,7 @@ export default async function startKind(g: Gemeinsam) {
   // (lib/meineWocheDaten.ts). Die echten Klassen laufen unverändert
   // weiter unten in StudentHome.
   if (zeigtMeineWoche(activeClassId)) {
-    const { eingabe, myDuties, flamme } = await ladeMeineWoche({
+    const { eingabe, myDuties, flamme, feuer } = await ladeMeineWoche({
       supabase, userId: user.id, classId: activeClassId, heute: today,
       homeworkAll, duties, dutyWeekStart,
     })
@@ -24,6 +24,7 @@ export default async function startKind(g: Gemeinsam) {
         eingabe={eingabe}
         myDuties={myDuties}
         flamme={flamme}
+        feuer={feuer}
         dutyConfirmableUntil={confirmableWeekday(dutyWeekStart)}
         isPreview={isPreview}
         wortreise={zeigtWortreise(activeClassId)}

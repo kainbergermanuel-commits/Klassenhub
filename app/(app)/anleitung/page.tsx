@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { getEffectiveAuth } from '@/lib/previewAuth'
 import AnleitungOverview from '@/components/anleitung/AnleitungOverview'
 import { todayISO } from '@/lib/date'
-import { gutZuWissenFrei } from '@/lib/vorschau'
+import { gutZuWissenFrei, neueFlamme } from '@/lib/vorschau'
 
 /** "Erste Schritte" — der Anleitungs-Hub als EIGENER Menüpunkt (Abschnitt
  *  "Hilfe"). Lag zuvor als Unterseite unter Abenteuer und war damit nur
@@ -15,5 +15,5 @@ export default async function AnleitungPage() {
   if (!user || !profile) redirect('/login')
 
   // Die Anleitung wird von der Figur der laufenden Welt gesprochen.
-  return <AnleitungOverview role={profile.role} season={todayISO().slice(0, 7)} mitGutZuWissen={gutZuWissenFrei(activeClassId)} />
+  return <AnleitungOverview role={profile.role} season={todayISO().slice(0, 7)} mitGutZuWissen={gutZuWissenFrei(activeClassId)} mitNeuerFlamme={neueFlamme(activeClassId)} />
 }

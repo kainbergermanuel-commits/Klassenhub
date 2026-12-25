@@ -29,7 +29,9 @@ import type { MyDuty } from '@/components/home/DutyModule'
 import { WochenKarte, SpaeterKarte, tagKurz, tagLang } from './teile'
 import AnnouncementCard from '@/components/home/AnnouncementCard'
 import FlammenChip from './Flamme'
+import { FeuerProvider, FeuerKarte, useFeuer } from './Feuer'
 import type { Flamme } from '@/lib/flamme'
+import type { Feuer } from '@/lib/flammeNeu'
 import {
   planeWoche, valaSatz, stufenTitel, aufgabeHinweis, istOffen, istPruefung,
   type Aufgabe, type Stufe, type Wochenplan, type WocheEingabe, type WocheErinnerung, type WocheTermin, type WocheHue,
@@ -42,6 +44,8 @@ interface Props {
   eingabe: Omit<WocheEingabe, 'heute'>
   myDuties: MyDuty[]
   flamme: Flamme
+  /** Neue Flamme (lib/vorschau.ts neueFlamme), sonst null */
+  feuer: Feuer | null
   dutyConfirmableUntil: number
   isPreview: boolean
   /** Klasse nutzt die Wortreise: tägliche Erinnerungskarte (lib/vorschau.ts) */
@@ -71,23 +75,28 @@ const STUFE_TEXT: Record<Stufe, string> = {
 
 function useHueToggle(hue: WocheHue, isPreview: boolean) {
   const router = useRouter()
+  const feuer = useFeuer()
   const [, startTransition] = useTransition()
   const [done, setDone] = useState(hue.done)
   const [celebrate, setCelebrate] = useState(false)
   const [error, setError] = useState(false)
 
+  // Mit der neuen Flamme bleibt die Zeile kurz länger offen: dort steht dann,
+  // was der Haken für das Feuer bedeutet.
+  const mitFeuer = !!feuer
   useEffect(() => setDone(hue.done), [hue.done])
   useEffect(() => {
     if (!celebrate) return
-    const t = setTimeout(() => setCelebrate(false), 900)
+    const t = setTimeout(() => setCelebrate(false), mitFeuer ? 1800 : 900)
     return () => clearTimeout(t)
-  }, [celebrate])
+  }, [celebrate, mitFeuer])
 
   async function toggle() {
     const next = !done
     setDone(next)
     setCelebrate(next)
     setError(false)
+    feuer?.melde(hue.id, next)
     if (isPreview) return
     try {
       await toggleHomeworkCompletion(hue.id, next)
@@ -95,6 +104,7 @@ function useHueToggle(hue: WocheHue, isPreview: boolean) {
     } catch {
       setDone(!next)
       setCelebrate(false)
+      feuer?.melde(hue.id, !next, true)
       setError(true)
     }
   }
@@ -119,6 +129,7 @@ function Haken({ done, celebrate, onClick, label }: { done: boolean; celebrate?:
 
 function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPreview: boolean }) {
   const { done, celebrate, error, toggle } = useHueToggle(a.hue, isPreview)
+  const holzText = useFeuer()?.holzText(a.hue.id) ?? null
   const kompakt = done && !celebrate && !error
   return (
     // Feiner Rand in der Fachfarbe (innen, verschiebt nichts). Erledigt wird
@@ -140,8 +151,8 @@ function HueZeile({ a, isPreview }: { a: Extract<Aufgabe, { art: 'hue' }>; isPre
           </span>
         </div>
         {!kompakt && (
-          <div className="text-[13px] font-semibold mt-0.5" style={{ color: error ? '#C95040' : '#7C8A89' }}>
-            {error ? 'Nicht gespeichert. Nochmal tippen.' : `${aufgabeHinweis(a)} · fällig ${tagKurz(a.hue.due)}`}
+          <div className="text-[13px] font-semibold mt-0.5" style={{ color: error ? '#C95040' : celebrate && holzText ? '#A8481A' : '#7C8A89' }}>
+            {error ? 'Nicht gespeichert. Nochmal tippen.' : celebrate && holzText ? holzText : `${aufgabeHinweis(a)} · fällig ${tagKurz(a.hue.due)}`}
           </div>
         )}
       </div>
@@ -398,7 +409,7 @@ function HeuteHueHinweis({ hue }: { hue: WocheHue[] }) {
 
 // ─── Seite ──────────────────────────────────────────────────────────────────
 
-export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, flamme, dutyConfirmableUntil, isPreview, wortreise }: Props) {
+export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDuties, flamme, feuer, dutyConfirmableUntil, isPreview, wortreise }: Props) {
   const router = useRouter()
   const firstName = fullName.split(' ')[0]
   const [gesehen, setGesehen] = useState<Set<string>>(() => new Set(eingabe.erinnerungen.filter(r => r.seen).map(r => r.id)))
@@ -439,22 +450,26 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
     erinnerungen: eingabe.erinnerungen.map(r => ({ ...r, seen: gesehen.has(r.id) })),
   }), [eingabe, heute, gesehen, geuebt])
 
-  return (
+  const seite = (
     <>
       <DesignNeuPopup variante="kind-woche" />
       <header className="mb-6">
         <div className="flex items-center gap-3 min-w-0 max-md:pr-16">
           {/* Handy: die Flamme ersetzt das Schul-Symbol links (rechts oben sitzt der Menüknopf). */}
-          <div className="md:hidden">
-            <FlammenChip flamme={flamme} userId={userId} kompakt />
-          </div>
+          {!feuer && (
+            <div className="md:hidden">
+              <FlammenChip flamme={flamme} userId={userId} kompakt />
+            </div>
+          )}
           <h1 className="text-[26px] max-md:text-[22px] font-extrabold text-kh-dark tracking-tight min-w-0">{greeting()}, {firstName}!</h1>
         </div>
         <div className="flex items-center justify-between gap-3 mt-1">
           <p className="text-sm text-kh-muted font-medium truncate">{tagLang(heute)}</p>
-          <div className="max-md:hidden">
-            <FlammenChip flamme={flamme} userId={userId} />
-          </div>
+          {!feuer && (
+            <div className="max-md:hidden">
+              <FlammenChip flamme={flamme} userId={userId} />
+            </div>
+          )}
         </div>
       </header>
 
@@ -462,6 +477,11 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
 
       <div className="grid lg:grid-cols-[1fr_340px] gap-5 lg:gap-0 items-start">
         <div className="flex flex-col gap-5 min-w-0 lg:pr-6">
+          {feuer && (
+            <AnimateIn delay={0}>
+              <FeuerKarte heute={heute} userId={userId} />
+            </AnimateIn>
+          )}
           <AnimateIn delay={20}>
             <JetztDranKarte heute={heute} plan={plan} isPreview={isPreview} onSeen={markSeen} onUeben={toggleUeben} />
           </AnimateIn>
@@ -485,4 +505,5 @@ export default function MeineWocheHome({ fullName, userId, heute, eingabe, myDut
       </div>
     </>
   )
+  return feuer ? <FeuerProvider feuer={feuer}>{seite}</FeuerProvider> : seite
 }
