@@ -1,5 +1,5 @@
 /**
- * Schulfreie Zeiten der MS Hirtenberg, Niederösterreich.
+ * Schulfreie Zeiten in Niederösterreich.
  *
  * Eine feste Liste für alle Klassen, bewusst keine Tabelle: sie ändert sich
  * einmal im Jahr. Quellen: Ferientermine des Bildungsministeriums 2026/27
