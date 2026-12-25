@@ -544,7 +544,7 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
 html:not(.winter) .menue-glas { background: linear-gradient(160deg, #F4FAF9, #F8F8F3); }
 /* Klassenwahl: Glas-Kapsel mit heller Pille wie „Heute | Woche“ auf der
    Startseite. Auf dem hellen Panel braucht die Kapsel einen Hauch mehr Ton. */
-.menue-wahl { background: rgba(20,60,65,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), inset 0 1px 2px rgba(20,40,45,.05); }
+.menue-wahl { background: linear-gradient(180deg, rgba(20,60,65,.05), rgba(20,60,65,.018)); box-shadow: inset 0 0 0 1px rgba(20,60,65,.045), inset 0 1px 2px rgba(20,40,45,.04); }
 .menue-wahl > button { color: #56686A; }
 .menue-wahl > button.seg-an { background: #fff; color: #0B6E67; box-shadow: 0 2px 8px rgba(20,60,65,.12); }
 /* Niedrige Laptop-Bildschirme: enger setzen, damit kein Punkt verschwindet. */
