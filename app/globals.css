@@ -548,11 +548,14 @@ html.winter .agenda-row:not(:hover):not([class*="3E8DB8"]) { /* heutiger Tag beh
    kommt nach vorne. */
 :is(.kh-card, .kh-card-flat, .kh-menu-karte):has([data-menu-offen]) { position: relative; z-index: 40; }
 
-/* Ladeansicht (app/(app)/loading.tsx): kurz warten, dann sanft einblenden. */
-.lade-geruest { opacity: 0; animation: lade-ein .2s ease-out .12s forwards, lade-puls 1.6s ease-in-out .4s infinite; }
-@keyframes lade-ein { to { opacity: 1; } }
-@keyframes lade-puls { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .lade-geruest { animation: lade-ein .01s .12s forwards; } }
+/* Ladeansicht (app/(app)/loading.tsx): sofort zart da, damit keine leere Fläche
+   aufblitzt; das Pulsieren beginnt erst, wenn das Laden wirklich dauert. */
+.lade-geruest { animation: lade-ein .35s ease-out both, lade-puls 1.8s ease-in-out 1s infinite; }
+@keyframes lade-ein { from { opacity: .55; } to { opacity: 1; } }
+@keyframes lade-puls { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+.lade-balken { background: rgba(45,95,104,.17); }
+.lade-balken.lade-zart { background: rgba(45,95,104,.11); }
+@media (prefers-reduced-motion: reduce) { .lade-geruest { animation: none; } }
 
 /* ── Neues Menü (components/layout/menue) ────────────────────────────────
    Leicht statt schwer: durchscheinende Flächen, weicher Schatten, keine Linien. */
